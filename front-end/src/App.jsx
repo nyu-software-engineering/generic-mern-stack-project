@@ -93,13 +93,12 @@ function App() {
       body: JSON.stringify({
         postId: post.id,
         email: post.email, 
-        username: post.username,
-        pfp: post.pfp,
+        username: [post.username, currentUser.name],
+        pfp: [post.pfp, currentUser.picture], 
         item: post.title,
         location: post.location,
         includeBounty: post.includeBounty,
         bounty: post.bounty,
-        email: post.email
       })
     })
     if (!res.ok) throw new Error('Failed to start conversation')
@@ -150,7 +149,7 @@ function App() {
           <Route path='/edit-post/:id' element={<EditPost currentUser={currentUser} fetchPosts={fetchPosts} postsData={postsData} setPostsData={setPostsData} curr={curr} />} />
           <Route path='/resolve-post/:id' element={<BountyChoice conversations={conversations} fetchConversations={fetchConversations} fetchPosts={fetchPosts} postsData={postsData} setPostsData={setPostsData} curr={curr} />} />
           <Route path="/notifications" element={<Notifications notifications={notifications} setNotifications={setNotifications} />} />
-          <Route path="/messages" element={<Messages conversations={conversations} />} />
+          <Route path="/messages" element={<Messages currentUser={currentUser} setCurrentUser={setCurrentUser} conversations={conversations} />} />
           <Route path="/messages/:id" element={<PrivateChat currentUser={currentUser} setCurrentUser={setCurrentUser} conversations={conversations} setConversations={setConversations} sendMessage={sendMessage} />} />
           <Route path='/profile' element={<Profile setCurrentUser={setCurrentUser} setIsLoggedIn={setIsLoggedIn} />} />
           <Route path='/profile/posts' element={<PostHistory currentUser={currentUser} postsData={postsData} />} />

@@ -43,21 +43,7 @@ const PrivateChat = ({ currentUser, setCurrentUser, conversations, setConversati
             .catch(err => console.error(err))
     }, [id, convo?.read, setConversations])
 
-    const otherUser = convo.owners.find(owner => owner !== currentUser.email)
-
-    // useEffect(() => {
-    //   if (currentUser) return
-
-    //   fetch('/api/user')
-    //   .then(res => {
-    //     if (!res.ok) throw new Error('Failed to fetch profile')
-    //     return res.json()
-    //   })
-    //   .then(data => {
-    //     setCurrentUser(data)
-    //   })
-    //   .catch(err => console.error(err))
-    // }, [currentUser, setCurrentUser])
+    const otherIndex = convo.owners.findIndex(owner => owner !== currentUser.email)
 
     const getFileName = (e) => {
         const file = e.target.files[0]
@@ -116,8 +102,8 @@ const PrivateChat = ({ currentUser, setCurrentUser, conversations, setConversati
             <Link to="/messages">Back to Messages</Link>
 
             <div className="chatUser">
-                <img className="chatAvatar" src={convo.pfp} alt="" />
-                <h2>{convo.username}</h2>
+                <img className="chatAvatar" src={convo.pfp[otherIndex]} alt="" />
+                <h2>{convo.username[otherIndex]}</h2>
             </div>
 
             <div className="chatItem">
@@ -134,7 +120,7 @@ const PrivateChat = ({ currentUser, setCurrentUser, conversations, setConversati
                         <div className="chatBubble">{m.text}</div>
                             {m.image && <div className="chatBubble"><img src={m.image}/></div>}
                         <span>
-                            {m.sender === currentUser.email ? currentUser.email : otherUser} · {m.time}
+                            {m.sender === currentUser.email ? currentUser.email : convo.owners[otherIndex]} · {m.time}
                         </span>
                     </div>
                 ))}

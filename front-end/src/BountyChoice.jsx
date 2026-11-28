@@ -70,8 +70,9 @@ const BountyChoice = props => {
         setIsSubmitted(true)
     }
 
-    const filtered = choices.filter(c => 
-        c.username.toLowerCase().includes(choiceSearch.toLowerCase()))   
+    const filtered = choices.filter(c => { 
+        c.username[0].toLowerCase().includes(choiceSearch.toLowerCase()) ||
+        c.username[1].toLowerCase().includes(choiceSearch.toLowerCase())})   
 
     return (
         <div className='bountyChoice'>
@@ -102,8 +103,8 @@ const BountyChoice = props => {
                                 key={choice.id}
                                 className={personChosen === choice.email ? 'active' : 'choice'}
                                 onClick={() => chose(choice.email)}>
-                                <img className='pfp' src={choice.pfp} alt="" />
-                                <p className='name'>{choice.username}</p>
+                                <img className='pfp' src={choice.pfp[1]} alt="" />
+                                <p className='name'>{choice.username[1]}</p>
                             </button>
                         ))}
                     </div>}

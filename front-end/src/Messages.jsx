@@ -3,11 +3,12 @@ import './Messages.css'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
-const Messages = ({ conversations }) => {
+const Messages = ({ currentUser, setCurrentUser, conversations }) => {
     const [search, setSearch] = useState('')
+    console.log(conversations.username)
     
     const filtered = conversations.filter(c =>
-        c.username.toLowerCase().includes(search.toLowerCase()) ||
+        c.username[1].toLowerCase().includes(search.toLowerCase()) ||
         c.item.toLowerCase().includes(search.toLowerCase())
     )
 
@@ -36,12 +37,12 @@ const Messages = ({ conversations }) => {
                     >
                         <img
                             className="messageImage"
-                            src={c.pfp}
+                            src={currentUser.email === c.email ? c.pfp[1] : c.pfp[0]}
                             alt=""
                         />
 
                         <div className="messageContent">
-                            <h3>{c.username}</h3>
+                            <h3>{currentUser.email === c.email ? c.username[1] : c.username[0]}</h3>
                             <strong>{c.item}</strong>
                             <p>{c.messages?.at(-1)?.text ?? c.preview ?? ''}</p>
                         </div>

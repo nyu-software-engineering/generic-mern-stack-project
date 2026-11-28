@@ -1,6 +1,20 @@
 {
   "posts": [
     {
+      "id": "2c2b78f3-d06b-4643-96f2-4d695e050cfe",
+      "email": "al9106@nyu.edu",
+      "username": "asd",
+      "pfp": "/uploads/image-1795856527647.png",
+      "category": "lost",
+      "title": "1",
+      "desc": "1",
+      "date": "",
+      "time": "",
+      "location": "",
+      "includeBounty": "on",
+      "bounty": "$20"
+    },
+    {
       "id": "test1",
       "email": "test1@gmail.com",
       "username": "Carol C.",
@@ -31,6 +45,38 @@
     }
   ],
   "conversations": [
+    {
+      "id": "0922a472-ff75-46a9-9398-cfbfc215333d",
+      "postId": "2c2b78f3-d06b-4643-96f2-4d695e050cfe",
+      "email": "al9106@nyu.edu",
+      "owners": [
+        "al9106@nyu.edu",
+        "a@nyu.edu"
+      ],
+      "username": [
+        "asd",
+        "Username A"
+      ],
+      "pfp": [
+        "/uploads/image-1795856527647.png",
+        "https://picsum.photos/200?random=0"
+      ],
+      "item": "1",
+      "location": "",
+      "includeBounty": "on",
+      "bounty": "$20",
+      "read": true,
+      "messages": [
+        {
+          "id": "1480a1ac-1472-4b8b-9c23-80b4f1c33a2f",
+          "sender": "a@nyu.edu",
+          "text": "hii !!!",
+          "image": null,
+          "time": "4:14 AM",
+          "createdAt": "2026-11-28T09:14:09.043Z"
+        }
+      ]
+    },
     {
       "id": "0",
       "postId": 0,
@@ -103,10 +149,10 @@
     }
   ],
   "profile": {
-    "name": "Username A",
+    "name": "asd",
     "bio": "Lorem ipsum dolor sit amet",
-    "picture": "https://picsum.photos/200?random=0",
-    "email": ""
+    "picture": "/uploads/image-1795856527647.png",
+    "email": "al9106@nyu.edu"
   },
   "users": [
     {
@@ -203,6 +249,32 @@
         "bio": "Lorem ipsum dolor sit amet",
         "picture": "https://picsum.photos/200?random=0",
         "email": "up@gmail.com"
+      }
+    },
+    {
+      "fullName": "Alyssa Lai",
+      "email": "al9106@nyu.edu",
+      "password": "$2b$10$ZalT1he8JL4HCS0/4hHp0OXqcse20EAh.xg1743znw80Hxmjxri7e",
+      "securityQuestion": "What was your first pet's name?",
+      "securityAnswer": "$2b$10$oQscnFUHmJl.gm/OLvASx.E7obghT3jRQizm3fhgar5UVINotHfJO",
+      "profile": {
+        "name": "asd",
+        "bio": "Lorem ipsum dolor sit amet",
+        "picture": "/uploads/image-1795856527647.png",
+        "email": "al9106@nyu.edu"
+      }
+    },
+    {
+      "fullName": "Alyssa Lai",
+      "email": "a@nyu.edu",
+      "password": "$2b$10$w82piuKYtvk54iZjTlRwROAwqbbhKMj2590DxnVBBcnoD3T9jjepi",
+      "securityQuestion": "What was your first pet's name?",
+      "securityAnswer": "$2b$10$GIN4a3ulzGGGVkYpwrVkJeGsb.t8tWsWgmbNKTszGKjLadDVl7zJC",
+      "profile": {
+        "name": "Username A",
+        "bio": "Lorem ipsum dolor sit amet",
+        "picture": "https://picsum.photos/200?random=0",
+        "email": "a@nyu.edu"
       }
     }
   ],
