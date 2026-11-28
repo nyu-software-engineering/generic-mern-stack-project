@@ -27,7 +27,7 @@ const BountyChoice = props => {
     useEffect(() => {
         // take list of bounty choices based on conversations
         const convos = props.conversations.filter((convo, index, self) => 
-            index === self.findIndex(c => c.email === convo.email))
+            index === self.findIndex(c => c.owners[1] === convo.owners[1]))
         setChoices(convos)
     }, [props.conversations])
 
@@ -71,7 +71,7 @@ const BountyChoice = props => {
     }
 
     const filtered = choices.filter(c => { 
-        c.username[0].toLowerCase().includes(choiceSearch.toLowerCase()) ||
+        return c.username[0].toLowerCase().includes(choiceSearch.toLowerCase()) ||
         c.username[1].toLowerCase().includes(choiceSearch.toLowerCase())})   
 
     return (
@@ -101,10 +101,16 @@ const BountyChoice = props => {
                         {filtered.map(choice => (
                             <button
                                 key={choice.id}
-                                className={personChosen === choice.email ? 'active' : 'choice'}
-                                onClick={() => chose(choice.email)}>
-                                <img className='pfp' src={choice.pfp[1]} alt="" />
-                                <p className='name'>{choice.username[1]}</p>
+                                className={personChosen === 
+                                    (choice.owners[0] === props.currentUser.email ? 
+                                        choice.owners[1] : choices.owners[0]) ? 
+                                    'active' : 'choice'}
+                                onClick={() => chose((choice.owners[0] === props.currentUser.email ? 
+                                        choice.owners[1] : choices.owners[0]))}>
+                                <img className='pfp' src={(choice.owners[0] === props.currentUser.email ? 
+                                        choice.pfp[1] : choices.pfp[0])} alt="" />
+                                <p className='name'>{(choice.owners[0] === props.currentUser.email ? 
+                                        choice.username[1] : choices.username[0])}</p>
                             </button>
                         ))}
                     </div>}

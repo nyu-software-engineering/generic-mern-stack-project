@@ -147,7 +147,7 @@ function App() {
           <Route path="/" element={<Home currentUser={currentUser} isLoggedIn={isLoggedIn} postsData={postsData} curr={curr} setCurr={setCurr} startConversation={startConversation} />} />
           <Route path="/new-post" element={<NewPost currentUser={currentUser} postsData={postsData} setPostsData={setPostsData} />} />
           <Route path='/edit-post/:id' element={<EditPost currentUser={currentUser} fetchPosts={fetchPosts} postsData={postsData} setPostsData={setPostsData} curr={curr} />} />
-          <Route path='/resolve-post/:id' element={<BountyChoice conversations={conversations} fetchConversations={fetchConversations} fetchPosts={fetchPosts} postsData={postsData} setPostsData={setPostsData} curr={curr} />} />
+          <Route path='/resolve-post/:id' element={<BountyChoice currentUser={currentUser} conversations={conversations} fetchConversations={fetchConversations} fetchPosts={fetchPosts} postsData={postsData} setPostsData={setPostsData} curr={curr} />} />
           <Route path="/notifications" element={<Notifications notifications={notifications} setNotifications={setNotifications} />} />
           <Route path="/messages" element={<Messages currentUser={currentUser} setCurrentUser={setCurrentUser} conversations={conversations} />} />
           <Route path="/messages/:id" element={<PrivateChat currentUser={currentUser} setCurrentUser={setCurrentUser} conversations={conversations} setConversations={setConversations} sendMessage={sendMessage} />} />
