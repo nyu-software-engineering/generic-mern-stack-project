@@ -26,8 +26,13 @@ const BountyChoice = props => {
 
     useEffect(() => {
         // take list of bounty choices based on conversations
-        const convos = props.conversations.filter((convo, index, self) => 
-            index === self.findIndex(c => c.owners[1] === convo.owners[1]))
+        const myConvos = props.conversations.filter(convo => convo.owners.includes(props.currentUser.email))
+        const convos = myConvos.filter((convo, index, self) => 
+            index === self.findIndex(c => 
+                c.owners.includes(convo.owners.find(owner => 
+                    owner !== props.currentUser.email
+                ))
+            ))
         setChoices(convos)
     }, [props.conversations])
 
@@ -71,8 +76,9 @@ const BountyChoice = props => {
     }
 
     const filtered = choices.filter(c => { 
-        return c.username[0].toLowerCase().includes(choiceSearch.toLowerCase()) ||
-        c.username[1].toLowerCase().includes(choiceSearch.toLowerCase())})   
+        const otherIndex = c.owners[0] === props.currentUser.email ? 1 : 0
+        return c.username[otherIndex].toLowerCase().includes(choiceSearch.toLowerCase())
+    })   
 
     return (
         <div className='bountyChoice'>
@@ -103,14 +109,14 @@ const BountyChoice = props => {
                                 key={choice.id}
                                 className={personChosen === 
                                     (choice.owners[0] === props.currentUser.email ? 
-                                        choice.owners[1] : choices.owners[0]) ? 
+                                        choice.owners[1] : choice.owners[0]) ? 
                                     'active' : 'choice'}
-                                onClick={() => chose((choice.owners[0] === props.currentUser.email ? 
-                                        choice.owners[1] : choices.owners[0]))}>
-                                <img className='pfp' src={(choice.owners[0] === props.currentUser.email ? 
-                                        choice.pfp[1] : choices.pfp[0])} alt="" />
-                                <p className='name'>{(choice.owners[0] === props.currentUser.email ? 
-                                        choice.username[1] : choices.username[0])}</p>
+                                onClick={() => chose(choice.owners[0] === props.currentUser.email ? 
+                                        choice.owners[1] : choice.owners[0])}>
+                                <img className='pfp' src={choice.owners[0] === props.currentUser.email ? 
+                                        choice.pfp[1] : choice.pfp[0]} alt="" />
+                                <p className='name'>{choice.owners[0] === props.currentUser.email ? 
+                                        choice.username[1] : choice.username[0]}</p>
                             </button>
                         ))}
                     </div>}

@@ -219,6 +219,14 @@ app.post('/api/profile', upload.single('image'), (req, res) => {
     }
   });
   updateMockData('posts', posts);
+  updateMockData('conversations', JSON.parse(fs.readFileSync(mockDataPath, 'utf8')).conversations.map(convo => {
+    if (convo.owners.includes(users[currentUser].email)) {
+      const userIndex = convo.owners[0] === users[currentUser].email ? 0 : 1;
+      convo.username[userIndex] = users[currentUser].profile.name;
+      convo.pfp[userIndex] = users[currentUser].profile.picture;
+    }
+    return convo;
+  }))
   return res.json(profile);
 });
 
@@ -325,6 +333,7 @@ export const resetConversations = () => {
 };
 
 app.get('/api/conversations', (req, res) => {
+  conversations = JSON.parse(fs.readFileSync(mockDataPath, 'utf8')).conversations;
   const ownedConversations = conversations.filter(c => currentUser && (c.owners ?? []).includes(String(currentUser.email)))
   res.json(ownedConversations)
 })
