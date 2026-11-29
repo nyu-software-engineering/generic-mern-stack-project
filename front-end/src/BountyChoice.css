@@ -37,7 +37,7 @@
     overflow: auto;
 }
 
-.choices .choice, 
+.choices .choice,
 .choices .active {
     font: inherit;
     background: none;
@@ -53,7 +53,7 @@
     border-radius: 20px;
 }
 
-.choices .choice:hover, 
+.choices .choice:hover,
 .choices .active:hover {
     cursor: pointer;
 }
@@ -63,7 +63,7 @@
 }
 
 .choices .active {
-    background-color: #8C68C4;
+    background-color: #8c68c4;
     color: white;
 }
 
@@ -80,8 +80,8 @@
     object-fit: cover;
 }
 
-#submit, 
-#disabled, 
+#submit,
+#disabled,
 #cancel {
     max-width: 250px;
     width: 50vw;
@@ -96,7 +96,7 @@
 }
 
 #submit {
-    background-color: #8C68C4;
+    background-color: #8c68c4;
     color: white;
 }
 
@@ -108,7 +108,7 @@
     color: white;
 }
 
-#submit:hover, 
+#submit:hover,
 #cancel:hover {
     cursor: pointer;
 }

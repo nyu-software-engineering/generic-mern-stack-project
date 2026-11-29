@@ -14,7 +14,7 @@
     width: 90%;
 }
 
-.types .active, 
+.types .active,
 .types .inactive {
     border-radius: 0px;
     border: solid black 1px;
@@ -34,9 +34,9 @@
 }
 
 .types .active {
-    background-color: #8C68C4;
+    background-color: #8c68c4;
     color: white;
-    border-color: #8C68C4;
+    border-color: #8c68c4;
 }
 
 .field {
@@ -56,12 +56,12 @@
     align-self: start;
 }
 
-#title, 
-#date, 
-#time, 
-#location, 
-#image, 
-#includeBounty, 
+#title,
+#date,
+#time,
+#location,
+#image,
+#includeBounty,
 #bounty {
     height: 20px;
 }
@@ -83,7 +83,7 @@
     flex-direction: row;
 }
 
-.submit, 
+.submit,
 .postForm .disabled {
     font: inherit;
     margin-top: 10px;
@@ -96,7 +96,7 @@
 }
 
 .submit {
-    background-color: #8C68C4;
+    background-color: #8c68c4;
 }
 
 .postForm .disabled {

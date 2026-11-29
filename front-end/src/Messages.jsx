@@ -1,16 +1,16 @@
-
 import './Messages.css'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
-const Messages = ({ currentUser, setCurrentUser, conversations }) => {
+const Messages = ({ currentUser, conversations }) => {
     const [search, setSearch] = useState('')
     console.log(conversations.username)
     
-    const filtered = conversations.filter(c =>
-        c.username[1].toLowerCase().includes(search.toLowerCase()) ||
+    const filtered = conversations.filter(c => {
+        const otherIndex = c.owners[0] === currentUser.email ? 1 : 0
+        return c.username[otherIndex].toLowerCase().includes(search.toLowerCase()) ||
         c.item.toLowerCase().includes(search.toLowerCase())
-    )
+    })
 
     return (
         <div className="messages">
@@ -23,7 +23,7 @@ const Messages = ({ currentUser, setCurrentUser, conversations }) => {
                     type="text"
                     placeholder="Search students or items"
                     value={search}
-                    onChange={e => setSearch(e.target.value)}
+                    onChange={(e) => setSearch(e.target.value)}
                 />
             </div>
 
@@ -48,7 +48,9 @@ const Messages = ({ currentUser, setCurrentUser, conversations }) => {
                         </div>
 
                         <div className="messageStatus">
-                            <span>{c.messages?.at(-1)?.time ?? c.time ?? ''}</span>
+                            <span>
+                                {c.messages?.at(-1)?.time ?? c.time ?? ''}
+                            </span>
                             {!c.read && <span className="messageDot"></span>}
                         </div>
                     </Link>

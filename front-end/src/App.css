@@ -1,84 +1,84 @@
 body {
-  background-color: white;
-  color: black;
-  margin: 0;
+    background-color: white;
+    color: black;
+    margin: 0;
 }
 
-input, 
+input,
 textarea {
-  background-color: rgb(245, 245, 245);
-  border: solid 1px rgb(198, 198, 198);
-  color: black;
+    background-color: rgb(245, 245, 245);
+    border: solid 1px rgb(198, 198, 198);
+    color: black;
 }
 
-h1, 
-h2, 
-h3, 
-h4, 
+h1,
+h2,
+h3,
+h4,
 p {
     color: black;
 }
 
 .docs {
-  width: 90vw;
-  max-width: 1000px;
-  border-right: 1px solid var(--border);
-  border-left: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
-  border-top: 1px solid var(--border);
-  overflow-wrap: anywhere;
-  min-width: 0;
-  white-space: pre-wrap;
-  border-color: gray;
+    width: 90vw;
+    max-width: 1000px;
+    border-right: 1px solid var(--border);
+    border-left: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    border-top: 1px solid var(--border);
+    overflow-wrap: anywhere;
+    min-width: 0;
+    white-space: pre-wrap;
+    border-color: gray;
 }
 
 #next-steps ul {
-  list-style: none;
-  padding: 0;
-  display: flex;
-  gap: 8px;
-  margin: 32px 0 0;
-
-  .logo {
-    height: 18px;
-  }
-
-  a {
-    color: var(--text-h);
-    font-size: 16px;
-    border-radius: 6px;
-    background: var(--social-bg);
+    list-style: none;
+    padding: 0;
     display: flex;
-    padding: 6px 12px;
-    align-items: center;
     gap: 8px;
-    text-decoration: none;
-    transition: box-shadow 0.3s;
+    margin: 32px 0 0;
 
-    &:hover {
-      box-shadow: var(--shadow);
-    }
-    .button-icon {
-      height: 18px;
-      width: 18px;
-    }
-  }
-
-  @media (max-width: 1024px) {
-    margin-top: 20px;
-    flex-wrap: wrap;
-    justify-content: center;
-
-    li {
-      flex: 1 1 calc(50% - 8px);
+    .logo {
+        height: 18px;
     }
 
     a {
-      width: 100%;
-      justify-content: center;
-      box-sizing: border-box;
+        color: var(--text-h);
+        font-size: 16px;
+        border-radius: 6px;
+        background: var(--social-bg);
+        display: flex;
+        padding: 6px 12px;
+        align-items: center;
+        gap: 8px;
+        text-decoration: none;
+        transition: box-shadow 0.3s;
+
+        &:hover {
+            box-shadow: var(--shadow);
+        }
+        .button-icon {
+            height: 18px;
+            width: 18px;
+        }
     }
-  }
+
+    @media (max-width: 1024px) {
+        margin-top: 20px;
+        flex-wrap: wrap;
+        justify-content: center;
+
+        li {
+            flex: 1 1 calc(50% - 8px);
+        }
+
+        a {
+            width: 100%;
+            justify-content: center;
+            box-sizing: border-box;
+        }
+    }
 }
 
 .nav {
@@ -101,7 +101,7 @@ p {
 }
 
 .nav-logo:hover {
-  color: #808080;
+    color: #808080;
 }
 
 .nav-link {
@@ -116,40 +116,40 @@ p {
 }
 
 .sidemenu {
-  background-color: #8C68C4;
-  color: white;
-  border: none;
-  width: 75px;
-  font: inherit;
-  cursor: pointer;
-  box-sizing: border-box;
-  padding: 5px;
+    background-color: #8c68c4;
+    color: white;
+    border: none;
+    width: 75px;
+    font: inherit;
+    cursor: pointer;
+    box-sizing: border-box;
+    padding: 5px;
 }
 
 .open-sidemenu {
-  list-style: none;
-  position: fixed;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  right: 0;
-  top: 0;
-  padding: 10px;
-  padding-top: 70px;
-  width: 20vw;
-  min-width: 150px;
-  height: 100vh;
-  background-color: #8C68C4;
-  color: white;
-  margin: 0;
-  z-index: 4;
-  box-shadow: -3px 0 15px -15px #000000;
+    list-style: none;
+    position: fixed;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    right: 0;
+    top: 0;
+    padding: 10px;
+    padding-top: 70px;
+    width: 20vw;
+    min-width: 150px;
+    height: 100vh;
+    background-color: #8c68c4;
+    color: white;
+    margin: 0;
+    z-index: 4;
+    box-shadow: -3px 0 15px -15px #000000;
 }
 
 #close-sidemenu {
-  display: hidden;
-  height: 100vh;
-  width: 100vw;
-  position: fixed;
-  z-index: 3;
+    display: hidden;
+    height: 100vh;
+    width: 100vw;
+    position: fixed;
+    z-index: 3;
 }

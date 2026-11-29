@@ -11,18 +11,18 @@
     text-align: left;
 }
 
-.messageSearch, 
+.messageSearch,
 .bountyChoiceSearch {
     margin-bottom: 25px;
 }
 
-.messageSearch label, 
+.messageSearch label,
 .bountyChoiceSearch label {
     display: block;
     margin-bottom: 10px;
 }
 
-.messageSearch input, 
+.messageSearch input,
 .bountyChoiceSearch input {
     width: 100%;
     box-sizing: border-box;

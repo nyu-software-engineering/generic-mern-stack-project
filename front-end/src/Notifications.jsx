@@ -3,33 +3,37 @@ import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 
 const callApi = (url, options) =>
-    fetch(url, options).then(res => {
+    fetch(url, options).then((res) => {
         if (!res.ok) throw new Error('Request failed')
         return res.json()
     })
 
 const Notifications = ({ notifications, setNotifications }) => {
     const [error, setError] = useState('')
-    const unreadCount = notifications.filter(n => !n.read).length
+    const unreadCount = notifications.filter((n) => !n.read).length
 
     // load the latest notifications from the back-end each time this screen opens
     useEffect(() => {
         callApi('/api/notifications')
-            .then(data => setNotifications(data))
+            .then((data) => setNotifications(data))
             .catch(() => setError('Could not load notifications. Try again.'))
     }, [setNotifications])
 
     const markAllRead = () => {
         callApi('/api/notifications/read-all', { method: 'PATCH' })
-            .then(data => setNotifications(data))
+            .then((data) => setNotifications(data))
             .catch(() => setError('Could not reach the server. Try again.'))
     }
 
-    const markRead = id => {
+    const markRead = (id) => {
         callApi(`/api/notifications/${id}/read`, { method: 'PATCH' })
-            .then(updated => setNotifications(prev => prev.map(n =>
-                String(n.id) === String(updated.id) ? updated : n
-            )))
+            .then((updated) =>
+                setNotifications((prev) =>
+                    prev.map((n) =>
+                        String(n.id) === String(updated.id) ? updated : n
+                    )
+                )
+            )
             .catch(() => setError('Could not reach the server. Try again.'))
     }
 
@@ -45,17 +49,11 @@ const Notifications = ({ notifications, setNotifications }) => {
             </div>
             {error && <p className="notificationError">{error}</p>}
             <div className="notificationList">
-                {notifications.length === 0 && (
-                    <p>No notifications yet.</p>
-                )}
+                {notifications.length === 0 && <p>No notifications yet.</p>}
 
-                {notifications.map(n => (
+                {notifications.map((n) => (
                     <div className="notificationItem" key={n.id}>
-                        <img
-                            className="notificationImage"
-                            src={n.pfp}
-                            alt=""
-                        />
+                        <img className="notificationImage" src={n.pfp} alt="" />
 
                         <div className="notificationContent">
                             <h3>{n.title}</h3>
@@ -63,10 +61,7 @@ const Notifications = ({ notifications, setNotifications }) => {
                             <span>
                                 {n.time} · {n.read ? 'Read' : 'Unread'}
                             </span>
-                            <Link
-                                to={n.path}
-                                onClick={() => markRead(n.id)}
-                            >
+                            <Link to={n.path} onClick={() => markRead(n.id)}>
                                 {n.link}
                             </Link>
                         </div>
