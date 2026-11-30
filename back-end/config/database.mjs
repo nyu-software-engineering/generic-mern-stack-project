@@ -5,7 +5,9 @@ async function connectDB() {
     throw new Error("MONGODB_URI is not defined");
   }
 
-  await mongoose.connect(process.env.MONGODB_URI);
+  await mongoose.connect(process.env.MONGODB_URI, {
+    dbName: "jargonot",
+  });
   console.log("MongoDB connected successfully");
 }
 export default connectDB;
