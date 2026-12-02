@@ -1,22 +1,22 @@
 import express from "express";
-import { getArticles } from "../articles-data.mjs";
-
+import { getArticlesFromDB, getArticleById } from "../articles-data.mjs";
 const router = express.Router();
-router.get("/", (req, res) => {
+router.get("/", async (req, res) => {
   try {
-    return res.json({ articles: getArticles() });
+    const articles = await getArticlesFromDB();
+
+    return res.json({ articles: articles });
   } catch (err) {
+    console.error(err.message);
     return res.status(503).json({
       error: "Articles are not available",
     });
   }
 });
 
-router.get("/:id", (req, res) => {
+router.get("/:id", async (req, res) => {
   try {
-    const article = getArticles().find(
-      (item) => String(item.id) === req.params.id
-    );
+    const article = await getArticleById(req.params.id);
     if (!article) {
       return res.status(404).json({
         error: "Article not found",
@@ -25,6 +25,7 @@ router.get("/:id", (req, res) => {
 
     return res.json(article);
   } catch (err) {
+    console.error(err.message);
     return res.status(503).json({
       error: "Articles are not available",
     });
