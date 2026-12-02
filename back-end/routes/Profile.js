@@ -2,6 +2,7 @@ import express from "express";
 import users from "../data/users.js";
 import listings from "../data/listings.js";
 import reviews from "../data/reviews.js";
+import SavedList from "../models/SavedList.js";
 
 const app = express.Router();
 
@@ -51,7 +52,7 @@ app.put("/api/users/me/verifications", (req, res) => {
 
   for (const field of allowed) {
     if (typeof req.body[field] === "boolean") {
-        user.verifications[field] = req.body[field];
+      user.verifications[field] = req.body[field];
     }
   }
 
@@ -84,96 +85,116 @@ app.delete("/api/users/me/listings/:listingId", (req, res) => {
   res.json({ success: true });
 });
 
-app.get("/api/users/me/saved-listings", (req, res) => {
-  const user = users.find((u) => u.id === req.userId);
 
-  if (!user) {
-    return res.status(404).json({ error: "User not found." });
+// Saved listings middleware
+
+// Temporary mock identity until shared JWT middleware is integrated.
+function requireSavedListUser(req, res, next) {
+  const userId = req.get("x-user-id");
+
+  if (!userId) {
+    return res.status(401).json({
+      error: "Sign in to manage saved listings."
+    });
   }
 
-  const saved = listings.filter((listing) =>
-    (user.savedListingIds || []).includes(listing.id) && listing.active !== false
+  if (!users.some((user) => user.id === userId)) {
+    return res.status(404).json({
+      error: "User not found"
+    });
+  }
+
+  req.savedListUserId = userId;
+  next();
+}
+
+function validateSavedListingId(req, res, next) {
+  const rawId = req.params.listingId;
+  const listingId = Number(rawId);
+
+  if (!/^[1-9]\d*$/.test(rawId) || !Number.isSafeInteger(listingId)) {
+    return res.status(400).json({
+      error: "Invalid listing ID"
+    });
+  }
+
+  req.savedListingId = listingId;
+  next();
+}
+
+
+// Retrieve saved listings from MongoDB
+
+async function getSavedListings(req, res) {
+  const savedList = await SavedList.findById(
+    req.savedListUserId
+  ).lean();
+
+  const savedIds = new Set(savedList?.listingIds ?? []);
+
+  const savedListings = listings.filter(
+    (listing) => savedIds.has(listing.id) && listing.active !== false
   );
 
-  res.json(saved);
-});
+  return res.json(savedListings);
+}
 
-app.post("/api/users/me/saved-listings/:listingId", (req, res) => {
-  const user = users.find((u) => u.id === req.userId);
+app.get(
+  ["/api/saved", "/api/users/me/saved-listings"],
+  requireSavedListUser,
+  getSavedListings
+);
 
-  if (!user) {
-    return res.status(404).json({ error: "User not found." });
+
+// Save a listing to MongoDB
+
+app.post(
+  "/api/saved/:listingId",
+  requireSavedListUser,
+  validateSavedListingId,
+  async (req, res) => {
+    const { savedListUserId, savedListingId } = req;
+
+    const exists = listings.some(
+      (listing) =>
+        listing.id === savedListingId &&
+        listing.active !== false
+    );
+
+    if (!exists) {
+      return res.status(404).json({
+        error: "Listing not found"
+      });
+    }
+
+    const savedList = await SavedList.findOneAndUpdate(
+      { _id: savedListUserId },
+      { $addToSet: { listingIds: savedListingId } },
+      { upsert: true, returnDocument: "after" }
+    );
+
+    return res.json(savedList.listingIds);
   }
+);
 
-  if (!Array.isArray(user.savedListingIds)) {
-    user.savedListingIds = [];
+
+// Remove a saved listig from MongoDB
+
+app.delete(
+  "/api/saved/:listingId",
+  requireSavedListUser,
+  validateSavedListingId,
+  async (req, res) => {
+    const savedList = await SavedList.findOneAndUpdate(
+      { _id: req.savedListUserId },
+      { $pull: { listingIds: req.savedListingId } },
+      { returnDocument: "after" }
+    );
+
+    return res.json(savedList?.listingIds ?? []);
   }
+);
 
-  const listingId = Number(req.params.listingId);
-  const exists = user.savedListingIds.includes(listingId);
-
-  if (exists) {
-    user.savedListingIds = user.savedListingIds.filter((id) => id !== listingId);
-  } else {
-    user.savedListingIds.push(listingId);
-  }
-
-  res.json({ savedListingIds: user.savedListingIds });
-});
-
-app.get("/api/saved", (req, res) => {
-  const user = users.find((u) => u.id === req.userId);
-
-  if (!user) {
-    return res.status(404).json({ error: "User not found" });
-  }
-
-  const savedListings = listings.filter((listing) =>
-    (user.savedListingIds || []).includes(listing.id) && listing.active !== false
-  );
-
-  res.json(savedListings);
-});
-
-app.post("/api/saved/:listingId", (req, res) => {
-  const user = users.find((u) => u.id === req.userId);
-
-  if (!user) {
-    return res.status(404).json({ error: "User not found" });
-  }
-
-  const listingId = Number(req.params.listingId);
-
-  if (!listings.some((listing) => listing.id === listingId && listing.active !== false)) {
-    return res.status(404).json({ error: "Listing not found" });
-  }
-
-  if (!Array.isArray(user.savedListingIds)) {
-    user.savedListingIds = [];
-  }
-
-  if (!user.savedListingIds.includes(listingId)) {
-    user.savedListingIds.push(listingId);
-  }
-
-  res.json(user.savedListingIds);
-});
-
-app.delete("/api/saved/:listingId", (req, res) => {
-  const user = users.find((u) => u.id === req.userId);
-
-  if (!user) {
-    return res.status(404).json({ error: "User not found" });
-  }
-
-  const listingId = Number(req.params.listingId);
-
-  user.savedListingIds = (user.savedListingIds || []).filter(
-    (id) => id !== listingId
-  );
-
-  res.json(user.savedListingIds);
-});
 
 app.get("/api/users/me/reviews", (req, res) => {
   const myReviews = reviews.filter((review) => review.targetUserId === req.userId);
@@ -209,8 +230,6 @@ app.get("/api/users/:userId/reviews/submitted", (req, res) => {
 
   res.json(submittedReviews);
 });
-
-
 
 app.post("/api/reviews", (req, res) => {
   const { targetUserId, rating, text } = req.body || {};
@@ -250,7 +269,6 @@ app.post("/api/reviews", (req, res) => {
   res.status(201).json(review);
 });
 
-
 app.post("/api/reviews/:reviewId/like", (req, res) => {
   const reviewId = Number(req.params.reviewId);
   const review = reviews.find((review) => review.id === reviewId);
@@ -280,7 +298,7 @@ app.get("/api/users/me/payment-methods", (req, res) => {
 
   if (!Array.isArray(user.paymentMethods)) {
     user.paymentMethods = [
-        { id: "pm1", type: "Card", label: "Visa", last4: "4242", expiry: "08/28", isDefault: true },
+      { id: "pm1", type: "Card", label: "Visa", last4: "4242", expiry: "08/28", isDefault: true },
     ];
   }
 
