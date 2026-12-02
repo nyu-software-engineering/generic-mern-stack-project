@@ -1,9 +1,12 @@
-import express from 'express' 
+import express from 'express';
 import multer from "multer";
 import path from "path";
 import fs from "fs";
-import listings from "../data/listings.js";
-import paymentMethods from "../data/paymentMethods.js";
+import Listing from "../models/Listing.js";
+import PaymentMethod from "../models/PaymentMethod.js";
+import { matchedData } from "express-validator";
+import { requireAuth } from "../middleware/requireAuth.js";
+import { listingRules, handleValidation } from "../validators/listingRules.js";
 
 const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -95,41 +98,15 @@ router.post("/api/uploads/listing-images", upload.array("photos", 10), (req, res
     res.status(201).json({ urls: urls });
 });
 
-router.post("/api/listings", (req,res) => {
-    const { title, location, price, startDate, endDate, description, photos } = req.body;
+router.post("/api/listings", requireAuth, listingRules(false), handleValidation, async (req, res) => {
+    const data = matchedData(req, { locations: ["body"] });
 
-    if (!title || !location || price === undefined || !startDate || !endDate) {
-        return res.status(400).json({ error: "Title, location, price, start date, and end date are required." });
-    }
-    if (!Array.isArray(photos) || photos.length === 0) {
-        return res.status(400).json({ error: "At least one photo is required." });
+    if (new Date(data.startDate) > new Date(data.endDate)) {
+        return res.status(400).json({ error: "startDate must be on or before endDate." });
     }
 
-    const amount = Number(String(price).replace(/[$,]/g, ""));
-    if (Number.isNaN(amount) || amount < 0) {
-        return res.status(400).json({ error: "Price must be a number that is 0 or more." });
-    }
-    if (startDate > endDate) {
-        return res.status(400).json({ error: "Start date must be on or before end date." });
-    }
-
-    const newListing = {
-        id: Math.max(0, ...listings.map(listing => listing.id)) + 1,
-        ownerId: req.userId,
-        active: true,
-        title: title,
-        location: location,
-        availability: `${formatDate(startDate)} – ${formatDate(endDate)}`,
-        startDate: startDate,
-        endDate: endDate,
-        price: formatPrice(amount),
-        description: description || "",
-        image: photos[0], 
-        photos: photos,
-    };
-
-    listings.push(newListing);
-    res.status(201).json(newListing);
+    const listing = await Listing.create({ ...data, ownerId: req.userId });
+    res.status(201).json(listing);
 });
 
 router.get("/api/users/me/payment-methods", (req, res) => {
