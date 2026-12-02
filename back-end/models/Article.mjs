@@ -105,6 +105,7 @@ const articleSchema = new mongoose.Schema(
       },
     ],
     dejargoned: {
+      isDejargoned: { type:Boolean,default: false },
       beginner: {
         whatHappened: { type: String, default: "" },
         whyItMatters: { type: String, default: "" },
