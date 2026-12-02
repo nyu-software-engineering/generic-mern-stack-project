@@ -9,6 +9,7 @@ import initialSearchHotels from './mockData/hotelList.js';
 import stayedHotels from './mockData/stayedHotels.js';
 import hotelList from './mockData/hotelList.js';
 import initialUsers from './mockData/users.js';
+import { hotelSearchLimit, searchGoogleHotels } from './src/googlePlaces.js';
 
 import { body } from 'express-validator';
 import SavedHotel from './models/savedHotels.js';
@@ -358,22 +359,39 @@ app.delete('/api/bookings/:id', async (req, res) => {
 });
 // ===== CURRENT BOOKINGS END =====
 
-//this function is for the search feature
-app.get('/api/hotels/search', (req, res) => {
-  const q = req.query.q;
+function sendGooglePlacesError(res, error) {
+  if (error.status === 429) {
+    return res.status(429).json({ error: 'Google Places request limit reached. Try again later.' });
+  }
+  return res.status(502).json({ error: 'Could not load Google Places data. Try again later.' });
+}
 
-  if (typeof q !== 'string' || !q.trim()) {
+app.get('/api/hotels/search', async (req, res) => {
+  const query = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+
+  if (!query) {
     return res.status(400).json({ error: 'Enter a hotel name or location' });
   }
 
-  const keyword = q.trim().toLowerCase();
+  const apiKey = process.env.GOOGLE_PLACES_API_KEY?.trim();
+  if (apiKey) {
+    res.set('Cache-Control', 'no-store');
+    try {
+      const hotels = await searchGoogleHotels(apiKey, query);
+      return res.json({ hotels });
+    } catch (error) {
+      return sendGooglePlacesError(res, error);
+    }
+  }
+
+  const keyword = query.toLowerCase();
   const hotels = hotelList.filter(
     (hotel) =>
       hotel.name.toLowerCase().includes(keyword) ||
       hotel.location.toLowerCase().includes(keyword),
   );
 
-  return res.json({ hotels });
+  return res.json({ hotels: hotels.slice(0, hotelSearchLimit) });
 });
 
 app.get('/api/hotels/:id', (req, res) => {
