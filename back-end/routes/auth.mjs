@@ -1,4 +1,5 @@
 import express from "express";
+import User from "../models/User.mjs";
 
 const router = express.Router();
 
@@ -114,6 +115,59 @@ router.put("/users/me", (req, res) => {
       username: currentUser.username,
       email: currentUser.email,
     });
+  }
+});
+
+router.put("/users/me/password", async (req, res) => {
+  const body = req.body || {};
+  const currentPassword = body.currentPassword;
+  const newPassword = body.newPassword;
+
+  if (!currentUser) {
+    res.status(401).json({
+      success: false,
+      message: "Not logged in",
+    });
+  } else if (!currentPassword || !newPassword) {
+    res.status(400).json({
+      success: false,
+      message: "Current and new password are required",
+    });
+  } else if (newPassword.length < 8) {
+    res.status(400).json({
+      success: false,
+      message: "New password must have at least 8 characters",
+    });
+  } else {
+    try {
+      const user = await User.findOne({ email: currentUser.email });
+
+      if (!user) {
+        res.status(404).json({
+          success: false,
+          message: "Account not found in the database",
+        });
+      } else if (user.password !== currentPassword) {
+        res.status(401).json({
+          success: false,
+          message: "Current password is incorrect",
+        });
+      } else {
+        user.password = newPassword;
+        await user.save();
+
+        res.json({
+          success: true,
+          message: "Password changed",
+        });
+      }
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({
+        success: false,
+        message: "Could not change password",
+      });
+    }
   }
 });
 

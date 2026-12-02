@@ -7,6 +7,10 @@ function Settings() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [passwordMessage, setPasswordMessage] = useState("");
 
   useEffect(() => {
     axios
@@ -41,6 +45,45 @@ function Settings() {
           setMessage(err.response.data.message);
         } else {
           setMessage("Could not reach the server.");
+        }
+      });
+  }
+
+  function handleChangePassword(event) {
+    event.preventDefault();
+    setPasswordMessage("");
+
+    if (
+      currentPassword.trim() === "" ||
+      newPassword.trim() === "" ||
+      confirmPassword.trim() === ""
+    ) {
+      return setPasswordMessage("All password fields are required");
+    }
+    if (newPassword.length < 8) {
+      return setPasswordMessage("New password must have at least 8 characters");
+    }
+    if (newPassword !== confirmPassword) {
+      return setPasswordMessage("New passwords do not match");
+    }
+
+    axios
+      .put("/api/users/me/password", {
+        currentPassword: currentPassword,
+        newPassword: newPassword,
+      })
+      .then((response) => {
+        setPasswordMessage(response.data.message);
+        setCurrentPassword("");
+        setNewPassword("");
+        setConfirmPassword("");
+      })
+      .catch((err) => {
+        console.error(err);
+        if (err.response && err.response.data && err.response.data.message) {
+          setPasswordMessage(err.response.data.message);
+        } else {
+          setPasswordMessage("Could not reach the server.");
         }
       });
   }
@@ -86,12 +129,76 @@ function Settings() {
             <p className="text-sm text-center">{message}</p>
           ) : null}
 
-          <button
-            type="submit"
-            className="w-full bg-purple-600 text-white p-3 rounded-lg font-semibold hover:bg-purple-700"
-          >
-            Save Changes
-          </button>
+            <button
+              type="submit"
+              className="w-full bg-purple-600 text-white p-3 rounded-lg font-semibold hover:bg-purple-700"
+            >
+              Save Changes
+            </button>
+          </form>
+
+          <h2 className="text-xl font-bold mt-10 mb-5 text-center">
+            Change Password
+          </h2>
+
+          <form onSubmit={handleChangePassword} className="space-y-5">
+            <div>
+              <label
+                htmlFor="currentPassword"
+                className="block text-sm font-medium mb-2"
+              >
+                Current Password
+              </label>
+              <input
+                type="password"
+                id="currentPassword"
+                value={currentPassword}
+                onChange={(event) => setCurrentPassword(event.target.value)}
+                className="w-full border border-gray-300 rounded-lg p-3"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="newPassword"
+                className="block text-sm font-medium mb-2"
+              >
+                New Password
+              </label>
+              <input
+                type="password"
+                id="newPassword"
+                value={newPassword}
+                onChange={(event) => setNewPassword(event.target.value)}
+                className="w-full border border-gray-300 rounded-lg p-3"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="confirmPassword"
+                className="block text-sm font-medium mb-2"
+              >
+                Confirm New Password
+              </label>
+              <input
+                type="password"
+                id="confirmPassword"
+                value={confirmPassword}
+                onChange={(event) => setConfirmPassword(event.target.value)}
+                className="w-full border border-gray-300 rounded-lg p-3"
+              />
+            </div>
+
+            {passwordMessage !== "" ? (
+              <p className="text-sm text-center">{passwordMessage}</p>
+            ) : null}
+
+            <button
+              type="submit"
+              className="w-full bg-purple-600 text-white p-3 rounded-lg font-semibold hover:bg-purple-700"
+            >
+              Change Password
+            </button>
+          </form>
 
           <p className="text-center mt-6">
             <Link
@@ -110,7 +217,6 @@ function Settings() {
             {" "}
             Log Out
           </button>
-        </form>
       </div>
     </div>
   );
