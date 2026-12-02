@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useSaved } from "../shared_content/SavedContent";
 import { useCurBookings } from "../shared_content/SavedCurrentBookings";
+import GoogleMapsAttribution from "../components/GoogleMapsAttribution";
 import "./HotelDetails.css";
 
 function HotelDetails() {
@@ -22,21 +23,25 @@ function HotelDetails() {
           signal,
         });
 
+        const data = await response.json();
         if (!response.ok && response.status !== 404) {
-          throw new Error("Could not load hotel details.");
+          throw new Error(data.error || "Could not load hotel details.");
         }
 
-        const hotel = response.ok ? (await response.json()).hotel : null;
+        const hotel = response.ok ? data.hotel : null;
         if (!signal.aborted) setResult({ id, hotel });
-      } catch {
+      } catch (error) {
         if (!signal.aborted) {
-          setResult({ id, error: "Could not load hotel details." });
+          setResult({ id, error: error.message });
         }
       }
     }
 
-    loadHotel();
-    return () => controller.abort();
+    const timer = setTimeout(loadHotel, 0);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [id]);
 
   if (!result || result.id !== id) {
@@ -54,6 +59,23 @@ function HotelDetails() {
       <main className="hotel-details-page">
         <h2>Hotel not found</h2>
         <Link to="/results">Back to Search Results</Link>
+      </main>
+    );
+  }
+
+  if (hotel.source === "google") {
+    return (
+      <main className="hotel-details-page">
+        <header className="hotel-details-header">
+          <Link to="/" className="hotel-back">← Back</Link>
+          <h1>Hotel Details</h1>
+        </header>
+        <section className="hotel-information">
+          <h2>{hotel.name}</h2>
+          {hotel.location && <p className="hotel-location">{hotel.location}</p>}
+          {hotel.googleMapsUri && <a href={hotel.googleMapsUri}>View on Google Maps</a>}
+          <GoogleMapsAttribution attributions={hotel.attributions} />
+        </section>
       </main>
     );
   }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import HotelDetails from "../components/HotelDetails";
+import GoogleMapsAttribution from "../components/GoogleMapsAttribution";
 import "./Home&ResultsPage.css";
 
 
@@ -22,10 +23,9 @@ export function HotelSearchResults({ query }) {
           signal: controller.signal,
         });
 
-        if (!response.ok) throw new Error("Could not search hotels.");
-
         const data = await response.json();
-        setHotels(data.hotels);
+        if (!response.ok) throw new Error(data.error || "Could not search hotels.");
+        if (!controller.signal.aborted) setHotels(data.hotels);
       } catch (err) {
         if (!controller.signal.aborted) setError(err.message);
       } finally {
@@ -33,9 +33,17 @@ export function HotelSearchResults({ query }) {
       }
     }
 
-    searchHotels();
-    return () => controller.abort();
+    const timer = setTimeout(searchHotels, 0);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [query]);
+
+  const hasGoogleResults = hotels.some((hotel) => hotel.source === "google");
+  const attributions = Array.from(new Map(
+    hotels.flatMap((hotel) => hotel.attributions ?? []).map((item) => [item.provider, item]),
+  ).values());
 
   return (
     <section className="results-content" aria-labelledby="search-results-heading">
@@ -45,9 +53,21 @@ export function HotelSearchResults({ query }) {
 
       {loading && <p role="status">Searching...</p>}
       {error && <p role="alert">{error}</p>}
-      {hotels.map((hotel) => (
-        <HotelDetails key={hotel.id} hotel={hotel} />
-      ))}
+      {hasGoogleResults ? (
+        <div className="google-hotel-results">
+          <ul>
+            {hotels.map((hotel) => (
+              <li key={hotel.id}>
+                <Link to={`/hotel/${encodeURIComponent(hotel.id)}`}>
+                  <strong>{hotel.name}</strong>
+                  {hotel.location && <span>{hotel.location}</span>}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <GoogleMapsAttribution attributions={attributions} />
+        </div>
+      ) : hotels.map((hotel) => <HotelDetails key={hotel.id} hotel={hotel} />)}
       {!loading && !error && hotels.length === 0 && <p>No hotels found.</p>}
     </section>
   );

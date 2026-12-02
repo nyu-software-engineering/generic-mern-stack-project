@@ -97,3 +97,38 @@
 .home-with-search .results-content {
   padding: 1rem;
 }
+
+.google-hotel-results {
+  overflow: hidden;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.google-hotel-results ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.google-hotel-results li {
+  border-bottom: 1px solid #ddd;
+}
+
+.google-hotel-results li a {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.75rem 1rem;
+  color: #222;
+  text-decoration: none;
+}
+
+.google-hotel-results li a:hover,
+.google-hotel-results li a:focus-visible {
+  background: #f4f6f8;
+}
+
+.google-hotel-results li span {
+  color: #555;
+  font-size: 0.875rem;
+}
