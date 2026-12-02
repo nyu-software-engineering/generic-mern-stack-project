@@ -30,6 +30,7 @@ const articleSchema = new mongoose.Schema(
         "Software Engineering",
         "Cybersecurity & Privacy",
         "Technology & Society",
+        "Other",
       ],
     },
     version: {
@@ -117,7 +118,7 @@ const articleSchema = new mongoose.Schema(
       },
     },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 const Article = mongoose.model("Article", articleSchema);
