@@ -1,11 +1,12 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import "./EditProfile.css";
+import RequireAuth from "../components/RequireAuth";
+import { authHeaders, getStoredUser, updateStoredUser } from "../auth";
 
-export default function EditProfile() {
+function EditProfileContent() {
   const navigate = useNavigate();
-  const storedUser = JSON.parse(localStorage.getItem("user"));
-  const userId = storedUser?.id || "user1";
+  const userId = getStoredUser()?.id;
 
   const [form, setForm] = useState({
     name: "",
@@ -17,7 +18,7 @@ export default function EditProfile() {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    fetch("/api/users/me", { headers: { "x-user-id": userId } })
+    fetch("/api/users/me", { headers: authHeaders() })
       .then((res) => res.json())
       .then((data) => {
         setForm({
@@ -43,18 +44,14 @@ export default function EditProfile() {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
-          "x-user-id": userId,
+          ...authHeaders(),
         },
         body: JSON.stringify(form),
       });
 
       if (res.ok) {
         const updated = await res.json();
-        const current = JSON.parse(localStorage.getItem("user") || "{}");
-        localStorage.setItem(
-          "user",
-          JSON.stringify({ ...current, name: updated.name, photo: updated.photo })
-        );
+        updateStoredUser({ name: updated.name, photo: updated.photo });
         navigate("/app/profile");
       }
     } catch (err) {
@@ -133,5 +130,14 @@ export default function EditProfile() {
         </div>
       </form>
     </div>
+  );
+}
+
+// Guests are sent to the login page.
+export default function EditProfile() {
+  return (
+    <RequireAuth>
+      <EditProfileContent />
+    </RequireAuth>
   );
 }
