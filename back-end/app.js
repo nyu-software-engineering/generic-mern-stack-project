@@ -22,17 +22,12 @@ app.use('/static', express.static('public'));
 
 // =====Sign Up and Sign In ======
 let users = initialUsers.map((user) => ({ ...user })); //temporary Data base
-let highestId = 0;
-for (const u of users) {
-  if (Number(u.id) > highestId) {
-    highestId = Number(u.id);
-  }
-}
 
 app.post('/api/auth/signup', (req, res) => {
   const user = req.body || {};
-  if (!user.email || !user.password) {
-    const body = { error: 'Email and password are required' };
+  const username = (user.username || '').trim().toLowerCase();
+  if (!username || !user.email || !user.password) {
+    const body = { error: 'Username, email and password are required' };
     res.status(400);
     res.json(body);
     return;
@@ -46,16 +41,19 @@ app.post('/api/auth/signup', (req, res) => {
     return;
   }
 
-  highestId += 1;
+  if (users.find((u) => u.username === username)) {
+    return res.status(400).json({ error: 'That username is already taken' });
+  }
+
   const newUser = {
-    id: String(highestId), //WILL CHANGE USER ID TO BE EMAIL LATER INSTEAD OF JUST A NUMBER
+    username: username,
     email: user.email,
     password: user.password,
   };
   users.push(newUser);
   const body = {
     message: 'Sign up successful',
-    user: { id: newUser.id, email: newUser.email },
+    user: { email: newUser.email, username: newUser.username },
   };
   res.status(201);
   res.json(body);
@@ -106,12 +104,12 @@ app.post('/api/auth/login', (req, res) => {
       });
     }
 
-    req.session.userId = user.id;
+    req.session.username = user.username;
 
     return res.json({
       message: 'Login successful',
       user: {
-        id: user.id,
+        username: user.username,
         email: user.email,
       },
     });
@@ -120,7 +118,7 @@ app.post('/api/auth/login', (req, res) => {
 
 // Check authentication status
 app.get('/api/auth/me', (req, res) => {
-  if (!req.session.userId) {
+  if (!req.session.username) {
     return res.status(401).json({
       error: 'Not authenticated',
     });
@@ -129,8 +127,8 @@ app.get('/api/auth/me', (req, res) => {
   return res.json({
     authenticated: true,
     user: {
-      id: req.session.userId,
-      email: users.find((u) => u.id === req.session.userId)?.email,
+      username: req.session.username,
+      email: users.find((u) => u.username === req.session.username)?.email,
     },
   });
 });
@@ -233,19 +231,19 @@ app.delete('/api/saved/:id', (req, res) => {
 
 // ===== PROFILE =====
 app.get('/api/profile/stays', (req, res) => {
-  if (!req.session.userId) {
+  if (!req.session.username) {
     return res.status(401).json({
       error: 'Not authenticated',
     });
   }
 
   const userStays = stayedHotels
-    .filter((stay) => stay.userId === req.session.userId)
+    .filter((stay) => stay.user === req.session.username)
     .map((stay) => {
       const hotel = initialSearchHotels.find((h) => h.id === stay.hotelId);
       return {
         id: stay.id,
-        userId: stay.userId,
+        user: stay.user,
         hotelId: stay.hotelId,
         hotel: hotel ? hotel.name : 'Unknown hotel',
         city: hotel ? hotel.location : '',
