@@ -17,6 +17,25 @@ const userSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
+    savedArticles: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Article",
+      },
+    ],
+    favoriteTopics: [
+      {
+        type: String,
+        enum: [
+          "Artificial Intelligence",
+          "Human-Computer Interaction",
+          "Software Engineering",
+          "Cybersecurity & Privacy",
+          "Technology & Society",
+          "Other",
+        ],
+      },
+    ],
   },
   { timestamps: true },
 );
