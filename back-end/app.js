@@ -9,7 +9,7 @@ import initialSearchHotels from './mockData/hotelList.js';
 import stayedHotels from './mockData/stayedHotels.js';
 import hotelList from './mockData/hotelList.js';
 import initialUsers from './mockData/users.js';
-import { hotelSearchLimit, searchGoogleHotels } from './src/googlePlaces.js';
+import { getGoogleHotel, googleHotelPrefix, hotelSearchLimit, searchGoogleHotels } from './src/googlePlaces.js';
 
 import { body } from 'express-validator';
 import SavedHotel from './models/savedHotels.js';
@@ -394,14 +394,28 @@ app.get('/api/hotels/search', async (req, res) => {
   return res.json({ hotels: hotels.slice(0, hotelSearchLimit) });
 });
 
-app.get('/api/hotels/:id', (req, res) => {
-  const hotel = hotelList.find((item) => item.id === req.params.id);
+app.get('/api/hotels/:id', async (req, res) => {
+  const { id } = req.params;
+  const hotel = hotelList.find((item) => item.id === id);
+  if (hotel) {
+    return res.json({ hotel });
+  }
 
-  if (!hotel) {
+  const apiKey = process.env.GOOGLE_PLACES_API_KEY?.trim();
+  const placeId = id.slice(googleHotelPrefix.length);
+  if (!apiKey || !id.startsWith(googleHotelPrefix) || !/^[\w-]+$/.test(placeId)) {
     return res.status(404).json({ error: 'Hotel not found' });
   }
 
-  return res.json({ hotel });
+  res.set('Cache-Control', 'no-store');
+  try {
+    return res.json({ hotel: await getGoogleHotel(apiKey, placeId) });
+  } catch (error) {
+    if (error.status === 404) {
+      return res.status(404).json({ error: 'Hotel not found' });
+    }
+    return sendGooglePlacesError(res, error);
+  }
 });
 
 // ===== Forgot / Reset Password =====

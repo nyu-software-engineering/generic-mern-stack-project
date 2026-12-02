@@ -57,3 +57,12 @@ export async function searchGoogleHotels(apiKey, query) {
     .slice(0, hotelSearchLimit)
     .map(toHotel);
 }
+
+export async function getGoogleHotel(apiKey, placeId) {
+  const place = await requestPlaceData(
+    apiKey,
+    `places/${encodeURIComponent(placeId)}`,
+    [...placeFields, 'googleMapsUri'],
+  );
+  return { ...toHotel(place), googleMapsUri: place.googleMapsUri };
+}
