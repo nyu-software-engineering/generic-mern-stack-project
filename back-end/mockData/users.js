@@ -1,11 +1,11 @@
 const initialUsers = [
   {
-    id: '1',
+    username: 'testuser',
     email: 'test@hotelplanner.com',
     password: 'password123',
   },
   {
-    id: '2',
+    username: 'user1',
     email: '123@gmail.com',
     password: '123',
   },
