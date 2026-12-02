@@ -162,7 +162,17 @@ export default function Intermediate() {
                 ) : (
                     <div className="m-4 text-center">
                         <button
-                            onClick={() => setRequestSubmitted(true)}
+                            onClick={() => {
+                                setRequestSubmitted(true);
+                                void axios
+                                    .post(`/api/dejargon/${encodeURIComponent(id)}`)
+                                    .catch((requestError) => {
+                                        console.error(
+                                            "Unable to submit dejargon request:",
+                                            requestError
+                                        );
+                                    });
+                            }}
                             className={`${requestSubmitted ? "bg-gray-600" : "bg-purple-600 hover:bg-purple-700"} px-5 py-3 font-semibold text-white`}
                         >
                             {requestSubmitted ? "Request submitted" : "De-jargon this article"}
