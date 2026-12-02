@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Header from "../components/Header";
 import TextField from "../components/TextField";
+import { saveSession } from "../auth";
 import "./Login.css";
 
 export default function Login(props) {
@@ -32,10 +33,10 @@ export default function Login(props) {
         return;
       }
 
-      localStorage.setItem("user", JSON.stringify(data));
+      const user = saveSession(data);
 
       if (props.onLogin) {
-        props.onLogin(data);
+        props.onLogin(user);
       }
 
       navigate("/app/explore");

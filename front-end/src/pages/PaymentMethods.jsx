@@ -1,11 +1,12 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import "./PaymentMethods.css";
+import RequireAuth from "../components/RequireAuth";
+import { authHeaders, getStoredUser } from "../auth";
 
-export default function PaymentMethods() {
+function PaymentMethodsContent() {
   const navigate = useNavigate();
-  const storedUser = JSON.parse(localStorage.getItem("user"));
-  const userId = storedUser?.id || "user1";
+  const userId = getStoredUser()?.id;
 
   const [methods, setMethods] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -18,7 +19,7 @@ export default function PaymentMethods() {
 
   useEffect(() => {
     fetch("/api/users/me/payment-methods", {
-      headers: { "x-user-id": userId },
+      headers: authHeaders(),
     })
       .then((res) => (res.ok ? res.json() : []))
       .then((data) => setMethods(Array.isArray(data) ? data : []))
@@ -39,7 +40,7 @@ export default function PaymentMethods() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-user-id": userId,
+          ...authHeaders(),
         },
         body: JSON.stringify(form),
       });
@@ -58,7 +59,7 @@ export default function PaymentMethods() {
     try {
       const res = await fetch(`/api/users/me/payment-methods/${id}/default`, {
         method: "PUT",
-        headers: { "x-user-id": userId },
+        headers: authHeaders(),
       });
       if (res.ok) {
         const updated = await res.json();
@@ -73,7 +74,7 @@ export default function PaymentMethods() {
     try {
       const res = await fetch(`/api/users/me/payment-methods/${id}`, {
         method: "DELETE",
-        headers: { "x-user-id": userId },
+        headers: authHeaders(),
       });
       if (res.ok) {
         const updated = await res.json();
@@ -211,5 +212,14 @@ export default function PaymentMethods() {
         ← Back to Profile
       </button>
     </div>
+  );
+}
+
+// Guests are sent to the login page.
+export default function PaymentMethods() {
+  return (
+    <RequireAuth>
+      <PaymentMethodsContent />
+    </RequireAuth>
   );
 }

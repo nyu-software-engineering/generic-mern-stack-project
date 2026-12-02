@@ -2,6 +2,7 @@ import { useState } from "react";
 import Header from "../components/Header";
 import TextField from "../components/TextField";
 import {useNavigate} from "react-router-dom";
+import { saveSession } from "../auth";
 
 export default function SignUp(props) {
   const [name, setName] = useState("");
@@ -33,9 +34,9 @@ export default function SignUp(props) {
       return;
     }
 
-    localStorage.setItem("user", JSON.stringify(data));
+    const user = saveSession(data);
     if (props.onSignUp) {
-      props.onSignUp(data);
+      props.onSignUp(user);
     }
     navigate("/app/explore");
   }

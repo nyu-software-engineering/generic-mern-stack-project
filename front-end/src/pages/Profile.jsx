@@ -3,14 +3,16 @@ import ReviewCard from "../components/ReviewCard";
 import { useNavigate } from "react-router-dom";
 import "./Profile.css";
 import { useState, useEffect, useRef } from "react";
+import RequireAuth from "../components/RequireAuth";
+import { authHeaders, getStoredUser, updateStoredUser, clearSession } from "../auth";
 
 const API = "http://localhost:3000";
 const imageUrl = (path) => (path?.startsWith("/uploads") ? `${API}${path}` : path);
 
-export default function Profile(props) {
+function ProfileContent(props) {
   const navigate = useNavigate();
-  const storedUser = JSON.parse(localStorage.getItem("user"));
-  const userId = props.user?.id || storedUser?.id || "user1";
+  const storedUser = getStoredUser();
+  const userId = props.user?.id || storedUser?.id;
 
   const [profile, setProfile] = useState(props.user || storedUser || null);
   const [savedListings, setSavedListings] = useState([]);
@@ -25,7 +27,7 @@ export default function Profile(props) {
   const applications = props.applications || [];
 
   useEffect(() => {
-    const headers = { "x-user-id": userId };
+    const headers = authHeaders();
 
     async function loadProfile() {
       try {
@@ -58,7 +60,7 @@ export default function Profile(props) {
     try {
       const res = await fetch(`/api/users/me/listings/${id}`, {
         method: "DELETE",
-        headers: { "x-user-id": userId },
+        headers: authHeaders(),
       });
 
       if (res.ok) {
@@ -66,15 +68,6 @@ export default function Profile(props) {
       }
     } catch (err) {
       console.error("Failed to remove listing:", err);
-    }
-  }
-
-  function savePhotoLocally(photo) {
-    try {
-      const current = JSON.parse(localStorage.getItem("user") || "{}");
-      localStorage.setItem("user", JSON.stringify({ ...current, photo }));
-    } catch {
-      /* ignore unreadable storage */
     }
   }
 
@@ -99,7 +92,7 @@ export default function Profile(props) {
     try {
       const res = await fetch("/api/users/me/photo", {
         method: "POST",
-        headers: { "x-user-id": userId },
+        headers: authHeaders(),
         body: formData,
       });
       const data = await res.json();
@@ -108,7 +101,7 @@ export default function Profile(props) {
         return;
       }
       setProfile(data);
-      savePhotoLocally(data.photo);
+      updateStoredUser({ photo: data.photo });
     } catch {
       setPhotoError("Upload failed. Please try again.");
     } finally {
@@ -121,14 +114,14 @@ export default function Profile(props) {
     try {
       const res = await fetch("/api/users/me/photo", {
         method: "DELETE",
-        headers: { "x-user-id": userId },
+        headers: authHeaders(),
       });
       if (!res.ok) {
         setPhotoError("Could not remove the photo.");
         return;
       }
       setProfile(await res.json());
-      savePhotoLocally("");
+      updateStoredUser({ photo: "" });
     } catch {
       setPhotoError("Could not remove the photo.");
     }
@@ -136,7 +129,7 @@ export default function Profile(props) {
 
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });
-    localStorage.removeItem("user");
+    clearSession();
     if (props.onLogout) props.onLogout();
     navigate("/");
   }
@@ -353,5 +346,14 @@ export default function Profile(props) {
         </button>
       </div>
     </div>
+  );
+}
+
+// Guests are sent to the login page.
+export default function Profile(props) {
+  return (
+    <RequireAuth>
+      <ProfileContent {...props}/>
+    </RequireAuth>
   );
 }
