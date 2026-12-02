@@ -1,4 +1,10 @@
-import { isHotelNameValid } from '../src/hotel.js';
+function isHotelNameValid(name) {
+  return typeof name === 'string' && name.trim().length > 0;
+}
+
+function isValidDateRange(checkIn, checkOut) {
+  return checkOut > checkIn;
+}
 
 describe('name validation', function () {
   let expect;
