@@ -1,15 +1,19 @@
 // import and instantiate express
+import 'dotenv/config';
 import express from 'express'; // ES module import style
 import session from 'express-session';
 import crypto from 'crypto';
 const app = express(); // instantiate an Express object
 
 import initialSearchHotels from './mockData/hotelList.js';
-import initialSavedHotels from './mockData/savedHotels.js';
 import stayedHotels from './mockData/stayedHotels.js';
-import initialBookings from './mockData/currentBooking.js';
 import hotelList from './mockData/hotelList.js';
 import initialUsers from './mockData/users.js';
+
+import { body } from 'express-validator';
+import SavedHotel from './models/savedHotels.js';
+import Bookings from './models/currentBookings.js';
+import { validate } from './validateDbData/validate.js';
 
 // use express's builtin body-parser middleware to parse any data included in a request
 app.use(express.json()); // decode JSON-formatted incoming POST data
@@ -63,7 +67,6 @@ app.post('/api/auth/signup', (req, res) => {
 // =====Sign Up Sign In End=====
 
 // ===== USER AUTHENTICATION =====
-
 // Session configuration
 app.use(
   session({
@@ -154,80 +157,84 @@ app.post('/api/auth/logout', (req, res) => {
 // ===== USER AUTHENTICATION END =====
 
 // ===== SAVED HOTELS =====
-
-// this is mock data, it is stored in the mock data folder
-let savedHotels = initialSavedHotels.map((hotel) => ({ ...hotel })); //CURRENTLY CAN NOT CHANGE THE MOCK DATA ARRAY. WILL
-//DIRECTLY CHANGE DATABASE DATA WHEN GETTING A DATABASE
-//(this array will act as a temporary db,
-//but gets reset between backend server restarts)
-app.get('/api/saved', (req, res) => {
+app.get('/api/saved', async (req, res) => {
   //get all saved hotels
-  res.json(savedHotels);
+  try {
+    const saved = await SavedHotel.find({}).exec();
+    return res.json(saved.map((h) => h.toClient()));
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: 'could not load the saved hotels' });
+  }
 });
 
-app.post('/api/saved', (req, res) => {
-  //update hotels in saved list
-  const hotel = req.body || {};
-  if (!hotel.id || !hotel.name) {
-    const body = { error: 'hotel must have an id and name' };
-    res.status(400);
-    res.json(body);
-    return;
+app.post(//add a hotel to the saved list
+  '/api/saved',
+  body('id').notEmpty().withMessage('hotel must have an id and name'),
+  body('name').isString().trim().notEmpty().withMessage('hotel must have an id and name'),
+  body(['location', 'date', 'description', 'imageSrc']).optional().isString(),
+  validate,
+  async (req, res) => {
+    try {
+      const hotelId = String(req.body.id);
+
+      const alreadySaved = await SavedHotel.findOne({ hotelId }).exec();
+      if (alreadySaved) {
+        return res.json(alreadySaved.toClient());
+      }
+
+      const newHotel = await new SavedHotel({
+        hotelId,
+        name: req.body.name,
+        location: req.body.location || '',
+        date: req.body.date || '',
+        description: req.body.description || '',
+        imageSrc: req.body.imageSrc || '',
+      }).save();
+
+      return res.status(200).json(newHotel.toClient());
+    } catch (err) {
+      console.error(err);
+      return res.status(500).json({ error: 'did not save hotel' });
+    }
+  },
+);
+
+app.post(//update hotel's description
+  '/api/saved/:id',
+  body('description').isString().withMessage('description must be string type'),
+  validate,
+  async (req, res) => {
+    try {
+      const hotel = await SavedHotel.findOne({ hotelId: req.params.id }).exec();
+      if (!hotel) {
+        return res.status(404).json({ error: 'did not find saved hotel' });
+      }
+
+      hotel.description = req.body.description;
+      await hotel.save();
+      return res.json(hotel.toClient());
+    } catch (err) {
+      console.error(err);
+      return res.status(500).json({ error: 'did not update saved hotel' });
+    }
+  },
+);
+
+app.delete('/api/saved/:id', async (req, res) => {
+  //remove a saved hotel
+  try {
+    const hotel = await SavedHotel.findOne({ hotelId: req.params.id }).exec();
+    if (!hotel) {
+      return res.status(404).json({ error: 'hotel not found' });
+    }
+
+    await SavedHotel.deleteOne({ _id: hotel._id }).exec();
+    return res.json({ message: 'Deleted', id: req.params.id });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: 'did not delete the saved hotel' });
   }
-
-  const alreadySaved = savedHotels.find((h) => h.id === String(hotel.id));
-  if (alreadySaved) {
-    res.json(alreadySaved);
-    return;
-  }
-
-  const newHotel = {
-    id: String(hotel.id),
-    name: hotel.name || '',
-    location: hotel.location || '',
-    date: hotel.date || '',
-    description: hotel.description || '',
-    imageSrc: hotel.imageSrc || '', //should change this later to match an image source for google places
-  };
-  savedHotels.push(newHotel);
-  res.status(200);
-  res.json(newHotel);
-});
-
-app.post('/api/saved/:id', (req, res) => {
-  //update specific hotel details
-  const hotel = savedHotels.find((h) => h.id === req.params.id);
-  if (!hotel) {
-    const body = { error: 'Saved hotel not found' };
-    res.status(404);
-    res.json(body);
-    return;
-  }
-
-  const { description } = req.body || {};
-  if (typeof description !== 'string') {
-    const body = { error: 'description must be string type' };
-    res.status(400);
-    res.json(body);
-    return;
-  }
-
-  hotel.description = description;
-  res.json(hotel);
-});
-
-app.delete('/api/saved/:id', (req, res) => {
-  const hotel = savedHotels.find((h) => h.id === req.params.id);
-  if (!hotel) {
-    const body = { error: 'Saved hotel not found' };
-    res.status(404);
-    res.json(body);
-    return;
-  }
-
-  savedHotels = savedHotels.filter((h) => h.id !== req.params.id);
-  const body = { message: 'Deleted', id: req.params.id };
-  res.json(body);
 });
 // ===== SAVED HOTELS END =====
 
@@ -257,93 +264,97 @@ app.get('/api/profile/stays', (req, res) => {
 // ===== PROFILE END =====
 
 // ===== CURRENT BOOKINGS START =====
-let bookings = initialBookings.map((booking) => ({ ...booking })); //CURRENTLY CAN NOT CHANGE THE MOCK DATA ARRAY. WILL
-//DIRECTLY CHANGE DATABASE DATA WHEN GETTING A DATABASE
-//(this array will act as a temporary db,
-//but gets reset between backend server restarts)
 
-app.get('/api/bookings', (req, res) => {
-  res.json(bookings);
+app.get('/api/bookings', async (req, res) => {//get all bookings
+  try {
+    const bookings = await Bookings.find({}).exec();
+    return res.json(bookings.map((b) => b.toClient()));
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: 'bookings did not load' });
+  }
 });
 
-app.post('/api/bookings', (req, res) => {
-  //add to current booking
-  const hotel = req.body || {};
-  if (!hotel.id || !hotel.name) {
-    const body = { error: 'booking must have an id and name' };
-    res.status(400);
-    res.json(body);
-    return;
-  }
+app.post( //add a hotel to the bookings
+  '/api/bookings',
+  body('id').notEmpty().withMessage('booking must have an id and name'),
+  body('name').isString().trim().notEmpty().withMessage('booking must have an id and name'),
+  body(['location', 'description', 'imageSrc']).optional().isString(),
+  validate,
+  async (req, res) => {
+    try {
+      const hotelId = String(req.body.id);
 
-  const alreadyBooked = bookings.find((b) => b.id === String(hotel.id));
-  if (alreadyBooked) {
-    res.json(alreadyBooked);
-    return;
-  }
+      const alreadyBooked = await Bookings.findOne({ hotelId }).exec();
+      if (alreadyBooked) {
+        return res.json(alreadyBooked.toClient());
+      }
 
-  const newBooking = {
-    id: String(hotel.id),
-    name: hotel.name || '',
-    location: hotel.location || '',
-    checkIn: hotel.checkIn || '',
-    checkOut: hotel.checkOut || '',
-    checkInTime: hotel.checkInTime || '',
-    checkOutTime: hotel.checkOutTime || '',
-    description: hotel.description || '',
-    imageSrc: hotel.imageSrc || '', //should change this later to match an image source for google places
-  };
-  bookings.push(newBooking);
-  res.status(200);
-  res.json(newBooking);
-});
+      const newBooking = await new Bookings({
+        hotelId,
+        name: req.body.name,
+        location: req.body.location || '',
+        checkIn: req.body.checkIn || '',
+        checkOut: req.body.checkOut || '',
+        checkInTime: req.body.checkInTime || '',
+        checkOutTime: req.body.checkOutTime || '',
+        description: req.body.description || '',
+        imageSrc: req.body.imageSrc || '',
+      }).save();
 
-app.post('/api/bookings/:id', (req, res) => {
-  //update a booking's notes and dates
-  const booking = bookings.find((b) => b.id === req.params.id);
-  if (!booking) {
-    const body = { error: 'Booking not found' };
-    res.status(404);
-    res.json(body);
-    return;
-  }
+      return res.status(200).json(newBooking.toClient());
+    } catch (err) {
+      console.error(err);
+      return res.status(500).json({ error: 'did not book hotel' });
+    }
+  },
+);
 
-  const { description, checkIn, checkOut, checkInTime, checkOutTime } =
-    req.body || {};
-  if (
-    typeof description !== 'string' ||
-    typeof checkIn !== 'string' ||
-    typeof checkOut !== 'string'
-  ) {
-    const body = {
-      error: 'description, checkIn, and checkOut must be string type',
-    };
-    res.status(400);
-    res.json(body);
-    return;
-  }
+app.post(//update a booking's notes, dates and times
+    '/api/bookings/:id',
+    body(['description', 'checkIn', 'checkOut'])
+      .isString()
+      .withMessage('description, checkIn, and checkOut must be string type'),
+    body(['checkInTime', 'checkOutTime']).optional().isString(),
+    validate,
+  async (req, res) => {
+    try {
+      const booking = await Bookings.findOne({ hotelId: req.params.id }).exec();
+      if (!booking) {
+        return res.status(404).json({ error: 'did not find booking' });
+      }
 
-  booking.description = description;
-  booking.checkIn = checkIn;
-  booking.checkOut = checkOut;
-  booking.checkInTime = checkInTime;
-  booking.checkOutTime = checkOutTime;
-  res.json(booking);
-});
+      const { description, checkIn, checkOut, checkInTime = '', checkOutTime = '' } = req.body;
+      booking.description = description;
+      booking.checkIn = checkIn;
+      booking.checkOut = checkOut;
+      booking.checkInTime = checkInTime;
+      booking.checkOutTime = checkOutTime;
+      await booking.save();
 
-app.delete('/api/bookings/:id', (req, res) => {
+      return res.json(booking.toClient());
+    } catch (err) {
+      console.error(err);
+      return res.status(500).json({ error: 'update error' });
+    }
+  },
+);
+
+
+app.delete('/api/bookings/:id', async (req, res) => {
   //remove a booking
-  const booking = bookings.find((b) => b.id === req.params.id);
-  if (!booking) {
-    const body = { error: 'Booking not found' };
-    res.status(404);
-    res.json(body);
-    return;
-  }
+  try {
+    const booking = await Bookings.findOne({ hotelId: req.params.id }).exec();
+    if (!booking) {
+      return res.status(404).json({ error: 'did not find booking' });
+    }
 
-  bookings = bookings.filter((b) => b.id !== req.params.id);
-  const body = { message: 'Deleted', id: req.params.id };
-  res.json(body);
+    await Bookings.deleteOne({ _id: booking._id }).exec();
+    return res.json({ message: 'deleted', id: req.params.id });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: 'delete error' });
+  }
 });
 // ===== CURRENT BOOKINGS END =====
 
