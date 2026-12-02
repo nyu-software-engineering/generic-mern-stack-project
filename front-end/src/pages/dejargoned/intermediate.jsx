@@ -9,6 +9,7 @@ export default function Intermediate() {
     const [article, setArticle] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    const [requestSubmitted, setRequestSubmitted] = useState(false);
 
     useEffect(() => {
         let cancelled = false;
@@ -95,6 +96,7 @@ export default function Intermediate() {
                     </p>
                 </div>
 
+                {article.isDejargoned && (
                 <div className="m-4 flex items-center gap-4">
                     <p className="text-md font-medium whitespace-nowrap">
                         Explanation Level
@@ -113,7 +115,9 @@ export default function Intermediate() {
                         </div>
                     </div>
                 </div>
+                )}
 
+                {article.isDejargoned ? (
                 <section className = "gap-4 m-4 text-black">
                     <div className = "text-left p-2 border border-gray-300 ">
                         <p className = "text-2xl font-bold m-6">
@@ -155,6 +159,16 @@ export default function Intermediate() {
                         </p>
                     </div>
                 </section>
+                ) : (
+                    <div className="m-4 text-center">
+                        <button
+                            onClick={() => setRequestSubmitted(true)}
+                            className={`${requestSubmitted ? "bg-gray-600" : "bg-purple-600 hover:bg-purple-700"} px-5 py-3 font-semibold text-white`}
+                        >
+                            {requestSubmitted ? "Request submitted" : "De-jargon this article"}
+                        </button>
+                    </div>
+                )}
             </main>
         </div>
     )
