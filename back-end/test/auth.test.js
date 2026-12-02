@@ -75,4 +75,41 @@ describe('Hotel Planner Authentication API', function () {
     const check = await agent.get('/api/auth/me');
     expect(check.status).to.equal(401);
   });
+
+  // Test 7: Sign up with valid username
+  it('should sign up with a valid username', async function () {
+    const response = await request(app).post('/api/auth/signup').send({
+      username: 'NewUser',
+      email: 'newuser@hotelplanner.com',
+      password: 'password123',
+    });
+
+    expect(response.status).to.equal(201);
+    expect(response.body.message).to.equal('Sign up successful');
+    expect(response.body.user.username).to.equal('newuser');
+  });
+
+  // Test 8: Missing or blank username
+  it('should reject missing or blank username', async function () {
+    const response = await request(app).post('/api/auth/signup').send({
+      username: '   ',
+      email: 'user@hotelplanner.com',
+      password: 'password123',
+    });
+
+    expect(response.status).to.equal(400);
+    expect(response.body.error).to.equal('Username, email and password are required');
+  });
+
+  // Test 9: Duplicate username
+  it('should reject duplicate username', async function () {
+    const response = await request(app).post('/api/auth/signup').send({
+      username: 'testuser',
+      email: 'user@hotelplanner.com',
+      password: 'password123',
+    });
+
+    expect(response.status).to.equal(400);
+    expect(response.body.error).to.equal('That username is already taken');
+  });
 });
