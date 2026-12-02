@@ -25,6 +25,7 @@
 }
 
 /* Field groups (label above input) */
+.form-username,
 .form-email,
 .form-password {
   display: flex;
