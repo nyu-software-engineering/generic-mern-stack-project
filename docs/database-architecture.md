@@ -8,12 +8,12 @@ Sprint 3 moves the shared in-memory store to MongoDB Atlas, integrated
 with Mongoose, following the course requirements in
 `instructions-3-database.md`. The Sprint 2 field names, ID conventions,
 and public response shapes do not change. This document is the agreement
-every developer implements against, so the models in #165, #176, and
-#182 fit together without conflicting data structures.
+every developer implements against, so the models in #165, #167, #176,
+and #182 fit together without conflicting data structures.
 
 ## 1. Collections
 
-There are three collections, one per Mongoose model. Each model lives in
+There are four collections, one per Mongoose model. Each model lives in
 its own file in `back-end/src/models/`, the layout PR #196 already uses
 for the Event model.
 
@@ -22,6 +22,7 @@ for the Event model.
 | users | `back-end/src/models/User.js` | #165 |
 | events | `back-end/src/models/Event.js` | #176 |
 | connectionRequests | `back-end/src/models/ConnectionRequest.js` | #182 |
+| sessions | `back-end/src/models/Session.js` | #167 |
 
 Interests and event categories are not collections. They are fixed
 reference lists that stay in code as shared constants (section 6) and
@@ -35,14 +36,14 @@ This is the one convention every model must follow exactly.
   ID, and no field uses MongoDB ObjectIds.
 - Each schema declares its own string ID:
   `_id: { type: String, default: () => randomUUID() }`.
-  New users, events, and connection requests all get a server generated
-  UUID string, which is what the Sprint 2 code already does with
-  `randomUUID()`.
+  New users, events, connection requests, and sessions all get a server
+  generated UUID string, which is what the Sprint 2 code already does
+  with `randomUUID()`.
 - Seed documents keep their readable IDs (`user-alex`, `event-1`), so
   seed data, tests, and examples keep working unchanged.
 - References between documents are string fields holding the other
   document's ID, declared with `ref` so Mongoose population works:
-  `organizerId`, `attendeeIds`, `senderId`, `recipientId`.
+  `organizerId`, `attendeeIds`, `senderId`, `recipientId`, `userId`.
 - Relationships are always references, never copies. Profile data is
   never duplicated into events or connection requests (the rule from
   #97). The only embedded data is the small data that is always read
@@ -76,6 +77,10 @@ already matches this architecture and is adopted as written.
 - `email` and `credentials` are stored on the user document and never
   serialized. The public user shape stays the eight fields listed in
   `docs/user-profile-data.md`.
+- The serializers preserve the final Sprint 2 functionality from
+  PR #195, including the public profile statistics the profile
+  responses return. Private account information and internal database
+  fields never appear in a response.
 - Responses return the object or array directly, with no wrapper, and
   errors keep the shared shape: an `error` object with `code` and
   `message`, with the matching HTTP status code.
@@ -91,7 +96,7 @@ schema stores exactly the Sprint 2 record:
 | name | string | Required, trimmed. |
 | email | string | Required, trimmed, lowercased. Unique index. Stored only, never serialized. Used for login lookup and duplicate registration checks. |
 | credentials | subdocument | Only on registered users; seed users have none and cannot log in. Holds `salt` and `hash`, both hex strings, exactly as `routes/auth.js` creates them today. Never serialized. |
-| username | string or null | Default `null` until profile setup. Unique partial index that only applies when a username is set (section 7). |
+| username | string or null | Default `null` until profile setup. Unique partial index that only applies when a username is set (section 9). Uniqueness is case insensitive, and any number of users may have no username. |
 | bio | string | Default empty string. |
 | location | string | Default empty string. |
 | imageUrl | string | Default empty string. |
@@ -146,24 +151,55 @@ The record matches what `routes/connections.js` creates today:
 | _id | string | UUID default. |
 | senderId | string ref to User | Required. The user who sent the request. |
 | recipientId | string ref to User | Required. The user who received it. Sender and recipient are never the same user. |
-| status | string | One of `pending`, `accepted`, `declined`, `cancelled`. New requests start as `pending`. |
+| status | string | One of `pending`, `accepted`, `declined`, `cancelled`, `disconnected`. New requests start as `pending`. `disconnected` records a connection that was accepted and later disconnected, the behavior implemented in Sprint 2 (PR #195). |
+| pairKey | string | Internal, never serialized. The two user IDs in sorted order, joined into one value and set when the record is created. It identifies the pair regardless of who sent the request. |
 
-Pair rules stay enforced in route logic, as in Sprint 2: an accepted
-request between a pair means they are connected (a new request returns
-409 ALREADY_CONNECTED), and a pending request in either direction
-blocks a second one (409 REQUEST_ALREADY_PENDING). Connections are the
-accepted requests themselves; there is no separate connections
-collection. `GET /api/users/:userId/connections` reads accepted
-requests for that user and returns the other users' public shapes.
+One active relationship per pair is enforced at the database level,
+not only in route logic. A partial unique index on `pairKey` applies
+while a record's status is `pending` or `accepted`, so two active
+records for the same pair cannot exist, including requests sent in
+opposite directions at the same time (the requirement in #182). The
+route checks stay as the first layer and keep returning the existing
+errors: an accepted request between a pair means they are connected (a
+new request returns 409 ALREADY_CONNECTED), and a pending request in
+either direction blocks a second one (409 REQUEST_ALREADY_PENDING).
+Records with a final status (`declined`, `cancelled`, `disconnected`)
+fall outside the partial index, so a pair can connect again later.
+Connections are the accepted requests themselves; there is no separate
+connections collection. `GET /api/users/:userId/connections` reads
+accepted requests for that user and returns the other users' public
+shapes.
 
-## 8. Indexes
+## 8. Session Schema (sessions)
+
+Sessions are the persistent, revocable login sessions defined by the
+authentication conventions in #161 (PR #201). The JWT itself expires
+after seven days; the session document is what makes a login revocable
+before the token expires.
+
+| Field | Type | Rules |
+| --- | --- | --- |
+| _id | string | UUID default. |
+| userId | string ref to User | Required. The user the session belongs to. Each device signs in with its own session, so one user can hold several sessions at once. |
+| createdAt | Date | When the session was created. |
+| expiresAt | Date | When the session expires. A TTL index on this field deletes expired sessions automatically. |
+
+Sessions are the one schema that stores real dates and adds timestamp
+fields. The TTL index only works on a Date field, and the Sprint 3
+rule against added timestamps (section 10) does not apply here,
+because expiration is the session's function. The exception changes no
+API shape, because session records are never serialized into API
+responses. Revoking a session deletes its document, which ends that
+login at the next request.
+
+## 9. Indexes
 
 Indexes exist to support the queries the routes already make:
 
 | Collection | Index | Supports |
 | --- | --- | --- |
 | users | `email`, unique | Login lookup, duplicate registration rejection. |
-| users | `username`, unique, partial (`username` is a string) | Profile lookup by username, without forcing uniqueness on the `null` usernames of users who have not finished setup. |
+| users | `username`, unique, partial (`username` is a string), case insensitive collation | Profile lookup by username, without forcing uniqueness on the `null` usernames of users who have not finished setup. |
 | users | `interests` | People discovery filtering by interest. |
 | events | `status, date` | Active event discovery in date order. |
 | events | `status, category, date` | Category filtering in discovery. |
@@ -171,10 +207,13 @@ Indexes exist to support the queries the routes already make:
 | events | `attendeeIds` | My Events for attendees. |
 | connectionRequests | `recipientId, status` | Listing a user's incoming pending requests. |
 | connectionRequests | `senderId, status` | Listing sent requests and accepted connections. |
+| connectionRequests | `pairKey`, unique, partial (`status` is `pending` or `accepted`) | One active relationship per pair, in either direction (section 7). |
+| sessions | `expiresAt`, TTL | Automatic deletion of expired sessions. |
+| sessions | `userId` | Listing and revoking a user's sessions. |
 
 The event indexes are the ones PR #196 already declares.
 
-## 9. Query and Validation Conventions
+## 10. Query and Validation Conventions
 
 - All database access goes through the Mongoose models. Routes never
   build raw MongoDB queries, and no route keeps its own copy of the
@@ -189,24 +228,31 @@ The event indexes are the ones PR #196 already declares.
 - Updates validate the full resulting document, not only the changed
   fields, when a rule involves two fields (for example, event capacity
   versus the attendee count, and end time versus start time).
+- RSVP and capacity changes use atomic conditional database updates.
+  The update checks its condition (the event is active and still below
+  capacity) inside the same operation, so two requests racing for the
+  last seat cannot both succeed. Schema validation alone cannot
+  prevent overbooking.
 - The acting user is identified from the request's authorization, never
   from a user ID inside a request body. The JWT conventions themselves
   are defined in #161; this document only fixes that database code
   receives an already identified user ID, the same way Sprint 2 routes
   received it from the Mock-User-Id header.
-- Schemas do not add timestamp fields in Sprint 3. The stored document
-  shapes stay identical to the Sprint 2 records, so nothing about the
-  API responses changes.
+- Schemas do not add timestamp fields in Sprint 3, with the one
+  exception of the Session schema (section 8), whose timestamps are
+  its function. The stored document shapes otherwise stay identical to
+  the Sprint 2 records, so nothing about the API responses changes.
 - Database credentials and the connection string live only in the
   `.env` file, loaded with dotenv, never in version control
   (`instructions-3-database.md`). The connection itself is set up in
   #162; models never open their own connections.
 
-## 10. What Each Developer Implements
+## 11. What Each Developer Implements
 
 | Task | Deliverable under this architecture |
 | --- | --- |
 | #165 (Alpartun) | `models/User.js` exactly as section 4. |
+| #167 (Alpartun) | `models/Session.js` exactly as section 8. |
 | #176 (Elize) | `models/Event.js` as in PR #196, with the section 2 ID change. |
 | #182 (Maurice) | `models/ConnectionRequest.js` exactly as section 7. |
 | #162 (Alp) | Atlas connection the models import; it defines no data shapes. |
@@ -218,16 +264,16 @@ The event indexes are the ones PR #196 already declares.
 
 - [x] Reviewed `docs/user-profile-data.md`,
   `docs/event-api-contracts.md`, and the existing shared data store.
-- [x] Mongoose schemas defined for users, events, and connection
-  requests.
+- [x] Mongoose schemas defined for users, events, connection
+  requests, and sessions.
 - [x] Document relationships, required fields, defaults, indexes, and
-  constraints agreed (sections 2, 4, 5, 7, 8).
+  constraints agreed (sections 2, 4, 5, 7, 8, 9).
 - [x] ID generation, database references, and serialization to the
   existing API response format agreed (sections 2 and 3).
 - [x] Interests, event categories, and seed data management defined
   (section 6).
 - [x] Conventions for database queries and validation established
-  (section 9).
+  (section 10).
 - [x] The agreed architecture is documented here. It takes effect when
   the team has reviewed this document in the pull request for #160.
 - API contracts are preserved in full. The single change, the Event
