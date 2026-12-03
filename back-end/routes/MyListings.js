@@ -24,11 +24,12 @@ router.use((req, res, next) => {
     next();
 });
 
-router.get("/api/users/me/listings", (req,res) => {
-    const myListing = listings.filter(listing => listing.ownerId === req.userId);
+router.get("/api/users/me/listings", requireAuth, async (req, res) => {
+    const mine = await Listing.find({ ownerId: req.userId }).sort({ createdAt: -1 });
+
     res.json({
-        active: myListing.filter(listing => listing.active),
-        past: myListing.filter(listing => !listing.active),
+        active: mine.filter(listing => listing.active),
+        past: mine.filter(listing => !listing.active),
     });
 });
 
