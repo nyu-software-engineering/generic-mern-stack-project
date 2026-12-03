@@ -85,9 +85,9 @@ npm run preview # Preview the production build locally
 
 Additional notes are available in [front-end/README.md](front-end/README.md).
 
-## Back-end development (Sprint 2)
+## Back-end development
 
-The Express.js foundation provides the health endpoint, JSON parsing, development CORS, static serving, and consistent JSON errors. Feature APIs and React integration are separate Sprint 2 tasks. The existing front end continues to use its prototype mocks. MongoDB integration is planned for Sprint 3.
+The Express.js backend provides the API, health endpoint, JSON parsing, development CORS, and static serving. It validates Sprint 3 configuration at startup. The current data store is in memory until the MongoDB integration is in place.
 
 ### Install and start
 
@@ -95,9 +95,25 @@ Use **Node.js 22.22 or newer**. From the repository root:
 
 ```bash
 cd back-end
-npm install
-npm start
-``` 
+npm install --package-lock=false
+```
+
+If you are setting up a new local environment, copy `back-end/.env.example` to `back-end/.env`. Ask the database task owner for the development Atlas URI and use separate, restricted credentials for the test database. Generate a private JWT key for each environment with `openssl rand -hex 32` and put it in that environment's `JWT_SECRET`. Keep credentials in the private backend environment. Never put them in `.env.example`, Vite variables, logs, or browser code.
+
+| Variable | Value |
+| --- | --- |
+| `MONGODB_URI` | Required in development and production. Use a `mongodb://` or `mongodb+srv://` URI for that environment. |
+| `TEST_MONGODB_URI` | Required in test mode. Include the test database name in the URI. Test mode always selects this setting. |
+| `JWT_SECRET` | Exactly 64 hexadecimal characters. Generate an independent value for development, test, and production. |
+| `APP_ALLOWED_ORIGINS` | Comma-separated browser origins in `scheme://host[:port]` form with no trailing slash. Local Vite typically uses `http://localhost:5173` and `http://127.0.0.1:5173`. Use the exact HTTPS application origin in production. |
+| `NODE_ENV` | `development`, `test`, or `production`. Defaults to `development` when unset. Set `production` explicitly on the deployed server. |
+| `PORT` | Decimal integer from `0` to `65535`. Defaults to `5000` when unset. Use `0` for an ephemeral port. |
+
+Fill in `NODE_ENV` and `PORT` or remove their blank lines to use the defaults. Shell and deployment environment variables take precedence over `.env`. The origin list is validated at startup and is available to the authentication and CORS tasks.
+
+Different connection strings can target the same database. Coordinate the test database and its restricted Atlas credentials with the owners of [#162](https://github.com/agile-students-fall2026/generic-mern-stack-project-doin/issues/162) and [#164](https://github.com/agile-students-fall2026/generic-mern-stack-project-doin/issues/164). The database test harness must verify the connected database before cleanup.
+
+From the backend directory, start the server with `npm start`.
 
 The server listens on **http://localhost:5000** by default. For automatic restarts when imported server files change, use `npm run dev` instead of `npm start`. Both commands read `PORT`; for example:
 
@@ -105,7 +121,7 @@ The server listens on **http://localhost:5000** by default. For automatic restar
 PORT=5001 npm run dev
 ```
 
-No `.env` file or database is required. Stop the server with **Ctrl+C**. Check it from another terminal:
+Startup validates the configuration before opening a port. Stop the server with **Ctrl+C**. Check it from another terminal:
 
 ```bash
 curl -i http://localhost:5000/api/health
@@ -118,7 +134,7 @@ Development CORS allows `http://localhost:5173` and `http://127.0.0.1:5173`, inc
 
 The back end uses Mocha, Chai, Supertest, and c8 for automated testing. Mocha runs the tests, Chai checks the expected results, Supertest sends HTTP requests to Express endpoints, and c8 measures code coverage.
 
-All test files are stored in back-end/test/ and use the .test.js extension. Tests can import the Express application directly from src/app.js without starting the server on port 5000.
+All test files are stored in back-end/test/ and use the .test.js extension. Tests can import the Express application directly from src/app.js without loading `.env`, using real credentials, or starting the server on port 5000.
 
 From the back-end directory, run:
 
@@ -143,7 +159,8 @@ Additional testing conventions, examples, and instructions for contributing new 
 ### Application and static files
 
 - `back-end/src/app.js` configures and exports the application **without opening a port**. It also exports `createApp({ publicDirectory, clientDirectory })` so tests can use isolated file fixtures.
-- `back-end/src/server.js` imports that application and starts the HTTP listener.
+- `back-end/src/config.js` exports `loadConfig()` for reading `.env` and `validateConfig(env)` for checking an explicit set of values. Both return `{ nodeEnv, port, mongoUri, jwtSecret, allowedOrigins }`. `mongoUri` is the URI selected for the current mode, `jwtSecret` is a 32-byte `Buffer`, and `allowedOrigins` is an array of exact origin strings.
+- `back-end/src/server.js` loads and validates configuration, imports the application, and starts the HTTP listener. The MongoDB connection task (#162) can use `mongoUri` to connect before listening.
 - `back-end/src/routes/index.js` contains the health route and is the place to mount later feature routers. Mount paths omit `/api` because `app.js` adds that prefix.
 - `back-end/src/middleware/errorHandler.js` supplies the JSON 404 and final error handlers.
 - Files in `back-end/public/` are served under `/static`, so `public/images/example.svg` becomes `/static/images/example.svg`. The initial directory has no demo images; feature owners can add their assets there.
