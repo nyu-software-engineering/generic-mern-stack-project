@@ -132,11 +132,9 @@ router.post("/api/listings", (req,res) => {
     res.status(201).json(newListing);
 });
 
-router.get("/api/users/me/payment-methods", (req, res) => {
-    const card = paymentMethods
-        .filter(method => method.userId === req.userId)
-        .map(({ userId, ...method }) => method); 
-    res.json(card);
+router.get("/api/users/me/payment-methods", requireAuth, async (req, res) => {
+    const methods = await PaymentMethod.find({ userId: req.userId }).sort({ isDefault: -1, createdAt: 1 });
+    res.json(methods);
 });
 
 export default router;
