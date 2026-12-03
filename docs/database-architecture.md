@@ -50,21 +50,19 @@ This is the one convention every model must follow exactly.
   with its owner and never shared: a user's `credentials` subdocument
   and the `interests` string array.
 
-### Change to PR #196 (the only contract change in this document)
+### PR #196 and string references
 
-The Event model in PR #196 declares `organizerId` and `attendeeIds` as
-`ObjectId` references. That conflicts with the Sprint 2 contracts, which
-require string IDs everywhere, and with the seed data, whose user IDs
-(`user-alex`) are not ObjectIds. In the merged model these two fields
-become string references:
+PR #196 already declares the Event model's `organizerId` and
+`attendeeIds` as string references, as the Sprint 2 contracts require:
 
 ```js
 organizerId: { type: String, ref: "User", required: true }
 attendeeIds: [{ type: String, ref: "User" }]
 ```
 
-Everything else in PR #196 (fields, enums, validators, and indexes)
-already matches this architecture and is adopted as written.
+That change is complete, so this document introduces no contract
+change at all. Everything else in PR #196 (fields, enums, validators,
+and indexes) also matches this architecture and is adopted as written.
 
 ## 3. Serialization
 
@@ -106,7 +104,8 @@ schema stores exactly the Sprint 2 record:
 ## 5. Event Schema (events)
 
 Field meanings and rules are defined in `docs/event-api-contracts.md`.
-The schema is the one in PR #196, with the ID change from section 2:
+The schema is the one in PR #196, whose references already follow
+section 2:
 
 | Field | Type | Rules |
 | --- | --- | --- |
@@ -182,15 +181,24 @@ before the token expires.
 | _id | string | UUID default. |
 | userId | string ref to User | Required. The user the session belongs to. Each device signs in with its own session, so one user can hold several sessions at once. |
 | createdAt | Date | When the session was created. |
-| expiresAt | Date | When the session expires. A TTL index on this field deletes expired sessions automatically. |
+| expiresAt | Date | When the session expires. A TTL index on this field, with `expireAfterSeconds` set to 0, deletes expired sessions automatically. |
+| revokedAt | Date or null | Default `null`. Set to the revocation time when the session is revoked. |
+
+The session fields align with the JWT claims in #161 (PR #201).
+Signing in on a device replaces that device's session through the
+session replacement transaction defined in PR #201, and leaves the
+user's sessions on other devices untouched.
 
 Sessions are the one schema that stores real dates and adds timestamp
 fields. The TTL index only works on a Date field, and the Sprint 3
 rule against added timestamps (section 10) does not apply here,
 because expiration is the session's function. The exception changes no
 API shape, because session records are never serialized into API
-responses. Revoking a session deletes its document, which ends that
-login at the next request.
+responses. Revoking a session sets its `revokedAt` instead of deleting
+the document, so a revoked session stays distinguishable from a
+session that never existed, and the record is kept until the TTL
+index removes it at `expiresAt`. A session with `revokedAt` set is
+refused at the next request.
 
 ## 9. Indexes
 
@@ -208,7 +216,7 @@ Indexes exist to support the queries the routes already make:
 | connectionRequests | `recipientId, status` | Listing a user's incoming pending requests. |
 | connectionRequests | `senderId, status` | Listing sent requests and accepted connections. |
 | connectionRequests | `pairKey`, unique, partial (`status` is `pending` or `accepted`) | One active relationship per pair, in either direction (section 7). |
-| sessions | `expiresAt`, TTL | Automatic deletion of expired sessions. |
+| sessions | `expiresAt`, TTL with `expireAfterSeconds` 0 | Automatic deletion of expired sessions. |
 | sessions | `userId` | Listing and revoking a user's sessions. |
 
 The event indexes are the ones PR #196 already declares.
@@ -225,14 +233,21 @@ The event indexes are the ones PR #196 already declares.
   no write path can store a document the schema forbids.
 - Lookups by ID use the string ID. A lookup that finds nothing returns
   the existing 404 error shape; routes do not invent new error formats.
+  That convention covers resource lookups. Authentication failures are
+  not resource lookups and keep the authentication error responses
+  defined in #161.
 - Updates validate the full resulting document, not only the changed
   fields, when a rule involves two fields (for example, event capacity
   versus the attendee count, and end time versus start time).
-- RSVP and capacity changes use atomic conditional database updates.
-  The update checks its condition (the event is active and still below
-  capacity) inside the same operation, so two requests racing for the
-  last seat cannot both succeed. Schema validation alone cannot
-  prevent overbooking.
+- RSVP changes use one atomic conditional database update that
+  verifies, inside the same operation, that the event is active, the
+  user is eligible, the user has not already joined, and capacity
+  remains available. Two requests racing for the last seat cannot both
+  succeed. Schema validation alone cannot prevent overbooking.
+- Capacity changes use one atomic conditional database update that
+  verifies the requested capacity is at least the current guest count,
+  without overwriting attendance. A full event still allows its
+  organizer to increase capacity this way.
 - The acting user is identified from the request's authorization, never
   from a user ID inside a request body. The JWT conventions themselves
   are defined in #161; this document only fixes that database code
@@ -253,7 +268,7 @@ The event indexes are the ones PR #196 already declares.
 | --- | --- |
 | #165 (Alpartun) | `models/User.js` exactly as section 4. |
 | #167 (Alpartun) | `models/Session.js` exactly as section 8. |
-| #176 (Elize) | `models/Event.js` as in PR #196, with the section 2 ID change. |
+| #176 (Elize) | `models/Event.js` as in PR #196, whose references already match section 2. |
 | #182 (Maurice) | `models/ConnectionRequest.js` exactly as section 7. |
 | #162 (Alp) | Atlas connection the models import; it defines no data shapes. |
 | #164 (Maurice) | Test and seed infrastructure using the section 6 fixtures. |
@@ -276,6 +291,6 @@ The event indexes are the ones PR #196 already declares.
   (section 10).
 - [x] The agreed architecture is documented here. It takes effect when
   the team has reviewed this document in the pull request for #160.
-- API contracts are preserved in full. The single change, the Event
-  model's reference types, is documented in section 2 and does not
-  change any API request or response shape.
+- API contracts are preserved in full, and no contract change is
+  needed. PR #196 already uses the string references section 2
+  requires.
