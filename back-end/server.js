@@ -1,24 +1,21 @@
 import "dotenv/config";
-import mongoose from "mongoose";
 import app from "./app.js";
+import { connectDb } from "./db.js";
 
 const PORT = process.env.PORT || 3000;
 
-try {
-    if (!process.env.MONGODB_URI) {
-        throw new Error("MONGODB_URI is required.");
-    }
+if (!process.env.JWT_SECRET) {
+    console.error("JWT_SECRET is not set. Add it to back-end/.env.");
+    process.exit(1);
+}
 
-    await mongoose.connect(process.env.MONGODB_URI, {
-        serverSelectionTimeoutMS: 5000,
-    });
+await connectDb();
+console.log("MongoDB connected");
 
-    console.log("Connected to MongoDB");
-
-    app.listen(PORT, () => {
-        console.log(`Server running on port ${PORT}`);
-    });
+app.listen(PORT, () => {
+    console.log("Server running on port:", PORT);
+});
 } catch (error) {
-    console.error("Backend startup failed:", error.name);
+    console.error("Backend startup failed:", error.message);
     process.exitCode = 1;
 }

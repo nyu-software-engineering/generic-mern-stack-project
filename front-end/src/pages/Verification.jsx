@@ -1,11 +1,12 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import "./Verification.css";
+import RequireAuth from "../components/RequireAuth";
+import { authHeaders, getStoredUser } from "../auth";
 
-export default function Verification() {
+function VerificationContent() {
   const navigate = useNavigate();
-  const storedUser = JSON.parse(localStorage.getItem("user"));
-  const userId = storedUser?.id || "user1";
+  const userId = getStoredUser()?.id;
 
   const [verifications, setVerifications] = useState({
     eduEmail: false,
@@ -17,7 +18,7 @@ export default function Verification() {
   const [message, setMessage] = useState("");
 
   useEffect(() => {
-    fetch("/api/users/me", { headers: { "x-user-id": userId } })
+    fetch("/api/users/me", { headers: authHeaders() })
       .then((res) => res.json())
       .then((data) => {
         if (data.verifications) setVerifications(data.verifications);
@@ -32,7 +33,7 @@ export default function Verification() {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
-          "x-user-id": userId,
+          ...authHeaders(),
         },
         body: JSON.stringify({ [field]: value }),
       });
@@ -166,5 +167,14 @@ export default function Verification() {
         ← Back to Profile
       </button>
     </div>
+  );
+}
+
+// Guests are sent to the login page.
+export default function Verification() {
+  return (
+    <RequireAuth>
+      <VerificationContent />
+    </RequireAuth>
   );
 }
