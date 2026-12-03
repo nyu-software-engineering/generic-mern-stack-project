@@ -6,6 +6,7 @@ import User from "../models/User.js";
 import listings from "../data/listings.js";
 import { authenticate, requireAuth } from "../middleware/auth.js";
 import reviews from "../data/reviews.js";
+import SavedList from "../models/SavedList.js";
 
 const app = express.Router();
 
@@ -135,104 +136,116 @@ app.put("/api/users/me/verifications", auth, async (req, res) => {
   res.json(user);
 });
 
-app.get("/api/users/me/saved-listings", auth, async (req, res) => {
-  const user = await User.findById(req.userId);
 
-  if (!user) {
-    return res.status(404).json({ error: "User not found." });
+// Saved listings middleware
+
+// Temporary mock identity until shared JWT middleware is integrated.
+function requireSavedListUser(req, res, next) {
+  const userId = req.get("x-user-id");
+
+  if (!userId) {
+    return res.status(401).json({
+      error: "Sign in to manage saved listings."
+    });
   }
 
-  const saved = listings.filter((listing) =>
-    (user.savedListingIds || []).includes(listing.id) && listing.active !== false
+  if (!users.some((user) => user.id === userId)) {
+    return res.status(404).json({
+      error: "User not found"
+    });
+  }
+
+  req.savedListUserId = userId;
+  next();
+}
+
+function validateSavedListingId(req, res, next) {
+  const rawId = req.params.listingId;
+  const listingId = Number(rawId);
+
+  if (!/^[1-9]\d*$/.test(rawId) || !Number.isSafeInteger(listingId)) {
+    return res.status(400).json({
+      error: "Invalid listing ID"
+    });
+  }
+
+  req.savedListingId = listingId;
+  next();
+}
+
+
+// Retrieve saved listings from MongoDB
+
+async function getSavedListings(req, res) {
+  const savedList = await SavedList.findById(
+    req.savedListUserId
+  ).lean();
+
+  const savedIds = new Set(savedList?.listingIds ?? []);
+
+  const savedListings = listings.filter(
+    (listing) => savedIds.has(listing.id) && listing.active !== false
   );
 
-  res.json(saved);
-});
+  return res.json(savedListings);
+}
 
-app.post("/api/users/me/saved-listings/:listingId", auth, async (req, res) => {
-  const user = await User.findById(req.userId);
+app.get(
+  ["/api/saved", "/api/users/me/saved-listings"],
+  requireSavedListUser,
+  getSavedListings
+);
 
-  if (!user) {
-    return res.status(404).json({ error: "User not found." });
+
+// Save a listing to MongoDB
+
+app.post(
+  "/api/saved/:listingId",
+  requireSavedListUser,
+  validateSavedListingId,
+  async (req, res) => {
+    const { savedListUserId, savedListingId } = req;
+
+    const exists = listings.some(
+      (listing) =>
+        listing.id === savedListingId &&
+        listing.active !== false
+    );
+
+    if (!exists) {
+      return res.status(404).json({
+        error: "Listing not found"
+      });
+    }
+
+    const savedList = await SavedList.findOneAndUpdate(
+      { _id: savedListUserId },
+      { $addToSet: { listingIds: savedListingId } },
+      { upsert: true, returnDocument: "after" }
+    );
+
+    return res.json(savedList.listingIds);
   }
+);
 
-  if (!Array.isArray(user.savedListingIds)) {
-    user.savedListingIds = [];
+
+// Remove a saved listig from MongoDB
+
+app.delete(
+  "/api/saved/:listingId",
+  requireSavedListUser,
+  validateSavedListingId,
+  async (req, res) => {
+    const savedList = await SavedList.findOneAndUpdate(
+      { _id: req.savedListUserId },
+      { $pull: { listingIds: req.savedListingId } },
+      { returnDocument: "after" }
+    );
+
+    return res.json(savedList?.listingIds ?? []);
   }
+);
 
-  const listingId = Number(req.params.listingId);
-
-  if (!Number.isInteger(listingId)) {
-    return res.status(404).json({ error: "Listing not found." });
-  }
-
-  const exists = user.savedListingIds.includes(listingId);
-
-  if (exists) {
-    user.savedListingIds = user.savedListingIds.filter((id) => id !== listingId);
-  } else {
-    user.savedListingIds.push(listingId);
-  }
-
-  await user.save();
-  res.json({ savedListingIds: user.savedListingIds });
-});
-
-app.get("/api/saved", async (req, res) => {
-  const user = await User.findById(req.userId);
-
-  if (!user) {
-    return res.status(404).json({ error: "User not found" });
-  }
-
-  const savedListings = listings.filter((listing) =>
-    (user.savedListingIds || []).includes(listing.id) && listing.active !== false
-  );
-
-  res.json(savedListings);
-});
-
-app.post("/api/saved/:listingId", async (req, res) => {
-  const user = await User.findById(req.userId);
-
-  if (!user) {
-    return res.status(404).json({ error: "User not found" });
-  }
-
-  const listingId = Number(req.params.listingId);
-
-  if (!listings.some((listing) => listing.id === listingId && listing.active !== false)) {
-    return res.status(404).json({ error: "Listing not found" });
-  }
-
-  if (!Array.isArray(user.savedListingIds)) {
-    user.savedListingIds = [];
-  }
-
-  if (!user.savedListingIds.includes(listingId)) {
-    user.savedListingIds.push(listingId);
-  }
-
-  await user.save();
-  res.json(user.savedListingIds);
-});
-
-app.delete("/api/saved/:listingId", async (req, res) => {
-  const user = await User.findById(req.userId);
-
-  if (!user) {
-    return res.status(404).json({ error: "User not found" });
-  }
-
-  const listingId = Number(req.params.listingId);
-
-  user.savedListingIds = (user.savedListingIds || []).filter(
-    (id) => id !== listingId
-  );
-
-  await user.save();
-  res.json(user.savedListingIds);
-});
 
 app.get("/api/users/me/reviews", async (req, res) => {
   const myReviews = reviews.filter((review) => review.targetUserId === req.userId);

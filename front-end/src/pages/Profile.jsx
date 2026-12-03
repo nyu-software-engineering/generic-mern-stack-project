@@ -15,11 +15,12 @@ function ProfileContent(props) {
   const userId = props.user?.id || storedUser?.id;
 
   const [profile, setProfile] = useState(props.user || storedUser || null);
-  const [savedListings, setSavedListings] = useState([]);
   const [activeListings, setActiveListings] = useState([]);
   const [reviews, setReviews] = useState([]);
   const [mode, setMode] = useState("sublessor");
   const [loading, setLoading] = useState(true);
+
+  const savedListings = props.savedListings ?? [];
   const [photoError, setPhotoError] = useState("");
   const [uploading, setUploading] = useState(false);
   const fileInput = useRef(null);
@@ -31,16 +32,14 @@ function ProfileContent(props) {
 
     async function loadProfile() {
       try {
-        const [profileRes, savedRes, listingsRes, reviewsRes] =
+        const [profileRes, listingsRes, reviewsRes] =
           await Promise.all([
             fetch("/api/users/me", { headers }),
-            fetch("/api/users/me/saved-listings", { headers }),
             fetch("/api/users/me/listings", { headers }),
             fetch("/api/users/me/reviews", { headers }),
           ]);
 
         setProfile(await profileRes.json());
-        setSavedListings(await savedRes.json());
 
         const listingsData = await listingsRes.json();
         setActiveListings(listingsData.active || []);
@@ -140,17 +139,17 @@ function ProfileContent(props) {
 
   return (
     <div>
-
       <div className="page">
         <h2>Profile</h2>
+
         <div className="card">
           <div className="photo">
             {profile.photo ? (
               <img src={imageUrl(profile.photo)} alt={profile.name} />
             ) : (
-            "Profile photo" 
+              "Profile photo"
             )}
-            </div>
+          </div>
 
             <input
               ref={fileInput}
@@ -211,7 +210,7 @@ function ProfileContent(props) {
         <div className="card">
           <h3>Verifications</h3>
           <ul className="verifications-list">
-          {profile.verifications?.eduEmail && (
+            {profile.verifications?.eduEmail && (
               <li>
                 <strong>{profile.school || "Student"} Email Verified</strong> (.edu)
               </li>
@@ -226,7 +225,6 @@ function ProfileContent(props) {
                 <strong>Phone Number Verified</strong>
               </li>
             )}
-
           </ul>
         </div>
 
@@ -253,16 +251,16 @@ function ProfileContent(props) {
                 <div className="applications-list">
                   {applications.map((app) => (
                     <div key={app.id} className="application-item">
-                    <div>
-                      <strong className="app-title">{app.title}</strong>
-                      <p className="muted app-details">
-                        Host: {app.landlord} • {app.date}
-                      </p>
+                      <div>
+                        <strong className="app-title">{app.title}</strong>
+                        <p className="muted app-details">
+                          Host: {app.landlord} • {app.date}
+                        </p>
+                      </div>
+                      <span className={`status-badge ${app.status.toLowerCase()}`}>
+                        {app.status}
+                      </span>
                     </div>
-                    <span className={`status-badge ${app.status.toLowerCase()}`}>
-                      {app.status}
-                    </span>
-                  </div>                 
                   ))}
                 </div>
               ) : (
@@ -274,7 +272,6 @@ function ProfileContent(props) {
 
         {mode === "sublessor" && (
           <div className="section">
-
             <div className="section-header">
               <h3>My Listings ({activeListings.length})</h3>
               <button
@@ -288,24 +285,24 @@ function ProfileContent(props) {
             {activeListings.length > 0 ? (
               <div className="listings-grid">
                 {activeListings.map((listing) => (
-                    <div key={listing.id} className="listing-wrapper">
-                      <ListingCard listing={listing} />
-                      <button
-                        className="remove-btn"
-                        onClick={() => handleRemove(listing.id)}
-                      >
-                        Remove Listing
-                      </button>
-                    </div>
+                  <div key={listing.id} className="listing-wrapper">
+                    <ListingCard listing={listing} />
+                    <button
+                      className="remove-btn"
+                      onClick={() => handleRemove(listing.id)}
+                    >
+                      Remove Listing
+                    </button>
+                  </div>
                 ))}
               </div>
             ) : (
               <p className="muted">No listings available.</p>
             )}
 
-          <div className="card">
-          <h3>My Reviews</h3>
-          <p className="muted">
+            <div className="card">
+              <h3>My Reviews</h3>
+              <p className="muted">
                 {reviews.length} {reviews.length === 1 ? "review" : "reviews"}
               </p>
 
@@ -315,7 +312,6 @@ function ProfileContent(props) {
             </div>
           </div>
         )}
-
 
         <div className="card">
           <h3>Account Settings</h3>

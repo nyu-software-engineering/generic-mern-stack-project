@@ -15,3 +15,7 @@ console.log("MongoDB connected");
 app.listen(PORT, () => {
     console.log("Server running on port:", PORT);
 });
+} catch (error) {
+    console.error("Backend startup failed:", error.message);
+    process.exitCode = 1;
+}
