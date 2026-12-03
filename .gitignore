@@ -90,11 +90,10 @@ build/
 .pnp
 .pnp.js
 
-# dotconfig artifacts
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
+# Private environment files
+.env
+.env.*
+!.env.example
 
 # TypeScript v1 declaration files
 typings/
@@ -113,9 +112,6 @@ typings/
 
 # Yarn Integrity file
 .yarn-integrity
-
-# dotenv environment variables file
-.env
 
 # next.js build output
 .next
