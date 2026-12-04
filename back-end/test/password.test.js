@@ -41,7 +41,7 @@ describe('Password Reset API', function () {
         before(async function () {
         await request(app)
             .post('/api/auth/signup')
-            .send({ email: resetEmail, password: 'oldpass' });
+            .send({ username: 'reset_flow', email: resetEmail, password: 'oldpass' });
         });
 
         const getToken = async () => {

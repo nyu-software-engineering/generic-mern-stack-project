@@ -36,13 +36,13 @@ describe('Profile API', () => {
             expect(response.status).to.equal(200);
             expect(response.body).to.be.an('array').that.is.not.empty;
 
-            // Check that all stays belong to the logged-in user (userId: '1')
+            // Check that all stays belong to the logged-in user (user: 'testuser')
             response.body.forEach((stay) => {
-                expect(stay.userId).to.equal('1');
+                expect(stay.user).to.equal('testuser');
             });
 
             // Check that stays for other users are not included
-            const otherUserStay = response.body.find((stay) => stay.userId !== '1');
+            const otherUserStay = response.body.find((stay) => stay.user !== 'testuser');
            expect(otherUserStay).to.be.undefined;
         }); 
 
@@ -51,14 +51,14 @@ describe('Profile API', () => {
             expect(response.status).to.equal(200);
 
             response.body.forEach((stay) => {
-                expect(stay).to.have.all.keys('id', 'userId', 'hotelId', 'hotel', 'city', 'date');
+                expect(stay).to.have.all.keys('id', 'user', 'hotelId', 'hotel', 'city', 'date');
                 expect(stay.id).to.be.a('string');
-                expect(stay.userId).to.be.a('string');
+                expect(stay.user).to.be.a('string');
                 expect(stay.hotelId).to.be.a('string');
                 expect(stay.hotel).to.be.a('string');
                 expect(stay.city).to.be.a('string');
                 expect(stay.date).to.be.a('string');
-                expect(stay.userId).to.equal('1');
+                expect(stay.user).to.equal('testuser');
             });
         });
 
