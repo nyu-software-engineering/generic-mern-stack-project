@@ -7,7 +7,7 @@ import { body } from 'express-validator'
 import { db } from '../data/store.js'
 import { httpError } from '../middleware/errors.js'
 import { validate } from '../middleware/validate.js'
-import { Application, PasswordReset, User } from '../models/index.js'
+import { Application, Event, PasswordReset, User } from '../models/index.js'
 import { findUserByEmail, hashPassword, passwordMatches } from '../utils/auth.js'
 import { isBlank, isValidEmail, MIN_PASSWORD_LENGTH } from '../utils/validation.js'
 import { getDueReminders } from '../utils/reminders.js'
@@ -136,10 +136,13 @@ router.patch('/me/notification-settings', async (req, res) => {
  * Uses their notification settings, so switched-off reminder types are left out.
  * 200 -> [{ kind, id, applicationId, title, at, remindAt }]
  */
-router.get('/me/reminders', (req, res) => {
-  res.json(
-    getDueReminders({ events: db.events, applications: db.applications, settings: req.user.notificationSettings }),
-  )
+router.get('/me/reminders', async (req, res) => {
+  // This user's events and applications from the database
+  const [events, applications] = await Promise.all([
+    Event.find({ user: req.user.id }),
+    Application.find({ user: req.user.id }),
+  ])
+  res.json(getDueReminders({ events, applications, settings: req.user.notificationSettings }))
 })
 
 export default router
