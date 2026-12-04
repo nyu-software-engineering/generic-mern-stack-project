@@ -14,7 +14,7 @@ import { getGoogleHotel, googleHotelPrefix, hotelSearchLimit, searchGoogleHotels
 import { body } from 'express-validator';
 import SavedHotel from './models/savedHotels.js';
 import Bookings from './models/currentBookings.js';
-import { validate } from './validateDbData/validate.js';
+import { validate } from './middleware/validate.js';
 
 // use express's builtin body-parser middleware to parse any data included in a request
 app.use(express.json()); // decode JSON-formatted incoming POST data
