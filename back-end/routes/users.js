@@ -9,7 +9,7 @@ import { httpError } from '../middleware/errors.js'
 import { validate } from '../middleware/validate.js'
 import { Application, Event, PasswordReset, User } from '../models/index.js'
 import { findUserByEmail, hashPassword, passwordMatches } from '../utils/auth.js'
-import { isBlank, isValidEmail, MIN_PASSWORD_LENGTH } from '../utils/validation.js'
+import { isValidEmail, MIN_PASSWORD_LENGTH } from '../utils/validation.js'
 import { getDueReminders } from '../utils/reminders.js'
 
 const router = Router()
@@ -105,31 +105,34 @@ router.get('/me/notification-settings', (req, res) => {
 // The on/off switches on the Notification Settings page
 const REMINDER_SWITCHES = ['deadlineReminders', 'interviewReminders', 'followUpReminders']
 
-router.patch('/me/notification-settings', async (req, res) => {
-  const changes = req.body ?? {}
+router.patch(
+  '/me/notification-settings',
+  // Check the settings before anything is saved (400 with the message if one is wrong)
+  validate(
+    body(REMINDER_SWITCHES)
+      .optional()
+      .custom((value) => typeof value === 'boolean')
+      .withMessage('Reminder switches must be true or false'),
+    body('defaultReminder')
+      .optional()
+      .isIn(['1-hour', '2-hours', '1-day', '2-days', '1-week'])
+      .withMessage('Choose when to be reminded'),
+  ),
+  async (req, res) => {
+    const changes = req.body ?? {}
 
-  // Check every field that was sent before changing anything, like PATCH /me does
-  for (const field of REMINDER_SWITCHES) {
-    if (changes[field] !== undefined && typeof changes[field] !== 'boolean') {
-      throw httpError(400, `${field} must be true or false`)
+    // Only the fields that were sent change; the rest are kept
+    if (!req.user.notificationSettings) req.user.notificationSettings = {}
+    const settings = req.user.notificationSettings
+    for (const field of REMINDER_SWITCHES) {
+      if (changes[field] !== undefined) settings[field] = changes[field]
     }
-  }
-  if (changes.defaultReminder !== undefined && isBlank(changes.defaultReminder)) {
-    throw httpError(400, 'Choose when to be reminded')
-  }
+    if (changes.defaultReminder !== undefined) settings.defaultReminder = changes.defaultReminder
 
-  // Only the fields that were sent change; the rest are kept
-  if (!req.user.notificationSettings) req.user.notificationSettings = {}
-  const settings = req.user.notificationSettings
-  for (const field of REMINDER_SWITCHES) {
-    if (changes[field] !== undefined) settings[field] = changes[field]
-  }
-  if (changes.defaultReminder !== undefined) settings.defaultReminder = changes.defaultReminder
-
-  await req.user.save() // req.user is the user from the database (see middleware/requireAuth.js)
-  res.json(settings)
-})
-
+    await req.user.save() // req.user is the user from the database (see middleware/requireAuth.js)
+    res.json(settings)
+  },
+)
 /**
  * GET /api/users/me/reminders  (#75, #100)
  * The logged-in user's reminders that are due right now, soonest first (see utils/reminders.js).
