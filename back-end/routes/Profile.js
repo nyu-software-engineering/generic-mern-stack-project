@@ -7,6 +7,7 @@ import listings from "../data/listings.js";
 import { authenticate, requireAuth } from "../middleware/auth.js";
 import reviews from "../data/reviews.js";
 import SavedList from "../models/SavedList.js";
+import Review from "../models/Review.js";
 
 const app = express.Router();
 
@@ -284,18 +285,11 @@ app.get("/api/users/:userId/reviews/submitted", async (req, res) => {
 
 
 
-app.post("/api/reviews", async (req, res) => {
+app.post("/api/reviews", auth, async (req, res) => {
   const { targetUserId, rating, text } = req.body || {};
 
-  const author = await User.findById(req.userId);
-  const target = typeof targetUserId === "string" ? await User.findById(targetUserId) : null;
-
-  if (!author || !target) {
-    return res.status(404).json({ error: "User not found." });
-  }
-
-  if (author.id === target.id) {
-    return res.status(400).json({ error: "You cannot review yourself." });
+  if (typeof targetUserId !== "string" || !targetUserId.trim()) {
+    return res.status(400).json({ error: "Invalid target user ID." });
   }
 
   if (!Number.isInteger(rating) || rating < 1 || rating > 5 ||
@@ -303,10 +297,20 @@ app.post("/api/reviews", async (req, res) => {
     return res.status(400).json({ error: "Enter a valid rating and review." });
   }
 
-  const review = {
-    id: Math.max(0, ...reviews.map((review) => review.id)) + 1,
-    targetUserId: target.id,
-    authorUserId: author.id,
+  const author = await User.findById(req.userId);
+  const target = await User.findById(targetUserId);
+
+  if (!author || !target) {
+    return res.status(404).json({ error: "User not found." });
+  }
+
+  if (author._id === target._id) {
+    return res.status(400).json({ error: "You cannot review yourself." });
+  }
+
+  const review = await Review.create({
+    targetUserId: target._id,
+    authorUserId: author._id,
     author: author.name,
     date: new Date().toLocaleDateString("en-US", {
       month: "long",
@@ -316,9 +320,8 @@ app.post("/api/reviews", async (req, res) => {
     text: text.trim(),
     likes: 0,
     likedBy: [],
-  };
+  });
 
-  reviews.push(review);
   res.status(201).json(review);
 });
 
