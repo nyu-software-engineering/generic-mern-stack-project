@@ -19,8 +19,9 @@ const Catalog = () => {
   const [articles, setArticles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [searchTerm, setSearchTerm] = useState("");
   const [searchParams, setSearchParams] = useSearchParams();
+
+  const [searchTerm, setSearchTerm] = useState(searchParams.get("q") || "");
   const requestedTopic = searchParams.get("topic");
   const topic = topics.includes(requestedTopic) ? requestedTopic : "All";
   const [page, setPage] = useState(1);
@@ -99,7 +100,15 @@ const Catalog = () => {
   };
 
   const handleTopicClick = (newTopic) => {
-    setSearchParams(newTopic === "All" ? {} : { topic: newTopic });
+    const params = new URLSearchParams(searchParams);
+
+    if (newTopic === "All") {
+      params.delete("topic");
+    } else {
+      params.set("topic", newTopic);
+    }
+
+    setSearchParams(params);
   };
 
   const handlePageClick = (newPage) => {
@@ -109,7 +118,7 @@ const Catalog = () => {
 
   const results = searchArticles(articles, searchTerm, topic);
 
-  const pageCount = Math.ceil(results.length / numArticles);
+  const pageCount = Math.max(1, Math.ceil(results.length / numArticles));
   const firstIndex = (page - 1) * numArticles;
   const articlesOnPage = results.slice(firstIndex, firstIndex + numArticles);
 
@@ -118,7 +127,7 @@ const Catalog = () => {
     message = "Loading articles...";
   } else if (error) {
     message = error;
-  } else if (results.length == 0) {
+  } else if (results.length == 0 && !searchingMore) {
     message = "No articles found.";
   }
 
