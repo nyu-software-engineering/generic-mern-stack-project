@@ -2,6 +2,7 @@ import express from 'express';
 import multer from "multer";
 import path from "path";
 import fs from "fs";
+import mongoose from "mongoose";
 import Listing from "../models/Listing.js";
 import PaymentMethod from "../models/PaymentMethod.js";
 import { matchedData } from "express-validator";
@@ -62,13 +63,24 @@ router.put("/api/listings/:listingId", (req, res) => {
     res.json(listing);
 });
 
-router.get("/api/listings/:listingId", (req,res) => {
-    const listing = listings.find(listing => listing.id === Number(req.params.listingId));
+router.get("/api/listings", async (req, res) => {
+    const found = await Listing.find({ active: true }).sort({ createdAt: -1 });
+    res.json(found);
+});
+
+router.get("/api/listings/:listingId", async (req, res) => {
+    const { listingId } = req.params;
+
+    if (!mongoose.isValidObjectId(listingId)) {
+        return res.status(404).json({ error: "Listing not found." });
+    }
+
+    const listing = await Listing.findById(listingId);
 
     if (!listing || (!listing.active && listing.ownerId !== req.userId)) {
         return res.status(404).json({ error: "Listing not found." });
     }
-    res.json({ ...listing, photos: listing.photos || [listing.image] });
+    res.json(listing);
 });
 
 fs.mkdirSync("public/uploads", { recursive: true });

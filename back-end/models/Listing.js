@@ -7,7 +7,8 @@ const formatPrice = amount => `$${amount.toLocaleString("en-US")}`;
 
 const listingSchema = new mongoose.Schema(
     {
-        ownerId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
+        // String, like User._id (demo users are "user1", ...).
+        ownerId: { type: String, ref: "User", required: true, index: true },
         title: { type: String, required: true, trim: true, maxlength: 100 },
         location: { type: String, required: true, trim: true, maxlength: 200 },
         price: { type: Number, required: true, min: 0 }, 

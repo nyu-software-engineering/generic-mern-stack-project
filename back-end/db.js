@@ -1,6 +1,8 @@
 import bcrypt from "bcryptjs";
 import mongoose from "mongoose";
 import User from "./models/User.js";
+import Listing from "./models/Listing.js";
+import demoListings from "./data/listings.js";
 import demoUsers from "./data/users.js";
 
 export function connectDb() {
@@ -18,5 +20,19 @@ export async function seedUsers() {
     await User.deleteMany({});
     await User.insertMany(
         demoUsers.map(({ id, ...rest }) => ({ ...rest, _id: id, password: DEMO_PASSWORD_HASH }))
+    );
+}
+
+// Replace the listings collection with the demo listings. Ids are fixed
+// ("...0001") so links and tests can refer to them.
+export async function seedListings() {
+    await Listing.deleteMany({});
+    await Listing.insertMany(
+        demoListings.map(({ id, image, availability, price, ...rest }) => ({
+            ...rest,
+            _id: String(id).padStart(24, "0"),
+            price: Number(String(price).replace(/[^0-9.]/g, "")),
+            photos: rest.photos || [image],
+        }))
     );
 }
