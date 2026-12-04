@@ -1,9 +1,9 @@
 /*
- * Helpers for accounts and logging in: password hashing and login tokens.
+ * Helpers for accounts and logging in: password hashing, login tokens and finding users.
  */
 import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
-import { db } from '../data/store.js'
+import { LoggedOutToken, User } from '../models/index.js'
 
 const HASH_ROUNDS = 10 // how much work bcrypt does per hash; 10 is the usual default
 const TOKEN_LIFETIME = '7d' // how long you stay logged in
@@ -25,21 +25,14 @@ export function passwordMatches(password, hash) {
   return bcrypt.compare(password, hash)
 }
 
-/** A copy of the user that is safe to send to the browser (no password hash). */
-export function toPublicUser(user) {
-  const publicUser = { ...user }
-  delete publicUser.passwordHash
-  return publicUser
-}
-
 /** Emails are compared without caring about upper/lower case or spaces around them. */
 export function normalizeEmail(email) {
   return String(email ?? '').trim().toLowerCase()
 }
 
-/** The user with this email, or undefined. */
+/** The user with this email, or null. The User model saves emails in lower case, so this ignores case. */
 export function findUserByEmail(email) {
-  return db.users.find((user) => normalizeEmail(user.email) === normalizeEmail(email))
+  return User.findOne({ email: normalizeEmail(email) })
 }
 
 /**
@@ -52,11 +45,24 @@ export function createToken(user) {
 }
 
 /** The user id inside a token, or null if the token is fake, changed, expired or logged out. */
-export function readToken(token) {
-  if (!token || db.loggedOutTokens.includes(token)) return null
+export async function readToken(token) {
+  if (!token) return null
+  let payload
   try {
-    return jwt.verify(token, getTokenSecret()).userId
+    payload = jwt.verify(token, getTokenSecret())
   } catch {
     return null
   }
+  if (await LoggedOutToken.exists({ token })) return null
+  return payload.userId
+}
+
+/**
+ * Stop a token from working (log out). It's kept in the database until it would have expired
+ * anyway; then MongoDB deletes it by itself (see models/LoggedOutToken.js).
+ */
+export async function logOutToken(token) {
+  if (!(await readToken(token))) return // missing, fake, expired or already logged out
+  const { exp } = jwt.decode(token)
+  await LoggedOutToken.create({ token, expiresAt: new Date(exp * 1000) })
 }

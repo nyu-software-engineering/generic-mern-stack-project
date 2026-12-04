@@ -6,7 +6,8 @@ import chaiHttp, { request } from 'chai-http'
 import jwt from 'jsonwebtoken'
 import app from '../app.js'
 import { db } from '../data/store.js'
-import { authHeader } from './helpers.js'
+import { User } from '../models/index.js'
+import { authHeader, DEMO_USER_ID } from './helpers.js'
 
 use(chaiHttp)
 
@@ -31,7 +32,7 @@ describe('requireAuth (protecting private routes)', () => {
   })
 
   it('responds 401 for a token signed with a different secret', async () => {
-    const forged = jwt.sign({ userId: db.users[0].id }, 'someone-elses-secret')
+    const forged = jwt.sign({ userId: DEMO_USER_ID }, 'someone-elses-secret')
     const res = await privateRequest().set('Authorization', `Bearer ${forged}`)
     expect(res).to.have.status(401)
   })
@@ -44,9 +45,15 @@ describe('requireAuth (protecting private routes)', () => {
 
   it('responds 401 when the user in the token no longer exists', async () => {
     const header = authHeader()
-    db.users = []
+    await User.deleteOne({ _id: DEMO_USER_ID })
     const res = await privateRequest().set(header)
     expect(res).to.have.status(401)
+  })
+
+  it('sets req.user from the database, so changes to the account show up straight away', async () => {
+    await User.updateOne({ _id: DEMO_USER_ID }, { fullName: 'Changed In Database' })
+    const res = await request.execute(app).get('/api/users/me').set(authHeader())
+    expect(res.body.fullName).to.equal('Changed In Database')
   })
 
   it('does not run the route when the request is refused', async () => {

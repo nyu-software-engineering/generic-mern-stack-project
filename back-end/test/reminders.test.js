@@ -6,7 +6,8 @@ import { expect, use } from 'chai'
 import chaiHttp, { request } from 'chai-http'
 import app from '../app.js'
 import { db } from '../data/store.js'
-import { authHeader } from './helpers.js'
+import { User } from '../models/index.js'
+import { authHeader, DEMO_USER_ID } from './helpers.js'
 import { getDueReminders, parseBefore } from '../utils/reminders.js'
 use(chaiHttp)
 
@@ -120,7 +121,7 @@ describe('GET /api/users/me/reminders (#75, #100)', () => {
 
   it("follows the user's notification settings", async () => {
     addInterviewSoon()
-    db.users[0].notificationSettings.interviewReminders = false
+    await User.updateOne({ _id: DEMO_USER_ID }, { 'notificationSettings.interviewReminders': false })
     const res = await request.execute(app).get('/api/users/me/reminders').set(authHeader())
     expect(res.body.map((item) => item.id)).to.not.include('event-soon')
   })

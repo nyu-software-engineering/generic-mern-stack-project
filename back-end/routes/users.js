@@ -3,20 +3,23 @@
  * Owners: Kumneger (#36) for the account, Estifanos (#75) for notification settings
  */
 import { Router } from 'express'
+import { body } from 'express-validator'
 import { db } from '../data/store.js'
 import { httpError } from '../middleware/errors.js'
-import { findUserByEmail, hashPassword, passwordMatches, toPublicUser } from '../utils/auth.js'
-import { isBlank, isValidEmail, isValidPassword, MIN_PASSWORD_LENGTH } from '../utils/validation.js'
+import { validate } from '../middleware/validate.js'
+import { Application, PasswordReset, User } from '../models/index.js'
+import { findUserByEmail, hashPassword, passwordMatches } from '../utils/auth.js'
+import { isBlank, isValidEmail, MIN_PASSWORD_LENGTH } from '../utils/validation.js'
 import { getDueReminders } from '../utils/reminders.js'
 
 const router = Router()
 
 /**
  * GET /api/users/me  (#36, front-end: getCurrentUser)
- * 200 -> the user (never include the password)
+ * 200 -> the user (the User model never includes the password hash)
  */
 router.get('/me', (req, res) => {
-  res.json(toPublicUser(req.user))
+  res.json(req.user)
 })
 
 /**
@@ -24,48 +27,65 @@ router.get('/me', (req, res) => {
  * Body: any of { fullName, email, avatarUrl }
  * 200 -> the updated user. 400 invalid input, 409 email already used by another account.
  */
-router.patch('/me', (req, res) => {
-  const { fullName, email, avatarUrl } = req.body ?? {}
-
+router.patch(
+  '/me',
   // Check every field that was sent before changing anything, so a bad field doesn't leave half an update.
-  if (fullName !== undefined && isBlank(fullName)) throw httpError(400, 'Full name is required')
-  if (email !== undefined) {
-    if (!isValidEmail(email)) throw httpError(400, 'Enter a valid email address')
-    const owner = findUserByEmail(email)
-    if (owner && owner !== req.user) throw httpError(409, 'Another account already uses this email')
-  }
-  if (avatarUrl !== undefined && typeof avatarUrl !== 'string') throw httpError(400, 'Choose a valid photo')
+  validate(
+    body('fullName', 'Full name is required').optional().isString().bail().trim().notEmpty(),
+    body('email', 'Enter a valid email address').optional().isString().bail().trim().custom(isValidEmail),
+    body('avatarUrl', 'Choose a valid photo').optional().isString(),
+  ),
+  async (req, res) => {
+    const { fullName, email, avatarUrl } = req.body
+    if (email !== undefined) {
+      const owner = await findUserByEmail(email)
+      if (owner && owner.id !== req.user.id) throw httpError(409, 'Another account already uses this email')
+    }
 
-  if (fullName !== undefined) req.user.fullName = fullName.trim()
-  if (email !== undefined) req.user.email = email.trim()
-  if (avatarUrl !== undefined) req.user.avatarUrl = avatarUrl
-  res.json(toPublicUser(req.user))
-})
+    if (fullName !== undefined) req.user.fullName = fullName
+    if (email !== undefined) req.user.email = email
+    if (avatarUrl !== undefined) req.user.avatarUrl = avatarUrl
+    await req.user.save()
+    res.json(req.user)
+  },
+)
 
 /**
  * PATCH /api/users/me/password  (#37, front-end: changePassword)
  * Body: { currentPassword, newPassword }
  * 200 -> { ok: true }. 400 current password is wrong or the new one is too short.
  */
-router.patch('/me/password', async (req, res) => {
-  const { currentPassword, newPassword } = req.body ?? {}
-  if (typeof currentPassword !== 'string' || !(await passwordMatches(currentPassword, req.user.passwordHash))) {
-    throw httpError(400, 'Current password is incorrect')
-  }
-  if (!isValidPassword(newPassword)) throw httpError(400, `Use at least ${MIN_PASSWORD_LENGTH} characters for your new password`)
+router.patch(
+  '/me/password',
+  validate(
+    body('currentPassword', 'Current password is incorrect').isString(),
+    body('newPassword', `Use at least ${MIN_PASSWORD_LENGTH} characters for your new password`)
+      .isString()
+      .bail()
+      .isLength({ min: MIN_PASSWORD_LENGTH }),
+  ),
+  async (req, res) => {
+    const { currentPassword, newPassword } = req.body
+    if (!(await passwordMatches(currentPassword, req.user.passwordHash))) {
+      throw httpError(400, 'Current password is incorrect')
+    }
 
-  req.user.passwordHash = await hashPassword(newPassword)
-  res.json({ ok: true })
-})
+    req.user.passwordHash = await hashPassword(newPassword)
+    await req.user.save()
+    res.json({ ok: true })
+  },
+)
 
 /**
  * DELETE /api/users/me  (#38, front-end: deleteAccount)
- * Removes the account and logs the user out: with the user gone, their token stops working.
- * (Applications and events aren't linked to a user until the database in Sprint 3, so they stay.)
+ * Removes the account and everything that belongs to it, and logs the user out: with the user
+ * gone, their token stops working.
  * 200 -> { ok: true }
  */
-router.delete('/me', (req, res) => {
-  db.users = db.users.filter((user) => user !== req.user)
+router.delete('/me', async (req, res) => {
+  const user = req.user.id
+  // Events still live in data/store.js; add Event.deleteMany({ user }) here when they move to MongoDB.
+  await Promise.all([User.deleteOne({ _id: user }), Application.deleteMany({ user }), PasswordReset.deleteMany({ user })])
   res.json({ ok: true })
 })
 
@@ -85,7 +105,7 @@ router.get('/me/notification-settings', (req, res) => {
 // The on/off switches on the Notification Settings page
 const REMINDER_SWITCHES = ['deadlineReminders', 'interviewReminders', 'followUpReminders']
 
-router.patch('/me/notification-settings', (req, res) => {
+router.patch('/me/notification-settings', async (req, res) => {
   const changes = req.body ?? {}
 
   // Check every field that was sent before changing anything, like PATCH /me does
@@ -106,6 +126,7 @@ router.patch('/me/notification-settings', (req, res) => {
   }
   if (changes.defaultReminder !== undefined) settings.defaultReminder = changes.defaultReminder
 
+  await req.user.save() // req.user is the user from the database (see middleware/requireAuth.js)
   res.json(settings)
 })
 
