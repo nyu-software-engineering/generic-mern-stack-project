@@ -1,5 +1,5 @@
 import { searchArticles } from "./arxiv.mjs";
-import { checkHTMLAvailability } from "./html-extractor.mjs";
+import { retrieveArticle } from "./article-retrieval.mjs";
 
 export async function searchAvailableArticles(
   query = "",
@@ -11,11 +11,21 @@ export async function searchAvailableArticles(
   const availableArticles = [];
 
   for (const article of articles) {
-    const available = await checkHTMLAvailability(article.htmlUrl);
+    let savedArticle;
 
-    if (available) {
-      availableArticles.push(article);
+    try {
+      savedArticle = await retrieveArticle(article.arxivId, article);
+    } catch (err) {
+      console.error(
+        `Unable to import article ${article.arxivId}:`,
+        err.message
+      );
+      continue;
     }
+
+    const { body, bodyHTML, ...summary } = savedArticle;
+
+    availableArticles.push(summary);
   }
 
   return availableArticles;
