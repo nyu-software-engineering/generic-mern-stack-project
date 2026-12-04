@@ -11,11 +11,11 @@ function HomePage() {
   const [currentView, setCurrentView] = useState("noEdit");
   const [activeItemEdit, setActiveItemEdit] = useState(null);
   const [searchText, setSearchText] = useState(""); //this one is for search feature
-  const [submittedQuery, setSubmittedQuery] = useState("");
+  const [search, setSearch] = useState({ query: "", requestId: 0 });
 
   function handleSearch(event) {
     event.preventDefault();
-    setSubmittedQuery(searchText.trim());
+    setSearch(({ requestId }) => ({ query: searchText.trim(), requestId: requestId + 1 }));
   }
   // this makes the page to stay at home after using search
 
@@ -79,19 +79,19 @@ function HomePage() {
       </button>
     </form>
 
-      {submittedQuery && (
+      {search.query && (
         <>
           <button
             type="button"
             className="home-search-button"
             onClick={() => {
               setSearchText("");
-              setSubmittedQuery("");
+              setSearch({ query: "", requestId: 0 });
             }}
           >
             ← Back
           </button>
-          <HotelSearchResults key={submittedQuery} query={submittedQuery} />
+          <HotelSearchResults key={search.requestId} query={search.query} />
         </>
       )}
 
