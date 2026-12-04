@@ -5,8 +5,7 @@
 import { expect, use } from 'chai'
 import chaiHttp, { request } from 'chai-http'
 import app from '../app.js'
-import { db } from '../data/store.js'
-import { User } from '../models/index.js'
+import { Event, User } from '../models/index.js'
 import { authHeader, DEMO_USER_ID } from './helpers.js'
 import { getDueReminders, parseBefore } from '../utils/reminders.js'
 use(chaiHttp)
@@ -98,11 +97,12 @@ describe('getDueReminders (#75, #100)', () => {
 
 describe('GET /api/users/me/reminders (#75, #100)', () => {
   // An interview 1 hour from now, reminded 1 day before, so it is due right now on any day
-  function addInterviewSoon() {
+  async function addInterviewSoon() {
     const soon = new Date(Date.now() + 60 * 60 * 1000)
     const pad = (number) => String(number).padStart(2, '0')
-    db.events.push({
-      id: 'event-soon',
+    await Event.create({
+      _id: 'event-soon',
+      user: DEMO_USER_ID,
       applicationId: 'app-1',
       type: 'interview',
       title: 'Interview in an hour',
@@ -113,14 +113,14 @@ describe('GET /api/users/me/reminders (#75, #100)', () => {
   }
 
   it('responds 200 with the reminders that are due now', async () => {
-    addInterviewSoon()
+    await addInterviewSoon()
     const res = await request.execute(app).get('/api/users/me/reminders').set(authHeader())
     expect(res).to.have.status(200)
     expect(res.body.map((item) => item.id)).to.include('event-soon')
   })
 
   it("follows the user's notification settings", async () => {
-    addInterviewSoon()
+    await addInterviewSoon()
     await User.updateOne({ _id: DEMO_USER_ID }, { 'notificationSettings.interviewReminders': false })
     const res = await request.execute(app).get('/api/users/me/reminders').set(authHeader())
     expect(res.body.map((item) => item.id)).to.not.include('event-soon')
