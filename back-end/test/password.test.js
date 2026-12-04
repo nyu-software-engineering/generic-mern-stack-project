@@ -1,6 +1,7 @@
 import { expect } from 'chai';
 import request from 'supertest';
 import app from '../app.js';
+import User from '../models/users.js';
 
 describe('Password Reset API', function () {
     const email = 'reset_test@hotelplanner.com';
@@ -125,19 +126,17 @@ describe('Password Reset API', function () {
         it ('rejects an expired token', async function () {
             const token = await getToken();
 
-            const realNow = Date.now;
-            Date.now = () => realNow() + 16 * 60 * 1000;
+            await User.updateOne(
+                { resetToken: token },
+                { resetTokenExpires: new Date(Date.now() - 1000) },
+            );
 
-            try {
-                const response = await request(app)
-                    .post('/api/auth/reset-password')
-                    .send({ token, newPassword: 'toolate' });
+            const response = await request(app)
+                .post('/api/auth/reset-password')
+                .send({ token, newPassword: 'toolate' });
 
-                expect(response.status).to.equal(400);
-                expect(response.body.error).to.equal('Invalid or expired token');
-            } finally {
-                Date.now = realNow;
-            }
+            expect(response.status).to.equal(400);
+            expect(response.body.error).to.equal('Invalid or expired token');
         });
     });
 });

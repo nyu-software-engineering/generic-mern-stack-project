@@ -23,3 +23,16 @@ describe('name validation', function () {
     expect(result).to.equal(false);
   });
 });
+
+describe('booking date validation', function () {
+  let expect;
+
+  before(async function () {
+    ({ expect } = await import('chai'));
+  });
+
+  it('returns true when checkout is after check-in', function () {
+    const result = isValidDateRange('2026-12-01', '2026-12-03');
+    expect(result).to.equal(true);
+  });
+});
