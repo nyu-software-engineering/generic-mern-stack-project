@@ -57,3 +57,19 @@ export async function fetchArticleContent(htmlUrl) {
     thumbnailUrl: thumbnailUrl,
   };
 }
+export async function checkHTMLAvailability(htmlUrl) {
+  try {
+    const response = await axios.get(htmlUrl, {
+      timeout: 30000,
+    });
+
+    const $ = cheerio.load(response.data);
+
+    const article = $("article").first();
+
+    return article.length > 0 && article.text().trim().length > 0;
+  } catch (err) {
+    console.error(`Unable to retrieve HTML: ${htmlUrl}`, err.message);
+    return false;
+  }
+}
