@@ -5,7 +5,7 @@ import fs from "fs";
 import Listing from "../models/Listing.js";
 import PaymentMethod from "../models/PaymentMethod.js";
 import { matchedData } from "express-validator";
-import { requireAuth } from "../middleware/requireAuth.js";
+import { authenticate, requireAuth } from "../middleware/auth.js";
 import { listingRules, handleValidation } from "../validators/listingRules.js";
 
 const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -19,10 +19,7 @@ const formatPrice = amount => `$${amount.toLocaleString("en-US")}`;
 
 const router = express.Router();
 
-router.use((req, res, next) => {
-    req.userId = req.header("x-user-id") || "user1";
-    next();
-});
+router.use(authenticate);
 
 router.get("/api/users/me/listings", requireAuth, async (req, res) => {
     const mine = await Listing.find({ ownerId: req.userId }).sort({ createdAt: -1 });
