@@ -35,22 +35,6 @@ async function usernameTaken(res, username, ownId) {
   return true;
 }
 
-// Saves a profile document. The unique username index is the backstop
-// for two updates racing for the same name, and its duplicate key
-// error gets the same 409 response as the check above.
-async function saveProfile(res, user) {
-  try {
-    await user.save();
-  } catch (error) {
-    if (error?.code === 11000 && error?.keyPattern?.username) {
-      usernameConflict(res);
-      return false;
-    }
-    throw error;
-  }
-  return true;
-}
-
 // Reads the profile fields a request may set. Returns an object with the
 // fields to save, or null after sending a 400 response. Setup requires a
 // username, editing does not.
@@ -213,7 +197,7 @@ router.patch("/:userId", requireMockUser, async (req, res) => {
   if (!fields) return undefined;
   if (fields.username && (await usernameTaken(res, fields.username, user.id))) return undefined;
   Object.assign(user, fields);
-  if (!(await saveProfile(res, user))) return undefined;
+  await user.save();
   return res.json(serializePublicUser(user.toJSON()));
 });
 
@@ -229,7 +213,7 @@ profilesRouter.post("/", requireMockUser, async (req, res) => {
   if (fields.username && (await usernameTaken(res, fields.username, user.id))) return undefined;
   Object.assign(user, fields);
   user.profileComplete = true;
-  if (!(await saveProfile(res, user))) return undefined;
+  await user.save();
   return res.json(serializePublicUser(user.toJSON()));
 });
 
