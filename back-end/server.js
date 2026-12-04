@@ -9,13 +9,14 @@ if (!process.env.JWT_SECRET) {
     process.exit(1);
 }
 
-await connectDb();
-console.log("MongoDB connected");
+try {
+    await connectDb();
+    console.log("MongoDB connected");
 
-app.listen(PORT, () => {
-    console.log("Server running on port:", PORT);
-});
+    app.listen(PORT, () => {
+        console.log("Server running on port:", PORT);
+    });
 } catch (error) {
-    console.error("Backend startup failed:", error.message);
+    console.error("Backend startup failed:", error.name);
     process.exitCode = 1;
 }
