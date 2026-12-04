@@ -326,20 +326,36 @@ app.post("/api/reviews", auth, async (req, res) => {
 });
 
 
-app.post("/api/reviews/:reviewId/like", async (req, res) => {
-  const reviewId = Number(req.params.reviewId);
-  const review = reviews.find((review) => review.id === reviewId);
+app.post("/api/reviews/:reviewId/like", auth, async (req, res) => {
+  const reviewId = req.params.reviewId;
 
-  if (!review) {
+  if (!/^[a-fA-F0-9]{24}$/.test(reviewId)) {
+    return res.status(400).json({ error: "Invalid review ID." });
+  }
+
+  const review = await Review.findOneAndUpdate(
+    {
+      _id: reviewId,
+      likedBy: { $ne: req.userId },
+    },
+    {
+      $addToSet: { likedBy: req.userId },
+      $inc: { likes: 1 },
+    },
+    { returnDocument: "after" }
+  );
+
+  if (review) {
+    return res.json(review);
+  }
+
+  const existingReview = await Review.findById(reviewId);
+
+  if (!existingReview) {
     return res.status(404).json({ error: "Review not found" });
   }
 
-  if (!review.likedBy.includes(req.userId)) {
-    review.likedBy.push(req.userId);
-    review.likes++;
-  }
-
-  res.json(review);
+  res.json(existingReview);
 });
 
 app.post("/api/auth/logout", async (req, res) => {
