@@ -235,7 +235,14 @@ function ProfileContent(props) {
               {savedListings.length > 0 ? (
                 <div className="listings-grid">
                   {savedListings.map(function (item) {
-                    return <ListingCard key={item.id} listing={item} />;
+                    return (
+                      <ListingCard
+                        key={item.id}
+                        listing={item}
+                        saved={true}
+                        onToggleSave={props.onToggleSave}
+                      />
+                    );
                   })}
                 </div>
               ) : (
