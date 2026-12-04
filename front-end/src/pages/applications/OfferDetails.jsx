@@ -167,7 +167,11 @@ export default function OfferDetails() {
         open={saved}
         title="Offer saved"
         message="Your offer details were saved to this application."
-        onDone={() => navigate(`/applications/${id}`)}
+        onDone={() => {
+          // Go back to the application details page, so Back doesn't open this form again
+          if (window.history.state?.idx > 0) navigate(-1)
+          else navigate(`/applications/${id}`, { replace: true })
+        }}
       />
     </Page>
   )
