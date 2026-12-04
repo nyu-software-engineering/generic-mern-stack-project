@@ -60,7 +60,7 @@ We welcome contributions from team members and other students. Please read [CONT
 The app has two parts:
 
 - `front-end/`: a [React](https://react.dev) app built with [Vite](https://vite.dev).
-- `back-end/`: an [Express.js](https://expressjs.com) server that the front-end gets its data from. In Sprint 2 it serves mock data kept in memory (no database yet), so changes reset when the server restarts.
+- `back-end/`: an [Express.js](https://expressjs.com) server that the front-end gets its data from. It stores the data in a [MongoDB Atlas](https://www.mongodb.com/cloud/atlas) database through [mongoose](https://mongoosejs.com).
 
 ### Prerequisites
 
@@ -76,6 +76,7 @@ cd generic-mern-stack-project-applyTrack
 cd back-end
 npm install
 cp .env.example .env   # on Windows: copy .env.example .env
+# then open .env and set MONGODB_URI to the connection string from the team channel
 
 cd ../front-end
 npm install
@@ -101,7 +102,7 @@ Open http://localhost:5173. The front-end forwards API requests to the back-end 
 
 To look around, log in with the demo account **alex.morgan@university.example** / **password123**, or create your own account on the Sign Up screen.
 
-There's no database yet (it comes in Sprint 3). The back-end keeps its data in memory, starting from the mock JSON files in `back-end/data/`, so accounts and applications you add are reset when the back-end restarts. Passwords are still stored only as bcrypt hashes.
+The demo account comes from `npm run seed` (in `back-end/`), which resets the database to the demo data. To create the database or fix a connection problem, see [Setting up the database](back-end/README.md#setting-up-the-database). During Sprint 3, routes move from Sprint 2's in-memory data to the database one at a time; data still kept in memory resets when the back-end restarts.
 
 ### Back-end commands
 
@@ -111,7 +112,8 @@ Run inside `back-end/`:
 | --- | --- |
 | `npm run dev` | Starts the server and restarts it whenever you save a file |
 | `npm start` | Starts the server |
-| `npm test` | Runs the unit tests (mocha + chai) |
+| `npm run seed` | Resets the database in `MONGODB_URI` to the demo data (deletes everything else) |
+| `npm test` | Runs the unit tests (mocha + chai) against a throwaway test database, never the real one |
 | `npm run coverage` | Runs the tests and shows how much of the code they cover (c8) |
 
 See [back-end/README.md](back-end/README.md) for how the back-end is organized and how to add a route.
