@@ -278,14 +278,12 @@ app.get("/api/users/:userId/reviews/submitted", async (req, res) => {
     return res.status(404).json({ error: "User not found" });
   }
 
-  const submittedReviews = reviews.filter(
-    (review) => review.authorUserId === userId
-  );
+  const submittedReviews = await Review.find({
+    authorUserId: userId,
+  }).sort({ createdAt: -1 });
 
   res.json(submittedReviews);
 });
-
-
 
 app.post("/api/reviews", auth, async (req, res) => {
   const { targetUserId, rating, text } = req.body || {};
