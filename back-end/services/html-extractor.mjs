@@ -1,8 +1,8 @@
-import axios from "axios";
+import { arxivRequest } from "./arxiv-request.mjs";
 import * as cheerio from "cheerio";
 
 export async function fetchArticleContent(htmlUrl) {
-  const response = await axios.get(htmlUrl, {
+  const response = await arxivRequest(htmlUrl, {
     timeout: 30000,
   });
 
@@ -56,4 +56,20 @@ export async function fetchArticleContent(htmlUrl) {
     keywords: keywords,
     thumbnailUrl: thumbnailUrl,
   };
+}
+export async function checkHTMLAvailability(htmlUrl) {
+  try {
+    const response = await arxivRequest(htmlUrl, {
+      timeout: 30000,
+    });
+
+    const $ = cheerio.load(response.data);
+
+    const article = $("article").first();
+
+    return article.length > 0 && article.text().trim().length > 0;
+  } catch (err) {
+    console.error(`Unable to retrieve HTML: ${htmlUrl}`, err.message);
+    return false;
+  }
 }
