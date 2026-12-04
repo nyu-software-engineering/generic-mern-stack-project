@@ -5,7 +5,6 @@ import fs from "fs";
 import User from "../models/User.js";
 import listings from "../data/listings.js";
 import { authenticate, requireAuth } from "../middleware/auth.js";
-import reviews from "../data/reviews.js";
 import SavedList from "../models/SavedList.js";
 import Review from "../models/Review.js";
 
