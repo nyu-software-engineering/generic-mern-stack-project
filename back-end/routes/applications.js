@@ -7,6 +7,9 @@
  */
 import { Router } from 'express'
 import { db, newId, todayString } from '../data/store.js'
+import { Application } from '../models/index.js'
+import { body } from 'express-validator'
+import { validate } from '../middleware/validate.js'
 import { httpError, notImplemented } from '../middleware/errors.js'
 const router = Router()
 
@@ -39,17 +42,14 @@ function normalize(text) {
  * Query: ?status=interview to filter by status; ?archived=true for only archived ones (default: only active)
  * 200 -> array of applications
  */
-router.get('/', (req, res) => {
-  // ?archived=true returns only archived applications, otherwise only current ones
-  const archived = req.query.archived === 'true'
-  let applications = db.applications.filter((application) => Boolean(application.archived) === archived)
+router.get('/', async (req, res) => {
+  // Only this user's applications; ?archived=true returns archived ones, otherwise only current ones
+  const filter = { user: req.user.id, archived: req.query.archived === 'true' }
 
   // ?status=interview keeps only applications with that status
-  if (req.query.status) {
-    applications = applications.filter((application) => application.status === req.query.status)
-  }
+  if (req.query.status) filter.status = String(req.query.status)
 
-  res.json(applications)
+  res.json(await Application.find(filter))
 })
 
 /**
@@ -72,9 +72,9 @@ router.get('/duplicate', (req, res) => {
  * GET /api/applications/:id  (Estifanos #39 and #67, front-end: getApplication)
  * 200 -> the application. 404 not found.
  */
-router.get('/:id', (req, res) => {
-  // Find the application with the id from the URL, e.g. /api/applications/app-1
-  const application = db.applications.find((item) => item.id === req.params.id)
+router.get('/:id', async (req, res) => {
+  // Find this user's application with the id from the URL, e.g. /api/applications/app-1
+  const application = await Application.findOne({ _id: req.params.id, user: req.user.id })
   if (!application) throw httpError(404, 'Application not found')
   res.json(application)
 })
@@ -169,10 +169,11 @@ router.delete('/:id', (req, res) => {
  * 200 -> the updated application. 404 not found.
  */
 // Set archived to true or false on one application, then send it back
-function setArchived(req, res, archived) {
-  const application = db.applications.find((item) => item.id === req.params.id)
+async function setArchived(req, res, archived) {
+  const application = await Application.findOne({ _id: req.params.id, user: req.user.id })
   if (!application) throw httpError(404, 'Application not found')
   application.archived = archived
+  await application.save() // write the change to the database
   res.json(application)
 }
 
@@ -184,22 +185,32 @@ router.post('/:id/unarchive', (req, res) => setArchived(req, res, false))
  * Body: any of { baseSalary, signingBonus, startDate, location, respondBy, remindBefore, decision }
  * 200 -> the updated application. 404 not found.
  */
-router.put('/:id/offer', (req, res) => {
-  const application = db.applications.find((item) => item.id === req.params.id)
-  if (!application) throw httpError(404, 'Application not found')
+router.put(
+  '/:id/offer',
+  // Check the offer fields before anything is saved (400 with the message if one is wrong)
+  validate(
+    body(['baseSalary', 'signingBonus', 'location', 'notes']).optional().isString().withMessage('Offer details must be text'),
+    body(['startDate', 'respondBy']).optional({ values: 'falsy' }).isISO8601().withMessage('Enter a valid date'),
+    body('remindBefore').optional().isIn(['1-hour', '2-hours', '1-day', '2-days', '1-week']).withMessage('Choose a valid reminder time'),
+    body('decision').optional().isIn(['pending', 'accepted', 'declined']).withMessage('Choose pending, accepted or declined'),
+  ),
+  async (req, res) => {
+    const application = await Application.findOne({ _id: req.params.id, user: req.user.id })
+    if (!application) throw httpError(404, 'Application not found')
 
-  // Keep only the offer fields we expect, so nothing else gets saved by accident
-  const OFFER_FIELDS = ['baseSalary', 'signingBonus', 'startDate', 'location', 'respondBy', 'remindBefore', 'decision', 'notes']
-  const changes = {}
-  for (const field of OFFER_FIELDS) {
-    if (field in (req.body ?? {})) changes[field] = req.body[field]
-  }
+    // Keep only the offer fields we expect, so nothing else gets saved by accident
+    const OFFER_FIELDS = ['baseSalary', 'signingBonus', 'startDate', 'location', 'respondBy', 'remindBefore', 'decision', 'notes']
+    const changes = {}
+    for (const field of OFFER_FIELDS) {
+      if (field in (req.body ?? {})) changes[field] = req.body[field]
+    }
 
-  // Merge into the existing offer (or start a new one), like saveOffer in the front-end mockApi.js
-  application.offer = { ...application.offer, ...changes }
-  res.json(application)
-})
-
+    // Merge into the existing offer (or start a new one), then save it
+    application.offer = { ...application.offer?.toObject(), ...changes }
+    await application.save()
+    res.json(application)
+  },
+)
 /**
  * POST /api/applications/:id/rounds  (Ryan #15, front-end: addInterviewRound)
  * Body: { name, type, date, interviewer, notes }

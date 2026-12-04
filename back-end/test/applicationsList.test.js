@@ -92,12 +92,14 @@ describe('POST /api/applications/:id/archive and /unarchive (#18)', () => {
 
 describe('archiving keeps the application data (#18)', () => {
   it('only changes archived, leaving every other field the same', async () => {
-    const application = db.applications.find((item) => !item.archived)
-    const before = JSON.parse(JSON.stringify(application))
+    const { body: before } = await request.execute(app).get('/api/applications/app-1').set(authHeader())
 
-    await request.execute(app).post(`/api/applications/${application.id}/archive`).set(authHeader())
-    const res = await request.execute(app).post(`/api/applications/${application.id}/unarchive`).set(authHeader())
+    await request.execute(app).post('/api/applications/app-1/archive').set(authHeader())
+    const res = await request.execute(app).post('/api/applications/app-1/unarchive').set(authHeader())
 
-    expect(res.body).to.deep.equal(before)
+    // updatedAt changes on every save; every other field must be the same
+    const { updatedAt: _before, ...beforeFields } = before
+    const { updatedAt: _after, ...afterFields } = res.body
+    expect(afterFields).to.deep.equal(beforeFields)
   })
 })
