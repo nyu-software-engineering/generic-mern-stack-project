@@ -1,5 +1,5 @@
-
 import { useState } from "react";
+import { authHeaders } from "../auth.js";
 import "./ReviewCard.css";
 
 function ReviewCard({ review, userId }) {
@@ -23,9 +23,7 @@ function ReviewCard({ review, userId }) {
     try {
       const response = await fetch(`/api/reviews/${review.id}/like`, {
         method: "POST",
-        headers: {
-          "x-user-id": userId,
-        },
+        headers: authHeaders(),
       });
 
       const data = await response.json();
