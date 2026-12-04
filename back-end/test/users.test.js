@@ -4,8 +4,10 @@
 import { expect, use } from 'chai'
 import chaiHttp, { request } from 'chai-http'
 import app from '../app.js'
-import { db } from '../data/store.js'
-import { authHeader } from './helpers.js'
+import { Application, User } from '../models/index.js'
+import { authHeader, DEMO_USER_ID } from './helpers.js'
+
+const demoUser = () => User.findById(DEMO_USER_ID)
 
 use(chaiHttp)
 
@@ -33,7 +35,7 @@ describe('PATCH /api/users/me', () => {
       .send({ fullName: '  Alex M. ', email: 'alex@new.example', avatarUrl: 'data:image/jpeg;base64,abc' })
     expect(res).to.have.status(200)
     expect(res.body).to.include({ fullName: 'Alex M.', email: 'alex@new.example', avatarUrl: 'data:image/jpeg;base64,abc' })
-    expect(db.users[0].email).to.equal('alex@new.example')
+    expect((await demoUser()).email).to.equal('alex@new.example') // saved in the database
   })
 
   it('only changes the fields that were sent', async () => {
@@ -44,10 +46,16 @@ describe('PATCH /api/users/me', () => {
   it('rejects an empty name or invalid email, and changes nothing', async () => {
     const emptyName = await api().patch('/api/users/me').set(authHeader()).send({ fullName: ' ', email: 'ok@example.com' })
     expect(emptyName).to.have.status(400)
-    expect(db.users[0].email).to.equal('alex.morgan@university.example')
+    expect((await demoUser()).email).to.equal('alex.morgan@university.example')
 
     const badEmail = await api().patch('/api/users/me').set(authHeader()).send({ email: 'nope' })
     expect(badEmail).to.have.status(400)
+  })
+
+  it('rejects a photo that is not text', async () => {
+    const res = await api().patch('/api/users/me').set(authHeader()).send({ avatarUrl: 42 })
+    expect(res).to.have.status(400)
+    expect(res.body.error).to.equal('Choose a valid photo')
   })
 
   it("rejects another account's email but allows keeping your own", async () => {
@@ -92,12 +100,22 @@ describe('PATCH /api/users/me/password', () => {
   })
 })
 
+describe('DELETE /api/users/me (another account)', () => {
+  it("does not touch other accounts' data", async () => {
+    const signup = await api().post('/api/auth/signup').send({ fullName: 'Sam', email: 'sam@example.com', password: 'longenough' })
+    await api().delete('/api/users/me').set({ Authorization: `Bearer ${signup.body.token}` })
+    expect(await demoUser()).to.not.equal(null)
+    expect(await Application.countDocuments({ user: DEMO_USER_ID })).to.be.above(0)
+  })
+})
+
 describe('DELETE /api/users/me', () => {
   it('removes the account and logs the user out (#38)', async () => {
     const header = authHeader()
     const res = await api().delete('/api/users/me').set(header)
     expect(res).to.have.status(200)
-    expect(db.users.find((user) => user.id === 'user-1')).to.equal(undefined)
+    expect(await demoUser()).to.equal(null)
+    expect(await Application.countDocuments({ user: DEMO_USER_ID })).to.equal(0) // their applications go too
 
     const afterwards = await api().get('/api/users/me').set(header)
     expect(afterwards).to.have.status(401)
