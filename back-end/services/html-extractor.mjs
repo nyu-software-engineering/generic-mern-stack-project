@@ -1,8 +1,8 @@
-import axios from "axios";
+import { arxivRequest } from "./arxiv-request.mjs";
 import * as cheerio from "cheerio";
 
 export async function fetchArticleContent(htmlUrl) {
-  const response = await axios.get(htmlUrl, {
+  const response = await arxivRequest(htmlUrl, {
     timeout: 30000,
   });
 
@@ -59,7 +59,7 @@ export async function fetchArticleContent(htmlUrl) {
 }
 export async function checkHTMLAvailability(htmlUrl) {
   try {
-    const response = await axios.get(htmlUrl, {
+    const response = await arxivRequest(htmlUrl, {
       timeout: 30000,
     });
 
