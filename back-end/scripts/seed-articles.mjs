@@ -32,7 +32,6 @@ async function seedArticles() {
         ...content,
         arxivId: paper.arxivId,
         topic: paper.topic,
-        license: paper.license,
       };
 
       const savedArticle = await Article.create(articleData);
