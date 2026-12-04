@@ -4,7 +4,7 @@
 import { expect, use } from 'chai'
 import chaiHttp, { request } from 'chai-http'
 import app from '../app.js'
-import { db } from '../data/store.js'
+import { LoggedOutToken, PasswordReset, User } from '../models/index.js'
 import { passwordMatches } from '../utils/auth.js'
 
 use(chaiHttp)
@@ -23,7 +23,7 @@ describe('POST /api/auth/signup', () => {
 
   it('stores a hash of the password, not the password (#8)', async () => {
     await request.execute(app).post('/api/auth/signup').send(NEW_USER)
-    const saved = db.users.find((user) => user.email === NEW_USER.email)
+    const saved = await User.findOne({ email: NEW_USER.email })
     expect(saved.passwordHash).to.not.equal(NEW_USER.password)
     expect(await passwordMatches(NEW_USER.password, saved.passwordHash)).to.equal(true)
   })
@@ -51,10 +51,22 @@ describe('POST /api/auth/signup', () => {
     expect(res.body.error).to.equal('An account with this email already exists')
   })
 
+  it('saves the email in lower case, so the same email in other cases is one account', async () => {
+    const res = await request.execute(app).post('/api/auth/signup').send({ ...NEW_USER, email: ' Sam.Lee@Example.com ' })
+    expect(res.body.user.email).to.equal('sam.lee@example.com')
+    expect(await User.countDocuments({ email: 'sam.lee@example.com' })).to.equal(1)
+  })
+
+  it('rejects input that is not text, e.g. an object instead of a name', async () => {
+    const res = await request.execute(app).post('/api/auth/signup').send({ ...NEW_USER, fullName: { first: 'Sam' } })
+    expect(res).to.have.status(400)
+    expect(res.body.error).to.equal('Full name is required')
+  })
+
   it('does not save anything when the input is invalid', async () => {
-    const count = db.users.length
+    const count = await User.countDocuments()
     await request.execute(app).post('/api/auth/signup').send({})
-    expect(db.users).to.have.length(count)
+    expect(await User.countDocuments()).to.equal(count)
   })
 })
 
@@ -121,6 +133,15 @@ describe('POST /api/auth/logout', () => {
     expect(res).to.have.status(201)
   })
 
+  it('keeps the logged-out token in the database until it would have expired', async () => {
+    const header = await logIn()
+    await request.execute(app).post('/api/auth/logout').set(header)
+    await request.execute(app).post('/api/auth/logout').set(header) // twice is fine
+    const saved = await LoggedOutToken.find()
+    expect(saved).to.have.length(1)
+    expect(saved[0].expiresAt.getTime()).to.be.above(Date.now() + 6 * 24 * 60 * 60 * 1000) // about 7 days
+  })
+
   it('still responds ok without a token', async () => {
     const res = await request.execute(app).post('/api/auth/logout')
     expect(res).to.have.status(200)
@@ -176,8 +197,15 @@ describe('password reset (#61)', () => {
 
   it('rejects an expired link', async () => {
     const { token } = await requestReset()
-    db.passwordResets[0].expiresAt = Date.now() - 1
+    await PasswordReset.updateMany({}, { expiresAt: new Date(Date.now() - 1000) })
     const res = await request.execute(app).post('/api/auth/reset-password').send({ token, newPassword: 'fresh-password' })
+    expect(res).to.have.status(400)
+    expect(res.body.error).to.include('invalid or has expired')
+  })
+
+  it('rejects a link that is not text, so it cannot match every reset in the database', async () => {
+    await requestReset()
+    const res = await request.execute(app).post('/api/auth/reset-password').send({ token: { $ne: null }, newPassword: 'fresh-password' })
     expect(res).to.have.status(400)
     expect(res.body.error).to.include('invalid or has expired')
   })
