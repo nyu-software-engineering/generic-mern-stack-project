@@ -11,6 +11,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
+    "seed": "node scripts/seed.js",
     "test": "mocha",
     "coverage": "c8 mocha"
   },
