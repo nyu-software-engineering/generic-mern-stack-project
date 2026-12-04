@@ -1,5 +1,5 @@
 import express from 'express';
-import listings from "./data/listings.js";
+import Listing from "./models/Listing.js";
 import authRoutes from "./routes/auth.js";
 import conversationsRouter from "./routes/ConversationsRouter.js";
 import myListingsRouter from "./routes/MyListings.js";
@@ -7,8 +7,10 @@ import cors from "cors"
 import profileRoutes from "./routes/Profile.js";
 
 const app = express();
+
 app.use(cors())
 app.use(express.json());
+
 app.use("/uploads", express.static ("public/uploads"));
 
 app.use((req, res, next) => {
@@ -20,7 +22,8 @@ app.use(authRoutes);
 app.use("/api/conversations", conversationsRouter);
 app.use(myListingsRouter);
 
-app.get("/api/listings", (req, res) => {
+app.get("/api/listings", async (req, res) => {
+    const listings = await Listing.find({ active: true });
     res.json(listings);
 });
 
