@@ -4,8 +4,12 @@
  * The browser sends the login token from sign up / log in in a header on every request:
  *   Authorization: Bearer <token>
  * No token, a fake or expired one, or one that was logged out -> 401, and the route never runs.
+ *
+ * req.user is the user's mongoose document from the database (models/User.js), so in a route:
+ *   req.user.id                                    the user's id, e.g. to find their applications
+ *   req.user.fullName = 'Sam'; await req.user.save()   change and save the account
  */
-import { db } from '../data/store.js'
+import { User } from '../models/index.js'
 import { readToken } from '../utils/auth.js'
 import { httpError } from './errors.js'
 
@@ -15,11 +19,11 @@ export function getTokenFromRequest(req) {
   return type === 'Bearer' && token ? token : null
 }
 
-export function requireAuth(req, res, next) {
-  const userId = readToken(getTokenFromRequest(req))
-  const user = userId && db.users.find((item) => item.id === userId)
+export async function requireAuth(req, res, next) {
+  const userId = await readToken(getTokenFromRequest(req))
+  const user = userId && (await User.findById(userId))
   // The user may be gone even with a valid token, e.g. right after deleting the account.
-  if (!user) return next(httpError(401, 'Please log in to continue'))
+  if (!user) throw httpError(401, 'Please log in to continue')
   req.user = user
   next()
 }

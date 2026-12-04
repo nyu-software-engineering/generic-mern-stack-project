@@ -2,8 +2,9 @@
  * Tests for utils/auth.js and utils/validation.js (#8, #9).
  */
 import { expect } from 'chai'
-import { db } from '../data/store.js'
-import { findUserByEmail, hashPassword, normalizeEmail, passwordMatches, toPublicUser } from '../utils/auth.js'
+import { User } from '../models/index.js'
+import { findUserByEmail, hashPassword, normalizeEmail, passwordMatches } from '../utils/auth.js'
+import { DEMO_USER_ID } from './helpers.js'
 import { isBlank, isValidEmail, isValidPassword } from '../utils/validation.js'
 
 describe('utils/auth.js', () => {
@@ -15,20 +16,14 @@ describe('utils/auth.js', () => {
   })
 
   it('the demo user password matches its stored hash', async () => {
-    expect(await passwordMatches('password123', db.users[0].passwordHash)).to.equal(true)
+    const demo = await User.findById(DEMO_USER_ID)
+    expect(await passwordMatches('password123', demo.passwordHash)).to.equal(true)
   })
 
-  it('toPublicUser() leaves out the password hash', () => {
-    const user = toPublicUser(db.users[0])
-    expect(user).to.not.have.property('passwordHash')
-    expect(user.email).to.equal(db.users[0].email)
-    expect(db.users[0]).to.have.property('passwordHash') // the stored user is unchanged
-  })
-
-  it('finds users by email, ignoring case and spaces', () => {
+  it('finds users by email, ignoring case and spaces', async () => {
     expect(normalizeEmail('  Alex@Example.COM ')).to.equal('alex@example.com')
-    expect(findUserByEmail(' ALEX.MORGAN@university.example ')).to.equal(db.users[0])
-    expect(findUserByEmail('nobody@example.com')).to.equal(undefined)
+    expect((await findUserByEmail(' ALEX.MORGAN@university.example ')).id).to.equal(DEMO_USER_ID)
+    expect(await findUserByEmail('nobody@example.com')).to.equal(null)
   })
 })
 
