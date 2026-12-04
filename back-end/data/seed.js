@@ -12,7 +12,7 @@
  */
 import { readFileSync } from 'node:fs'
 import mongoose from 'mongoose'
-import { User } from '../models/index.js'
+import { Application, User } from '../models/index.js'
 
 function readJson(fileName) {
   return JSON.parse(readFileSync(new URL(`./${fileName}`, import.meta.url), 'utf8'))
@@ -35,6 +35,15 @@ export async function seedDatabase() {
   const users = readJson('users.json')
   await User.insertMany(users.map(withMongoId))
   const counts = { users: users.length }
+
+  const demoUserId = users[0].id
+  const applications = readJson('applications.json').map((item) => ({
+    ...withMongoId(item),
+    user: demoUserId,
+    interviewRounds: item.interviewRounds.map(withMongoId),
+  }))
+  await Application.insertMany(applications)
+  counts.applications = applications.length
 
   // Add your collection here once its model exists, for example:
   //   const demoUserId = users[0].id
