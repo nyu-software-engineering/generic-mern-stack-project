@@ -1,15 +1,17 @@
 import { useState, useEffect } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { fetchArticles, searchArticles } from "./mock_data";
+import { fetchArticles, searchArticles, fetchMoreArticles } from "./mock_data";
 import ArticleCard from "./ArticleCard";
 import BackButton from "./Back_Button";
 
 const topics = [
   "All",
-  "AI/ML",
-  "Cybersecurity",
-  "Algorithms",
-  "Computer Vision",
+  "Artificial Intelligence",
+  "Human-Computer Interaction",
+  "Software Engineering",
+  "Cybersecurity & Privacy",
+  "Technology & Society",
+  "Other",
 ];
 const numArticles = 10;
 
@@ -22,7 +24,9 @@ const Catalog = () => {
   const requestedTopic = searchParams.get("topic");
   const topic = topics.includes(requestedTopic) ? requestedTopic : "All";
   const [page, setPage] = useState(1);
-
+  const [searchingMore, setSearchingMore] = useState(false);
+  const [moreError, setMoreError] = useState(null);
+  const [searchOffset, setSearchOffset] = useState(0);
   useEffect(() => {
     setPage(1);
   }, [topic]);
@@ -55,6 +59,43 @@ const Catalog = () => {
   const handleSearchChange = (e) => {
     setSearchTerm(e.target.value);
     setPage(1);
+    setSearchOffset(0);
+    setMoreError(null);
+  };
+
+  const handleSearchMore = async () => {
+    setSearchingMore(true);
+    setMoreError(null);
+
+    const limit = 3;
+
+    try {
+      const response = await fetchMoreArticles(searchTerm, searchOffset, limit);
+
+      const newArticles = response.data;
+
+      setArticles((previousArticles) => {
+        const existingIds = new Set(
+          previousArticles.map((article) => article.id)
+        );
+
+        const uniqueArticles = newArticles.filter(
+          (article) => !existingIds.has(article.id)
+        );
+
+        return [...previousArticles, ...uniqueArticles];
+      });
+
+      setSearchOffset((previous) => previous + limit);
+
+      if (newArticles.length === 0) {
+        setMoreError("No compatible articles found in this batch.");
+      }
+    } catch (err) {
+      setMoreError("Unable to search more articles. Please try again.");
+    } finally {
+      setSearchingMore(false);
+    }
   };
 
   const handleTopicClick = (newTopic) => {
@@ -104,14 +145,37 @@ const Catalog = () => {
           <label htmlFor="search-box" className="block mb-2 font-medium">
             Search articles
           </label>
-          <input
-            type="text"
-            id="search-box"
-            className="w-full border border-gray-300 rounded-lg p-3"
-            placeholder="Title, keyword, or jargon term"
-            value={searchTerm}
-            onChange={handleSearchChange}
-          />
+
+          <div className="flex gap-2">
+            <input
+              type="text"
+              id="search-box"
+              className="flex-1 border border-gray-300 rounded-lg p-3"
+              placeholder="Title, keyword, or jargon term"
+              value={searchTerm}
+              onChange={handleSearchChange}
+              disabled={searchingMore}
+            />
+
+            <button
+              type="button"
+              className="bg-purple-600 text-white rounded-lg px-4 py-3 disabled:opacity-50"
+              onClick={handleSearchMore}
+              disabled={searchingMore || loading}
+            >
+              {searchingMore ? "Searching..." : "Search more"}
+            </button>
+          </div>
+
+          {searchingMore && (
+            <p className="mt-2 text-sm text-gray-500">
+              Finding additional research papers...
+            </p>
+          )}
+
+          {moreError && (
+            <p className="mt-2 text-sm text-gray-500">{moreError}</p>
+          )}
         </section>
 
         <section className="mt-4 flex flex-wrap gap-2">

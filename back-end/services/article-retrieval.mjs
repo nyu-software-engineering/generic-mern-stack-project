@@ -3,7 +3,7 @@ import { fetchArticleMetadata } from "./arxiv.mjs";
 import { fetchArticleContent } from "./html-extractor.mjs";
 import { mapArticleTopic } from "./category-mapper.mjs";
 
-export async function retrieveArticle(arxivId) {
+export async function retrieveArticle(arxivId, existingMetadata = null) {
   const existingArticle = await Article.findOne({
     arxivId: arxivId,
   }).lean();
@@ -15,8 +15,7 @@ export async function retrieveArticle(arxivId) {
     };
   }
 
-  const metadata = await fetchArticleMetadata(arxivId);
-
+  const metadata = existingMetadata ?? (await fetchArticleMetadata(arxivId));
   const content = await fetchArticleContent(metadata.htmlUrl);
 
   const topic = mapArticleTopic(metadata.arxivCategories);
