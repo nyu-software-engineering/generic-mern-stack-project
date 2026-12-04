@@ -64,10 +64,6 @@ const articleSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
-    license: {
-      type: String,
-      required: true,
-    },
     body: {
       type: String,
       required: true,
@@ -118,7 +114,7 @@ const articleSchema = new mongoose.Schema(
       },
     },
   },
-  { timestamps: true },
+  { timestamps: true }
 );
 
 const Article = mongoose.model("Article", articleSchema);

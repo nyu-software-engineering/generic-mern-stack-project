@@ -3,6 +3,8 @@ import axios from "axios";
 let queue = Promise.resolve();
 
 export function arxivRequest(url, options = {}) {
+  const delay = url.startsWith("https://export.arxiv.org/api/") ? 3000 : 15000;
+
   const request = queue.then(async () => {
     return await axios.get(url, options);
   });
@@ -12,7 +14,7 @@ export function arxivRequest(url, options = {}) {
     .then(
       () =>
         new Promise((resolve) => {
-          setTimeout(resolve, 3000);
+          setTimeout(resolve, delay);
         })
     );
 
