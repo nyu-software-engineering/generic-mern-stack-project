@@ -7,6 +7,7 @@ import { authenticate, requireAuth } from "../middleware/auth.js";
 import reviews from "../data/reviews.js";
 import SavedList from "../models/SavedList.js";
 import Listing from "../models/Listing.js";
+import Review from "../models/Review.js";
 
 const app = express.Router();
 
@@ -253,9 +254,11 @@ app.delete(
   }
 );
 
+app.get("/api/users/me/reviews", auth, async (req, res) => {
+  const myReviews = await Review.find({
+    targetUserId: req.userId,
+  }).sort({ createdAt: -1 });
 
-app.get("/api/users/me/reviews", async (req, res) => {
-  const myReviews = reviews.filter((review) => review.targetUserId === req.userId);
   res.json(myReviews);
 });
 
@@ -268,9 +271,9 @@ app.get("/api/users/:userId/reviews/received", async (req, res) => {
     return res.status(404).json({ error: "User not found" });
   }
 
-  const receivedReviews = reviews.filter(
-    (review) => review.targetUserId === userId
-  );
+  const receivedReviews = await Review.find({
+    targetUserId: userId,
+  }).sort({ createdAt: -1 });
 
   res.json(receivedReviews);
 });
@@ -284,37 +287,39 @@ app.get("/api/users/:userId/reviews/submitted", async (req, res) => {
     return res.status(404).json({ error: "User not found" });
   }
 
-  const submittedReviews = reviews.filter(
-    (review) => review.authorUserId === userId
-  );
+  const submittedReviews = await Review.find({
+    authorUserId: userId,
+  }).sort({ createdAt: -1 });
 
   res.json(submittedReviews);
 });
 
-
-app.post("/api/reviews", async (req, res) => {
+app.post("/api/reviews", auth, async (req, res) => {
   const { targetUserId, rating, text } = req.body || {};
 
+  if (typeof targetUserId !== "string" || !targetUserId.trim()) {
+    return res.status(400).json({ error: "Invalid target user ID." });
+  }
+
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5 ||
+    typeof text !== "string" || !text.trim()) {
+    return res.status(400).json({ error: "Enter a valid rating and review." });
+  }
+
   const author = await User.findById(req.userId);
-  const target = typeof targetUserId === "string" ? await User.findById(targetUserId) : null;
+  const target = await User.findById(targetUserId);
 
   if (!author || !target) {
     return res.status(404).json({ error: "User not found." });
   }
 
-  if (author.id === target.id) {
+  if (author._id === target._id) {
     return res.status(400).json({ error: "You cannot review yourself." });
   }
 
-  if (!Number.isInteger(rating) || rating < 1 || rating > 5 ||
-      typeof text !== "string" || !text.trim()) {
-    return res.status(400).json({ error: "Enter a valid rating and review." });
-  }
-
-  const review = {
-    id: Math.max(0, ...reviews.map((review) => review.id)) + 1,
-    targetUserId: target.id,
-    authorUserId: author.id,
+  const review = await Review.create({
+    targetUserId: target._id,
+    authorUserId: author._id,
     author: author.name,
     date: new Date().toLocaleDateString("en-US", {
       month: "long",
@@ -324,9 +329,8 @@ app.post("/api/reviews", async (req, res) => {
     text: text.trim(),
     likes: 0,
     likedBy: [],
-  };
+  });
 
-  reviews.push(review);
   res.status(201).json(review);
 });
 

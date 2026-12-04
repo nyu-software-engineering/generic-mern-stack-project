@@ -1,11 +1,10 @@
-
 import { useState } from "react";
 import { useParams } from "react-router-dom";
+import { authHeaders } from "../auth.js";
 import "./ReviewForm.css";
 
 function ReviewForm({ userId, userName }) {
     const { targetUserId } = useParams();
-
     const [rating, setRating] = useState("");
     const [comment, setComment] = useState("");
     const [submitted, setSubmitted] = useState(false);
@@ -20,6 +19,7 @@ function ReviewForm({ userId, userName }) {
             setError("Please log in to leave a review.");
             return;
         }
+
         if (!targetUserId) {
             setError("Please select a user to review.");
             return;
@@ -30,10 +30,9 @@ function ReviewForm({ userId, userName }) {
         try {
             const response = await fetch("/api/reviews", {
                 method: "POST",
-                headers: {
+                headers: authHeaders({
                     "Content-Type": "application/json",
-                    "x-user-id": userId,
-                },
+                }),
                 body: JSON.stringify({
                     targetUserId,
                     rating: Number(rating),
@@ -70,6 +69,7 @@ function ReviewForm({ userId, userName }) {
             ) : (
                 <form onSubmit={handleSubmit}>
                     <label htmlFor="rating">Rating</label>
+
                     <select
                         id="rating"
                         value={rating}
@@ -85,6 +85,7 @@ function ReviewForm({ userId, userName }) {
                     </select>
 
                     <label htmlFor="comment">Your Review</label>
+
                     <textarea
                         id="comment"
                         value={comment}
@@ -104,6 +105,5 @@ function ReviewForm({ userId, userName }) {
         </div>
     );
 }
+
 export default ReviewForm;
-
-

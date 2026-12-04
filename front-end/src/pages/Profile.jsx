@@ -44,7 +44,12 @@ function ProfileContent(props) {
         const listingsData = await listingsRes.json();
         setActiveListings(listingsData.active || []);
 
-        setReviews(await reviewsRes.json());
+        if (reviewsRes.ok) {
+          setReviews(await reviewsRes.json());
+        } else {
+          setReviews([]);
+          console.error("Failed to fetch reviews.");
+        }
       } catch (err) {
         console.error("Failed to fetch profile data:", err);
       } finally {
