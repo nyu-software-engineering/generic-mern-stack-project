@@ -247,9 +247,11 @@ app.delete(
   }
 );
 
+app.get("/api/users/me/reviews", auth, async (req, res) => {
+  const myReviews = await Review.find({
+    targetUserId: req.userId,
+  }).sort({ createdAt: -1 });
 
-app.get("/api/users/me/reviews", async (req, res) => {
-  const myReviews = reviews.filter((review) => review.targetUserId === req.userId);
   res.json(myReviews);
 });
 
@@ -261,9 +263,9 @@ app.get("/api/users/:userId/reviews/received", async (req, res) => {
     return res.status(404).json({ error: "User not found" });
   }
 
-  const receivedReviews = reviews.filter(
-    (review) => review.targetUserId === userId
-  );
+  const receivedReviews = await Review.find({
+    targetUserId: userId,
+  }).sort({ createdAt: -1 });
 
   res.json(receivedReviews);
 });
