@@ -6,7 +6,6 @@ import { db, newId, resetStore, todayString } from '../data/store.js'
 
 describe('data/store.js', () => {
   it('loads the starting data from the JSON files', () => {
-    expect(db.users).to.have.length.above(0)
     expect(db.applications).to.have.length.above(0)
     expect(db.events).to.have.length.above(0)
   })

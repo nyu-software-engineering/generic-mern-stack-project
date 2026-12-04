@@ -14,21 +14,16 @@ function readJson(fileName) {
   return JSON.parse(readFileSync(new URL(`./${fileName}`, import.meta.url), 'utf8'))
 }
 
+// Users, password reset links and logged-out tokens are in MongoDB now (models/).
 export const db = {
-  users: [],
   applications: [],
   events: [],
-  passwordResets: [], // { token, userId, expiresAt } for open "forgot password" links
-  loggedOutTokens: [], // login tokens that were logged out and can't be used again
 }
 
 /** Put the starting data back. Runs once on startup; tests call it before each test for a clean slate. */
 export function resetStore() {
-  db.users = readJson('users.json')
   db.applications = readJson('applications.json')
   db.events = readJson('events.json')
-  db.passwordResets = []
-  db.loggedOutTokens = []
 }
 
 // Moved to utils/ids.js so the models can use them too. Re-exported here so existing imports keep working.
