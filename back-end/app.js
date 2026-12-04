@@ -48,14 +48,14 @@ app.post('/api/auth/signup', async (req, res) => {
   try {
     const user = req.body || {};
 
-    if (!user.email || !user.password || !user.username) {
+    const username = (user.username || '').trim().toLowerCase();
+    const email = (user.email || '').trim().toLowerCase();
+
+    if (!username || !email || !user.password) {
       return res
         .status(400)
-        .json({ error: 'Email, username, and password are required' });
+        .json({ error: 'Username, email and password are required' });
     }
-
-    const username = user.username.trim().toLowerCase();
-    const email = user.email.trim().toLowerCase();
 
     const emailExists = await User.findOne({ email });
     if (emailExists) {
