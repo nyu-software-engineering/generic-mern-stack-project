@@ -6,7 +6,8 @@ import { expect, use } from 'chai'
 import chaiHttp, { request } from 'chai-http'
 import app from '../app.js'
 import { db, todayString } from '../data/store.js'
-import { authHeader } from './helpers.js'
+import { Application } from '../models/index.js'
+import { authHeader, DEMO_USER_ID } from './helpers.js'
 
 use(chaiHttp)
 
@@ -20,12 +21,12 @@ describe('POST /api/applications', () => {
     expect(res.body.position).to.equal('Intern')
   })
 
-  // The application is really stored, and at the top so the dashboard shows the newest first
-  it('saves the new application first in the list', async () => {
-    const count = db.applications.length
+  // The application is really saved in the database, under the logged-in account
+  it('saves the new application in MongoDB for the logged-in user', async () => {
     const res = await request.execute(app).post('/api/applications').set(authHeader()).send({ company: 'Acme', position: 'Intern' })
-    expect(db.applications).to.have.length(count + 1)
-    expect(db.applications[0].id).to.equal(res.body.id)
+    const saved = await Application.findById(res.body.id)
+    expect(saved.company).to.equal('Acme')
+    expect(saved.user).to.equal(DEMO_USER_ID)
   })
 
   // Only company and position are required, so every other field needs a sensible default

@@ -6,7 +6,7 @@
  * Order matters: Express uses the first route that matches, so /duplicate must stay above /:id.
  */
 import { Router } from 'express'
-import { db, newId, todayString } from '../data/store.js'
+import { db, todayString } from '../data/store.js'
 import { Application } from '../models/index.js'
 import { body } from 'express-validator'
 import { validate } from '../middleware/validate.js'
@@ -56,12 +56,14 @@ router.get('/', async (req, res) => {
  * GET /api/applications/duplicate?company=Stripe&position=Intern  (Bertin #17, front-end: findDuplicateApplication)
  * 200 -> the matching application, or null
  */
-router.get('/duplicate', (req, res) => {
+router.get('/duplicate', async (req, res) => {
   const { company, position } = req.query
   if (isBlank(company)) throw httpError(400, 'Company is required')
   if (isBlank(position)) throw httpError(400, 'Position is required')
 
-  const match = db.applications.find(
+  // Only look through this user's applications, comparing without upper/lower case or extra spaces
+  const applications = await Application.find({ user: req.user.id })
+  const match = applications.find(
     (application) =>
       normalize(application.company) === normalize(company) && normalize(application.position) === normalize(position),
   )
@@ -85,20 +87,19 @@ router.get('/:id', async (req, res) => {
  * Fill in defaults and the new id the same way createApplication in the front-end mockApi.js does.
  * 201 -> the new application. 400 company or position missing.
  */
-router.post('/', (req, res) => {
+router.post('/', async (req, res) => {
   const fields = req.body ?? {}
   // Company and position are required; every other field is optional
   if (isBlank(fields.company)) throw httpError(400, 'Company is required')
   if (isBlank(fields.position)) throw httpError(400, 'Position is required')
   const company = fields.company.trim()
-  const position = fields.position.trim()
   const status = fields.status || 'applied'
 
-  // The new application, with a default for every field that was left out
-  const application = {
-    id: newId('app'),
+  // Save the new application for the logged-in user, with a default for every field that was left out
+  const application = await Application.create({
+    user: req.user.id,
     company,
-    position,
+    position: fields.position.trim(),
     location: fields.location || '',
     jobType: fields.jobType || 'internship',
     status,
@@ -106,18 +107,13 @@ router.post('/', (req, res) => {
     jobPostingUrl: fields.jobPostingUrl || '',
     logoUrl: `https://picsum.photos/seed/${encodeURIComponent(company.toLowerCase())}/96/96`,
     recruiters: fields.recruiters || [], // #49 recruiter contacts
-    resume: fields.resume || null, // #54 resume used, e.g. { fileName, uploadedAt }
+    resume: fields.resume || null, // #54 resume used: { fileName, url, uploadedAt }
     notes: fields.notes || '',
-    archived: false,
     statusHistory: [{ status, date: todayString() }],
-    interviewRounds: [],
-    offer: null,
-  }
-
-  // Newest first, like the dashboard shows them
-  db.applications.unshift(application)
+  })
   res.status(201).json(application)
 })
+
 /**
  * PATCH /api/applications/:id  (Bertin #43, front-end: updateApplication)
  * Body: any fields to change. A new status also adds { status, date } to statusHistory.
