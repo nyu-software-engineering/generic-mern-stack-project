@@ -206,7 +206,13 @@ router.put(
     }
 
     // Merge into the existing offer (or start a new one), then save it
-    application.offer = { ...application.offer?.toObject(), ...changes }
+    const before = application.offer?.toObject() ?? {}
+    application.offer = { ...before, ...changes }
+
+    // A different respond-by date or reminder time gets its own reminder email (jobs/reminderJob.js)
+    if (application.offer.respondBy !== before.respondBy || application.offer.remindBefore !== before.remindBefore) {
+      application.offer.reminderSentAt = undefined
+    }
     await application.save()
     res.json(application)
   },
