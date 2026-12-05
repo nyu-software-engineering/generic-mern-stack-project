@@ -1,14 +1,16 @@
 // import and instantiate express
 import 'dotenv/config';
 import express from 'express'; // ES module import style
-import session from 'express-session';
 import crypto from 'crypto';
+import bcrypt from 'bcrypt';
+import jwt from 'jsonwebtoken';
+import cookieParser from 'cookie-parser';
+import User from './models/users.js';
 const app = express(); // instantiate an Express object
 
 import initialSearchHotels from './mockData/hotelList.js';
 import stayedHotels from './mockData/stayedHotels.js';
 import hotelList from './mockData/hotelList.js';
-import initialUsers from './mockData/users.js';
 import { getGoogleHotel, googleHotelPrefix, hotelSearchLimit, searchGoogleHotels } from './src/googlePlaces.js';
 
 import { body } from 'express-validator';
@@ -19,147 +21,153 @@ import { validate } from './middleware/validate.js';
 // use express's builtin body-parser middleware to parse any data included in a request
 app.use(express.json()); // decode JSON-formatted incoming POST data
 app.use(express.urlencoded({ extended: true })); // decode url-encoded incoming POST data
-
+app.use(cookieParser()); // parse cookies from incoming requests
 // make 'public' directory publicly readable with static content
 app.use('/static', express.static('public'));
 
 //NOTE: Above code is taken from SWE sample/example code from https://github.com/nyu-software-engineering/express-js-starter-app/blob/master/app.js
 
+// Authentication middleware to check for JWT token in cookies
+const authenticateUser = (req, res, next) => {
+  const token = req.cookies.token;
+  if (!token) {
+    return res.status(401).json({ error: 'Not authenticated' });
+  }
+
+  try {
+    req.user = jwt.verify(token, process.env.JWT_SECRET);
+    return next();
+  } catch (error) {
+    return res.status(401).json({ error: 'Not authenticated' });
+  }
+};
+
 // =====Sign Up and Sign In ======
-let users = initialUsers.map((user) => ({ ...user })); //temporary Data base
 
-app.post('/api/auth/signup', (req, res) => {
-  const user = req.body || {};
-  const username = (user.username || '').trim().toLowerCase();
-  if (!username || !user.email || !user.password) {
-    const body = { error: 'Username, email and password are required' };
-    res.status(400);
-    res.json(body);
-    return;
+app.post('/api/auth/signup', async (req, res) => {
+  try {
+    const user = req.body || {};
+
+    const username = (user.username || '').trim().toLowerCase();
+    const email = (user.email || '').trim().toLowerCase();
+
+    if (!username || !email || !user.password) {
+      return res
+        .status(400)
+        .json({ error: 'Username, email and password are required' });
+    }
+
+    const emailExists = await User.findOne({ email });
+    if (emailExists) {
+      return res
+        .status(400)
+        .json({ error: 'An account with that email already exists' });
+    }
+
+    const usernameExists = await User.findOne({ username });
+    if (usernameExists) {
+      return res.status(400).json({ error: 'That username is already taken' });
+    }
+
+    const newUser = await User.create({
+      username,
+      email,
+      passwordHash: await bcrypt.hash(user.password, 10),
+    });
+
+    return res.status(201).json({
+      message: 'Sign up successful',
+      user: newUser.toClient(),
+    });
+  } catch (err) {
+    // two sign ups at the same moment can both pass the checks above;
+    // the unique index then rejects the second one
+    if (err.code === 11000) {
+      return res
+        .status(400)
+        .json({ error: 'That email or username is already taken' });
+    }
+    console.error(err);
+    return res.status(500).json({ error: 'Sign up failed' });
   }
-
-  const alreadyExists = users.find((u) => u.email === user.email);
-  if (alreadyExists) {
-    const body = { error: 'An account with that email already exists' };
-    res.status(400);
-    res.json(body);
-    return;
-  }
-
-  if (users.find((u) => u.username === username)) {
-    return res.status(400).json({ error: 'That username is already taken' });
-  }
-
-  const newUser = {
-    username: username,
-    email: user.email,
-    password: user.password,
-  };
-  users.push(newUser);
-  const body = {
-    message: 'Sign up successful',
-    user: { email: newUser.email, username: newUser.username },
-  };
-  res.status(201);
-  res.json(body);
 });
 // =====Sign Up Sign In End=====
 
 // ===== USER AUTHENTICATION =====
-// Session configuration
-app.use(
-  session({
-    secret:
-      process.env.SESSION_SECRET || 'hotel-planner-local-development-only',
-    resave: false,
-    saveUninitialized: false,
-    cookie: {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
-    },
-  }),
-);
-
-// Mock user for development and testing only
-//let users = initialUsers.map((user) => ({ ...user })); //temporary Data base
-
 // Login API
-app.post('/api/auth/login', (req, res) => {
-  const { email, password } = req.body || {};
+app.post('/api/auth/login', async (req, res) => {
+  try {
+    const { email, password } = req.body || {};
 
-  if (!email || !password) {
-    return res.status(400).json({
-      error: 'Email and password are required',
-    });
-  }
-
-  const user = users.find((u) => u.email === email);
-  if (!user || user.password !== password) {
-    return res.status(401).json({
-      error: 'Invalid email or password',
-    });
-  }
-
-  req.session.regenerate((err) => {
-    if (err) {
-      return res.status(500).json({
-        error: 'Unable to create login session',
+    if (!email || !password) {
+      return res.status(400).json({
+        error: 'Email and password are required',
       });
     }
 
-    req.session.username = user.username;
+    const user = await User.findOne({ email: email.trim().toLowerCase() });
+    if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
+      return res.status(401).json({
+        error: 'Invalid email or password',
+      });
+    }
+
+    const token = jwt.sign(
+      { username: user.username, email: user.email },
+      process.env.JWT_SECRET,
+      { expiresIn: '1d' },
+    );
+
+    res.cookie('token', token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      maxAge: 24 * 60 * 60 * 1000, // 1 day
+    });
 
     return res.json({
       message: 'Login successful',
-      user: {
-        username: user.username,
-        email: user.email,
-      },
+      user: { username: user.username, email: user.email },
     });
-  });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: 'Login failed' });
+  }
 });
 
 // Check authentication status
-app.get('/api/auth/me', (req, res) => {
-  if (!req.session.username) {
-    return res.status(401).json({
-      error: 'Not authenticated',
-    });
-  }
+app.get('/api/auth/me', authenticateUser, async (req, res) => {
+  try {
+    const user = await User.findOne({ username: req.user.username });
+    if (!user) {
+      return res.status(401).json({
+        error: 'Not authenticated',
+      });
+    }
 
-  return res.json({
-    authenticated: true,
-    user: {
-      username: req.session.username,
-      email: users.find((u) => u.username === req.session.username)?.email,
-    },
-  });
+    return res.json({
+      authenticated: true,
+      user: user.toClient(),
+    });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: 'Could not load user' });
+  }
 });
 
 // Logout API
 app.post('/api/auth/logout', (req, res) => {
-  req.session.destroy((err) => {
-    if (err) {
-      return res.status(500).json({
-        error: 'Logout failed',
-      });
-    }
-
-    res.clearCookie('connect.sid');
-    return res.json({
-      message: 'Logged out successfully',
-    });
-  });
+  res.clearCookie('token');
+  return res.json({ message: 'Logged out successfully' });
 });
 
 // ===== USER AUTHENTICATION END =====
 
 // ===== SAVED HOTELS =====
-app.get('/api/saved', async (req, res) => {
-  //get all saved hotels
+app.get('/api/saved', authenticateUser, async (req, res) => {
+  //get all hotels for a user
   try {
-    const saved = await SavedHotel.find({}).exec();
+    const saved = await SavedHotel.find({ username: req.user.username }).exec();
     return res.json(saved.map((h) => h.toClient()));
   } catch (err) {
     console.error(err);
@@ -167,22 +175,25 @@ app.get('/api/saved', async (req, res) => {
   }
 });
 
-app.post(//add a hotel to the saved list
+app.post(//add a hotel
   '/api/saved',
+  authenticateUser,
   body('id').notEmpty().withMessage('hotel must have an id and name'),
   body('name').isString().trim().notEmpty().withMessage('hotel must have an id and name'),
   body(['location', 'date', 'description', 'imageSrc']).optional().isString(),
   validate,
   async (req, res) => {
     try {
+      const username = req.user.username;
       const hotelId = String(req.body.id);
 
-      const alreadySaved = await SavedHotel.findOne({ hotelId }).exec();
+      const alreadySaved = await SavedHotel.findOne({ username, hotelId }).exec();
       if (alreadySaved) {
         return res.json(alreadySaved.toClient());
       }
 
       const newHotel = await new SavedHotel({
+        username,
         hotelId,
         name: req.body.name,
         location: req.body.location || '',
@@ -199,13 +210,17 @@ app.post(//add a hotel to the saved list
   },
 );
 
-app.post(//update hotel's description
+app.post(//update one of the hotels
   '/api/saved/:id',
+  authenticateUser,
   body('description').isString().withMessage('description must be string type'),
   validate,
   async (req, res) => {
     try {
-      const hotel = await SavedHotel.findOne({ hotelId: req.params.id }).exec();
+      const hotel = await SavedHotel.findOne({
+        username: req.user.username,
+        hotelId: req.params.id,
+      }).exec();
       if (!hotel) {
         return res.status(404).json({ error: 'did not find saved hotel' });
       }
@@ -220,10 +235,13 @@ app.post(//update hotel's description
   },
 );
 
-app.delete('/api/saved/:id', async (req, res) => {
+app.delete('/api/saved/:id', authenticateUser, async (req, res) => {
   //remove a saved hotel
   try {
-    const hotel = await SavedHotel.findOne({ hotelId: req.params.id }).exec();
+    const hotel = await SavedHotel.findOne({
+      username: req.user.username,
+      hotelId: req.params.id,
+    }).exec();
     if (!hotel) {
       return res.status(404).json({ error: 'hotel not found' });
     }
@@ -238,15 +256,9 @@ app.delete('/api/saved/:id', async (req, res) => {
 // ===== SAVED HOTELS END =====
 
 // ===== PROFILE =====
-app.get('/api/profile/stays', (req, res) => {
-  if (!req.session.username) {
-    return res.status(401).json({
-      error: 'Not authenticated',
-    });
-  }
-
+app.get('/api/profile/stays', authenticateUser, (req, res) => {
   const userStays = stayedHotels
-    .filter((stay) => stay.user === req.session.username)
+    .filter((stay) => stay.user === req.user.username)
     .map((stay) => {
       const hotel = initialSearchHotels.find((h) => h.id === stay.hotelId);
       return {
@@ -263,10 +275,9 @@ app.get('/api/profile/stays', (req, res) => {
 // ===== PROFILE END =====
 
 // ===== CURRENT BOOKINGS START =====
-
-app.get('/api/bookings', async (req, res) => {//get all bookings
+app.get('/api/bookings', authenticateUser, async (req, res) => {//get all bookings
   try {
-    const bookings = await Bookings.find({}).exec();
+    const bookings = await Bookings.find({ username: req.user.username }).exec();
     return res.json(bookings.map((b) => b.toClient()));
   } catch (err) {
     console.error(err);
@@ -274,22 +285,25 @@ app.get('/api/bookings', async (req, res) => {//get all bookings
   }
 });
 
-app.post( //add a hotel to the bookings
+app.post( //book a hotel to the bookings
   '/api/bookings',
+  authenticateUser,
   body('id').notEmpty().withMessage('booking must have an id and name'),
   body('name').isString().trim().notEmpty().withMessage('booking must have an id and name'),
   body(['location', 'description', 'imageSrc']).optional().isString(),
   validate,
   async (req, res) => {
     try {
+      const username = req.user.username;
       const hotelId = String(req.body.id);
 
-      const alreadyBooked = await Bookings.findOne({ hotelId }).exec();
+      const alreadyBooked = await Bookings.findOne({ username, hotelId }).exec();
       if (alreadyBooked) {
         return res.json(alreadyBooked.toClient());
       }
 
       const newBooking = await new Bookings({
+        username,
         hotelId,
         name: req.body.name,
         location: req.body.location || '',
@@ -309,16 +323,20 @@ app.post( //add a hotel to the bookings
   },
 );
 
-app.post(//update a booking's notes, dates and times
-    '/api/bookings/:id',
-    body(['description', 'checkIn', 'checkOut'])
-      .isString()
-      .withMessage('description, checkIn, and checkOut must be string type'),
-    body(['checkInTime', 'checkOutTime']).optional().isString(),
-    validate,
+app.post(//update a bookings notes, date, time
+  '/api/bookings/:id',
+  authenticateUser,
+  body(['description', 'checkIn', 'checkOut'])
+    .isString()
+    .withMessage('description, checkIn, and checkOut must be string type'),
+  body(['checkInTime', 'checkOutTime']).optional().isString(),
+  validate,
   async (req, res) => {
     try {
-      const booking = await Bookings.findOne({ hotelId: req.params.id }).exec();
+      const booking = await Bookings.findOne({
+        username: req.user.username,
+        hotelId: req.params.id,
+      }).exec();
       if (!booking) {
         return res.status(404).json({ error: 'did not find booking' });
       }
@@ -339,11 +357,13 @@ app.post(//update a booking's notes, dates and times
   },
 );
 
-
-app.delete('/api/bookings/:id', async (req, res) => {
+app.delete('/api/bookings/:id', authenticateUser, async (req, res) => {
   //remove a booking
   try {
-    const booking = await Bookings.findOne({ hotelId: req.params.id }).exec();
+    const booking = await Bookings.findOne({
+      username: req.user.username,
+      hotelId: req.params.id,
+    }).exec();
     if (!booking) {
       return res.status(404).json({ error: 'did not find booking' });
     }
@@ -417,75 +437,84 @@ app.get('/api/hotels/:id', async (req, res) => {
 });
 
 // ===== Forgot / Reset Password =====
-let resetTokens = [];
 const RESET_TOKEN_EXPIRATION = 15 * 60 * 1000;
 
-app.post('/api/auth/forgot-password', (req, res) => {
-  const { email } = req.body || {};
+app.post('/api/auth/forgot-password', async (req, res) => {
+  try {
+    const { email } = req.body || {};
 
-  if (!email) {
-    return res.status(400).json({ error: 'Email is required' });
-  }
+    if (!email) {
+      return res.status(400).json({ error: 'Email is required' });
+    }
 
-  const genericResponse = {
-    message: 'If an account exists for that email, a reset link has been sent.',
-  };
+    const genericResponse = {
+      message: 'If an account exists for that email, a reset link has been sent.',
+    };
 
-  const user = users.find((u) => u.email === email);
-  if (!user) {
+    const user = await User.findOne({ email: email.trim().toLowerCase() });
+    if (!user) {
+      return res.json(genericResponse);
+    }
+
+    const token = crypto.randomBytes(20).toString('hex');
+    user.resetToken = token;
+    user.resetTokenExpires = new Date(Date.now() + RESET_TOKEN_EXPIRATION);
+    await user.save();
+
+    // TODO: email this link once we have an email service
+    const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:5173';
+    const resetLink = `${FRONTEND_URL}/reset-password?token=${token}`;
+
+    if (process.env.NODE_ENV !== 'production') {
+      console.log(`Password reset link for ${user.email}: ${resetLink}`);
+      return res.json({
+        ...genericResponse,
+        devToken: token,
+        devResetLink: resetLink,
+      });
+    }
+
     return res.json(genericResponse);
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: 'Could not start password reset' });
   }
-
-  resetTokens = resetTokens.filter((t) => t.email !== user.email);
-  const token = crypto.randomBytes(20).toString('hex');
-  resetTokens.push({
-    email: user.email,
-    token,
-    expiresAt: Date.now() + RESET_TOKEN_EXPIRATION,
-  });
-
-  // TODO: email this link once we have an email service
-  const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:5173';
-  const resetLink = `${FRONTEND_URL}/reset-password?token=${token}`;
-
-  if (process.env.NODE_ENV !== 'production') {
-    console.log(`Password reset link for ${user.email}: ${resetLink}`);
-    return res.json({
-      ...genericResponse,
-      devToken: token,
-      devResetLink: resetLink,
-    });
-  }
-
-  return res.json(genericResponse);
 });
 
-app.post('/api/auth/reset-password', (req, res) => {
-  const { token, newPassword } = req.body || {};
+app.post('/api/auth/reset-password', async (req, res) => {
+  try {
+    const { token, newPassword } = req.body || {};
 
-  if (!token || !newPassword) {
-    return res
-      .status(400)
-      .json({ error: 'Token and new password are required' });
+    if (!token || !newPassword) {
+      return res
+        .status(400)
+        .json({ error: 'Token and new password are required' });
+    }
+
+    const user = await User.findOne({ resetToken: token, resetTokenExpires: { $gt: new Date() } });
+    if (!user) {
+      return res.status(400).json({ error: 'Invalid or expired token' });
+    }
+
+    user.passwordHash = await bcrypt.hash(newPassword, 10);
+    user.resetToken = undefined;
+    user.resetTokenExpires = undefined;
+    await user.save();
+
+    return res.json({ message: 'Password has been reset successfully' });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: 'An error occurred while resetting the password' });
   }
-
-  const record = resetTokens.find((t) => t.token === token);
-  if (!record || record.expiresAt < Date.now()) {
-    return res.status(400).json({ error: 'Invalid or expired token' });
-  }
-
-  const user = users.find((u) => u.email === record.email);
-  if (!user) {
-    return res.status(400).json({ error: 'Invalid or expired token' });
-  }
-
-  user.password = newPassword;
-  resetTokens = resetTokens.filter((t) => t.token !== token);
-
-  return res.json({ message: 'Password has been reset successfully' });
 });
 
 // ===== Forgot / Reset Password END =====
+
+// fallback for any error a route didn't catch
+app.use((err, req, res, next) => {
+  console.error(err);
+  res.status(500).json({ error: 'Something went wrong' });
+});
 
 // export the express app we created to make it available to other modules
 export default app;

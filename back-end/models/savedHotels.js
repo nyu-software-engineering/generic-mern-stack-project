@@ -2,13 +2,16 @@ import mongoose from 'mongoose';
 
 // shared by everyone until auth does user id
 const savedHotelSchema = new mongoose.Schema({
-  hotelId: { type: String, required: true, unique: true }, // e.g. '5'
+  username: { type: String, required: true },
+  hotelId: { type: String, required: true},
   name: { type: String, required: true },
   location: { type: String, default: '' },
   date: { type: String, default: '' },
   description: { type: String, default: '' },
   imageSrc: { type: String, default: '' },
 });
+
+savedHotelSchema.index({ username: 1, hotelId: 1 }, { unique: true });
 
 //since fornt end uses.id
 savedHotelSchema.methods.toClient = function () {

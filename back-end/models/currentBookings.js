@@ -2,7 +2,8 @@ import mongoose from 'mongoose';
 
 // shared by everyone until auth does user id
 const bookingSchema = new mongoose.Schema({
-  hotelId: { type: String, required: true, unique: true },
+  username: { type: String, required: true },
+  hotelId: { type: String, required: true},
   name: { type: String, required: true },
   location: { type: String, default: '' },
   checkIn: { type: String, default: '' },
@@ -12,6 +13,8 @@ const bookingSchema = new mongoose.Schema({
   description: { type: String, default: '' },
   imageSrc: { type: String, default: '' },
 });
+
+bookingSchema.index({ username: 1, hotelId: 1 }, { unique: true });
 
 //since fornt end uses.id
 bookingSchema.methods.toClient = function () {
