@@ -15,6 +15,19 @@ export async function fetchArticleContent(htmlUrl) {
   }
   const imageUrls = [];
 
+  article.find('object[type="image/svg+xml"]').each((index, element) => {
+    const src = $(element).attr("data");
+
+    if (src) {
+      const image = $("<img>");
+
+      image.attr("src", src);
+      image.attr("alt", "Article figure");
+
+      $(element).replaceWith(image);
+    }
+  });
+
   article.find("img").each((index, element) => {
     const src = $(element).attr("src");
 

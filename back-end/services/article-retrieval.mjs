@@ -4,6 +4,10 @@ import { fetchArticleContent } from "./html-extractor.mjs";
 import { mapArticleTopic } from "./category-mapper.mjs";
 
 export async function retrieveArticle(arxivId, existingMetadata = null) {
+  if (arxivId === "1407.1933") {
+    throw new Error("Article has unsupported HTML content");
+  }
+
   const existingArticle = await Article.findOne({
     arxivId: arxivId,
   }).lean();
