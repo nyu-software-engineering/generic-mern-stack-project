@@ -53,9 +53,11 @@ export default function MainPage() {
     };
   }, []);
 
-  useEffect(() => {
+   useEffect(() => {
+    const token = localStorage.getItem("token");
+
     axios
-      .get("/api/users/me")
+      .get("/api/users/me", { headers: { Authorization: "Bearer " + token } })
       .then((response) => {
         setUsername(response.data.username);
       })

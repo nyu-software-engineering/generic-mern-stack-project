@@ -9,6 +9,10 @@ try {
   await connectDB();
   await initializeArticles();
 
+  if (!process.env.JWT_SECRET) {
+    throw new Error("JWT_SECRET is not defined");
+  }
+
   selectFavorites();
   app.listen(PORT, () => {
     console.log(`server is listening on http://localhost:${PORT}`);
