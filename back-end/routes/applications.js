@@ -6,10 +6,11 @@
  * Order matters: Express uses the first route that matches, so /duplicate must stay above /:id.
  */
 import { Router } from 'express'
-import { db, newId, todayString } from '../data/store.js'
+import { db, todayString } from '../data/store.js'
 import { Application } from '../models/index.js'
 import { body } from 'express-validator'
 import { validate } from '../middleware/validate.js'
+import { JOB_TYPE_LABELS, STATUS_LABELS } from '../utils/labels.js'
 import { httpError, notImplemented } from '../middleware/errors.js'
 const router = Router()
 
@@ -31,6 +32,34 @@ const EDITABLE_FIELDS = [
   'resume',
   'notes',
 ]
+
+// Checks for the optional fields of the Add and Edit forms (#1, #43, #49, #54).
+// If a rule fails, the route answers 400 with its message and nothing is saved.
+const OPTIONAL_FIELD_RULES = [
+  body('status', 'Choose a valid status').optional().isIn(Object.keys(STATUS_LABELS)),
+  body('jobType', 'Choose a valid job type').optional({ values: 'falsy' }).isIn(Object.keys(JOB_TYPE_LABELS)),
+  body('dateApplied', 'Enter a valid date applied').optional({ values: 'falsy' }).isISO8601(),
+  body('jobPostingUrl', 'Enter a valid job posting link').optional({ values: 'falsy' }).isURL(),
+  body(['location', 'notes'], 'Location and notes must be text').optional().isString(),
+  // Recruiter contacts (#49): a list of { name, email, phone }
+  body('recruiters', 'Recruiters must be a list').optional().isArray(),
+  body(['recruiters.*.name', 'recruiters.*.phone'], 'Recruiter name and phone must be text').optional().isString(),
+  body('recruiters.*.email', 'Enter a valid recruiter email').optional({ values: 'falsy' }).isEmail(),
+  // Resume used (#54): the details from POST /api/resumes, { fileName, url, uploadedAt }, or null
+  body('resume', 'Resume must be the uploaded file details').optional({ values: 'null' }).isObject(),
+  body('resume.fileName', 'Resume must have a file name')
+    .if(body('resume').exists({ values: 'null' })) // only when a resume was sent
+    .isString()
+    .notEmpty(),
+  body('resume.url', 'Resume link must be text').optional().isString(),
+  body('resume.uploadedAt', 'Resume upload date must be a date').optional({ values: 'falsy' }).isISO8601(),
+]
+
+/** Keeps only the resume details we expect, { fileName, url, uploadedAt }, or null when there's no resume */
+function resumeDetails(resume) {
+  if (!resume) return null
+  return { fileName: resume.fileName, url: resume.url || '', uploadedAt: resume.uploadedAt || todayString() }
+}
 
 /** Makes text easy to compare: no extra spaces and all lower case ("  Stripe  Inc " -> "stripe inc") */
 function normalize(text) {
@@ -56,12 +85,14 @@ router.get('/', async (req, res) => {
  * GET /api/applications/duplicate?company=Stripe&position=Intern  (Bertin #17, front-end: findDuplicateApplication)
  * 200 -> the matching application, or null
  */
-router.get('/duplicate', (req, res) => {
+router.get('/duplicate', async (req, res) => {
   const { company, position } = req.query
   if (isBlank(company)) throw httpError(400, 'Company is required')
   if (isBlank(position)) throw httpError(400, 'Position is required')
 
-  const match = db.applications.find(
+  // Only look through this user's applications, comparing without upper/lower case or extra spaces
+  const applications = await Application.find({ user: req.user.id })
+  const match = applications.find(
     (application) =>
       normalize(application.company) === normalize(company) && normalize(application.position) === normalize(position),
   )
@@ -82,42 +113,42 @@ router.get('/:id', async (req, res) => {
 /**
  * POST /api/applications  (owner: Bertin #1, #49 recruiters, #54 resume, front-end: createApplication)
  * Body: { company, position, dateApplied, status, location, jobType, jobPostingUrl, recruiters, resume, notes }
- * Fill in defaults and the new id the same way createApplication in the front-end mockApi.js does.
- * 201 -> the new application. 400 company or position missing.
+ * Saves it in MongoDB for the logged-in user, with defaults for the fields left out.
+ * 201 -> the new application. 400 a field fails its check (e.g. company missing, bad link or email).
  */
-router.post('/', (req, res) => {
-  const fields = req.body ?? {}
-  // Company and position are required; every other field is optional
-  if (isBlank(fields.company)) throw httpError(400, 'Company is required')
-  if (isBlank(fields.position)) throw httpError(400, 'Position is required')
-  const company = fields.company.trim()
-  const position = fields.position.trim()
-  const status = fields.status || 'applied'
+router.post(
+  '/',
+  validate(
+    // Company and position are required; every other field is optional
+    body('company', 'Company is required').isString().trim().notEmpty(),
+    body('position', 'Position is required').isString().trim().notEmpty(),
+    ...OPTIONAL_FIELD_RULES,
+  ),
+  async (req, res) => {
+    const fields = req.body // already checked, and company and position trimmed, by the rules above
+    const company = fields.company
+    const status = fields.status || 'applied'
 
-  // The new application, with a default for every field that was left out
-  const application = {
-    id: newId('app'),
-    company,
-    position,
-    location: fields.location || '',
-    jobType: fields.jobType || 'internship',
-    status,
-    dateApplied: fields.dateApplied || todayString(),
-    jobPostingUrl: fields.jobPostingUrl || '',
-    logoUrl: `https://picsum.photos/seed/${encodeURIComponent(company.toLowerCase())}/96/96`,
-    recruiters: fields.recruiters || [], // #49 recruiter contacts
-    resume: fields.resume || null, // #54 resume used, e.g. { fileName, uploadedAt }
-    notes: fields.notes || '',
-    archived: false,
-    statusHistory: [{ status, date: todayString() }],
-    interviewRounds: [],
-    offer: null,
-  }
+    // Save the new application for the logged-in user, with a default for every field that was left out
+    const application = await Application.create({
+      user: req.user.id,
+      company,
+      position: fields.position,
+      location: fields.location || '',
+      jobType: fields.jobType || 'internship',
+      status,
+      dateApplied: fields.dateApplied || todayString(),
+      jobPostingUrl: fields.jobPostingUrl || '',
+      logoUrl: `https://picsum.photos/seed/${encodeURIComponent(company.toLowerCase())}/96/96`,
+      recruiters: fields.recruiters || [], // #49 recruiter contacts
+      resume: resumeDetails(fields.resume), // #54 resume used
+      notes: fields.notes || '',
+      statusHistory: [{ status, date: todayString() }],
+    })
+    res.status(201).json(application)
+  },
+)
 
-  // Newest first, like the dashboard shows them
-  db.applications.unshift(application)
-  res.status(201).json(application)
-})
 /**
  * PATCH /api/applications/:id  (Bertin #43, front-end: updateApplication)
  * Body: any fields to change. A new status also adds { status, date } to statusHistory.

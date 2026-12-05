@@ -6,7 +6,8 @@ import { expect, use } from 'chai'
 import chaiHttp, { request } from 'chai-http'
 import app from '../app.js'
 import { db, todayString } from '../data/store.js'
-import { authHeader } from './helpers.js'
+import { Application } from '../models/index.js'
+import { authHeader, DEMO_USER_ID } from './helpers.js'
 
 use(chaiHttp)
 
@@ -20,12 +21,12 @@ describe('POST /api/applications', () => {
     expect(res.body.position).to.equal('Intern')
   })
 
-  // The application is really stored, and at the top so the dashboard shows the newest first
-  it('saves the new application first in the list', async () => {
-    const count = db.applications.length
+  // The application is really saved in the database, under the logged-in account
+  it('saves the new application in MongoDB for the logged-in user', async () => {
     const res = await request.execute(app).post('/api/applications').set(authHeader()).send({ company: 'Acme', position: 'Intern' })
-    expect(db.applications).to.have.length(count + 1)
-    expect(db.applications[0].id).to.equal(res.body.id)
+    const saved = await Application.findById(res.body.id)
+    expect(saved.company).to.equal('Acme')
+    expect(saved.user).to.equal(DEMO_USER_ID)
   })
 
   // Only company and position are required, so every other field needs a sensible default
@@ -43,7 +44,11 @@ describe('POST /api/applications', () => {
   // Recruiter contacts (#49) and the resume used (#54) are saved exactly as they were sent
   it('keeps the recruiter contacts and the resume (#49, #54)', async () => {
     const recruiters = [{ name: 'Sam Lee', email: 'sam@acme.example', phone: '555 0100' }]
-    const resume = { fileName: 'resume.pdf', uploadedAt: '2026-11-01' }
+    const resume = {
+      fileName: 'resume.pdf',
+      url: '/static/uploads/resumes/resume-1a2b3c4d.pdf', // what POST /api/resumes sends back
+      uploadedAt: '2026-11-01',
+    }
     const res = await request
       .execute(app)
       .post('/api/applications')
@@ -74,6 +79,69 @@ describe('POST /api/applications', () => {
     const res = await request.execute(app).post('/api/applications').set(authHeader()).send({ company: 'Acme', position: '   ' })
     expect(res).to.have.status(400)
     expect(res.body.error).to.equal('Position is required')
+  })
+})
+
+describe('POST /api/applications checks the data with express-validator', () => {
+  /** Sends a new application with company and position plus the given fields */
+  function create(fields) {
+    return request
+      .execute(app)
+      .post('/api/applications')
+      .set(authHeader())
+      .send({ company: 'Acme', position: 'Intern', ...fields })
+  }
+
+  // Each wrong value gets a 400 with a message the form can show, and nothing is saved
+  it('responds 400 for a status, job type or date that is not allowed', async () => {
+    const count = await Application.countDocuments()
+    const status = await create({ status: 'hired' })
+    const jobType = await create({ jobType: 'volunteer' })
+    const date = await create({ dateApplied: 'last week' })
+    expect(status.body.error).to.equal('Choose a valid status')
+    expect(jobType.body.error).to.equal('Choose a valid job type')
+    expect(date.body.error).to.equal('Enter a valid date applied')
+    expect([status.status, jobType.status, date.status]).to.deep.equal([400, 400, 400])
+    expect(await Application.countDocuments()).to.equal(count) // nothing was saved
+  })
+
+  // A link and recruiter emails are optional, but if they're typed they must look right (#49)
+  it('responds 400 for a bad job posting link or recruiter email', async () => {
+    const link = await create({ jobPostingUrl: 'not a link' })
+    const email = await create({ recruiters: [{ name: 'Sam', email: 'sam-at-acme', phone: '' }] })
+    expect(link.body.error).to.equal('Enter a valid job posting link')
+    expect(email.body.error).to.equal('Enter a valid recruiter email')
+  })
+
+  // Empty optional fields are fine: the form sends '' for anything left blank
+  it('accepts empty optional fields', async () => {
+    const recruiters = [{ name: 'Sam', email: '', phone: '' }]
+    const res = await create({ jobPostingUrl: '', dateApplied: '', recruiters })
+    expect(res).to.have.status(201)
+  })
+
+  // The resume must be the details the upload route sent back (#54)
+  it('responds 400 for a resume without a file name', async () => {
+    const res = await create({ resume: { url: '/static/uploads/resumes/resume-1a2b3c4d.pdf' } })
+    expect(res).to.have.status(400)
+    expect(res.body.error).to.equal('Resume must have a file name')
+  })
+
+  // An object instead of text (like { "$gt": "" }) is refused, so it can't change a database query
+  it('responds 400 when the company is not text', async () => {
+    const res = await create({ company: { $gt: '' } })
+    expect(res).to.have.status(400)
+    expect(res.body.error).to.equal('Company is required')
+  })
+
+  // The server decides the id, owner, archive and history; the request can't set them
+  it('ignores fields the form does not send, like id, user and archived', async () => {
+    const res = await create({ id: 'app-hacked', user: 'someone-else', archived: true, statusHistory: [] })
+    const saved = await Application.findById(res.body.id)
+    expect(res.body.id).to.not.equal('app-hacked')
+    expect(saved.user).to.equal(DEMO_USER_ID)
+    expect(saved.archived).to.equal(false)
+    expect(saved.statusHistory).to.have.length(1)
   })
 })
 
@@ -142,6 +210,47 @@ describe('GET /api/applications/duplicate', () => {
       .query({ company: 'Stripe' })
     expect(noPosition).to.have.status(400)
     expect(noPosition.body.error).to.equal('Position is required')
+  })
+})
+
+describe('new applications belong to the logged-in account', () => {
+  /** Signs up a second account and returns the header that logs requests in as it */
+  async function otherAccountHeader() {
+    const res = await request
+      .execute(app)
+      .post('/api/auth/signup')
+      .send({ fullName: 'Sam Lee', email: 'sam.lee@example.com', password: 'password123' })
+    return { Authorization: `Bearer ${res.body.token}` }
+  }
+
+  // A new application shows up in the dashboard list, which reads from MongoDB too
+  it('appears in your list of applications', async () => {
+    const created = await request
+      .execute(app)
+      .post('/api/applications')
+      .set(authHeader())
+      .send({ company: 'Acme', position: 'Intern' })
+    const list = await request.execute(app).get('/api/applications').set(authHeader())
+    expect(list.body.map((application) => application.id)).to.include(created.body.id)
+  })
+
+  // Someone else's new application is not in your list
+  it("does not appear in another account's list", async () => {
+    const other = await otherAccountHeader()
+    await request.execute(app).post('/api/applications').set(other).send({ company: 'Acme', position: 'Intern' })
+    const list = await request.execute(app).get('/api/applications').set(authHeader())
+    expect(list.body.some((application) => application.company === 'Acme')).to.equal(false)
+  })
+
+  // The duplicate check only looks at your own applications (#17)
+  it("does not count another account's application as a duplicate", async () => {
+    const res = await request
+      .execute(app)
+      .get('/api/applications/duplicate')
+      .set(await otherAccountHeader())
+      .query({ company: 'Stripe', position: 'Software Engineering Intern' })
+    expect(res).to.have.status(200)
+    expect(res.body).to.equal(null)
   })
 })
 
