@@ -123,26 +123,15 @@ const PrivateChat = ({
             </div>
 
             <div className="chatMessages">
-                {currentUser &&
-                    convo.messages.map((m) => (
-                        <div
-                            className={`chatMessage ${m.sender === currentUser.email ? 'you' : 'other'}`}
-                            key={m.id}
-                        >
-                            <div className="chatBubble">{m.text}</div>
-                            {m.image && (
-                                <div className="chatBubble">
-                                    <img src={m.image} />
-                                </div>
-                            )}
-                            <span>
-                                {m.sender === currentUser.email
-                                    ? currentUser.email
-                                    : convo.owners[otherIndex]}{' '}
-                                · {m.time}
-                            </span>
-                        </div>
-                    ))}
+                {currentUser && convo.messages.map(m => (
+                    <div className={`chatMessage ${m.sender === currentUser.email ? 'you' : 'other'}`} key={m.id}>
+                        <div className="chatBubble">{m.text}</div>
+                            {m.image && <div className="chatBubble"><img src={m.image}/></div>}
+                        <span>
+                            {m.sender === currentUser.email ? currentUser.email : convo.owners[otherIndex]} · {m.time}
+                        </span>
+                    </div>
+                ))}
             </div>
             {error && <p className="chatError">{error}</p>}
 

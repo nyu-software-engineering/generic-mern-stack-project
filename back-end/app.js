@@ -280,8 +280,8 @@ app.post('/api/profile', upload.single('image'), (req, res) => {
             post.username = users[currentUser].profile.name;
             post.pfp = users[currentUser].profile.picture;
         }
-    });
-    updateMockData('posts', posts);
+    })
+    updateMockData('posts', posts)
     updateMockData('conversations', JSON.parse(fs.readFileSync(mockDataPath, 'utf8')).conversations.map(convo => {
         if (convo.owners.includes(users[currentUser].email)) {
             const userIndex = convo.owners[0] === users[currentUser].email ? 0 : 1;
@@ -292,7 +292,6 @@ app.post('/api/profile', upload.single('image'), (req, res) => {
     }))
     return res.json(profile);
 });
-
 
 let notifications = JSON.parse(
     fs.readFileSync(mockDataPath, 'utf8')

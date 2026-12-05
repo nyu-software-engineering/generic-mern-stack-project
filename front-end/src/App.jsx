@@ -85,30 +85,31 @@ function App() {
         })
     }
 
-  // starts a chat about a post on the back-end, or gets the one that already exists
-  const startConversation = async post => {
-    const res = await fetch('/api/conversations', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-            postId: post.id,
-            email: post.email, 
-            username: [post.username, currentUser.name],
-            pfp: [post.pfp, currentUser.picture], 
-            item: post.title,
-            location: post.location,
-            includeBounty: post.includeBounty,
-            bounty: post.bounty,
+    // starts a chat about a post on the back-end, or gets the one that already exists
+    const startConversation = async (post) => {
+        const res = await fetch('/api/conversations', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                postId: post.id,
+                email: post.email,
+                username: [post.username, currentUser.name],
+                pfp: [post.pfp, currentUser.picture], 
+                item: post.title,
+                location: post.location,
+                includeBounty: post.includeBounty,
+                bounty: post.bounty,
+                email: post.email,
+            }),
         })
-    })
-    if (!res.ok) throw new Error('Failed to start conversation')
-    const convo = await res.json()
-    setConversations((prev) => [
-        convo, 
-        ...prev.filter(c => String(c.id) !== String(convo.id))
-    ])
-    return convo.id
-  }
+        if (!res.ok) throw new Error('Failed to start conversation')
+        const convo = await res.json()
+        setConversations((prev) => [
+            convo,
+            ...prev.filter((c) => String(c.id) !== String(convo.id)),
+        ])
+        return convo.id
+    }
 
     // saves a message on the back-end, then adds it to the chat on screen
     const sendMessage = async (formData) => {
@@ -241,6 +242,7 @@ function App() {
                         path="/resolve-post/:id"
                         element={
                             <BountyChoice
+                                currentUser={currentUser}
                                 conversations={conversations}
                                 fetchConversations={fetchConversations}
                                 fetchPosts={fetchPosts}
@@ -263,8 +265,9 @@ function App() {
                         path="/messages"
                         element={
                             <Messages 
+                                currentUser={currentUser} 
+                                setCurrentUser={setCurrentUser}
                                 conversations={conversations} 
-                                currentUser={currentUser}
                             />
                         }
                     />
