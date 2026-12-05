@@ -2,11 +2,11 @@
  * /api/applications: job and internship applications, offers and interview rounds.
  * Owners: Bertin (#1, #17, #43, #46, #49, #54), Estifanos (#16, #18, #39, #63, #67), Ryan (#15)
  *
- * The data is db.applications in data/store.js; see data/applications.json for every field.
+ * The data is in MongoDB; models/Application.js lists every field.
  * Order matters: Express uses the first route that matches, so /duplicate must stay above /:id.
  */
 import { Router } from 'express'
-import { db, todayString } from '../data/store.js'
+import { todayString } from '../utils/ids.js'
 import { Application, Event } from '../models/index.js'
 import { body } from 'express-validator'
 import { validate } from '../middleware/validate.js'

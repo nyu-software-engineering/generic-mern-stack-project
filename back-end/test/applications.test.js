@@ -5,7 +5,7 @@
 import { expect, use } from 'chai'
 import chaiHttp, { request } from 'chai-http'
 import app from '../app.js'
-import { db, todayString } from '../data/store.js'
+import { todayString } from '../utils/ids.js'
 import { Application, Event } from '../models/index.js'
 import { authHeader, DEMO_USER_ID } from './helpers.js'
 
