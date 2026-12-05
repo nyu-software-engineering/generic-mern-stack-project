@@ -6,10 +6,19 @@ import { expect, use } from 'chai'
 import chaiHttp, { request } from 'chai-http'
 import app from '../app.js'
 import { db, todayString } from '../data/store.js'
-import { Application } from '../models/index.js'
+import { Application, Event } from '../models/index.js'
 import { authHeader, DEMO_USER_ID } from './helpers.js'
 
 use(chaiHttp)
+
+/** Signs up a second account and returns the header that logs requests in as it */
+async function otherAccountHeader() {
+  const res = await request
+    .execute(app)
+    .post('/api/auth/signup')
+    .send({ fullName: 'Sam Lee', email: 'sam.lee@example.com', password: 'password123' })
+  return { Authorization: `Bearer ${res.body.token}` }
+}
 
 describe('POST /api/applications', () => {
   // The basic case: sending a company and position creates an application with a new id
@@ -67,11 +76,11 @@ describe('POST /api/applications', () => {
 
   // A missing required field is rejected with a clear message, and nothing is saved
   it('responds 400 when the company is missing', async () => {
-    const count = db.applications.length
+    const count = await Application.countDocuments()
     const res = await request.execute(app).post('/api/applications').set(authHeader()).send({ position: 'Intern' })
     expect(res).to.have.status(400)
     expect(res.body.error).to.equal('Company is required')
-    expect(db.applications).to.have.length(count) // nothing was saved
+    expect(await Application.countDocuments()).to.equal(count) // nothing was saved
   })
 
   // Only spaces counts as empty, so it's rejected too
@@ -214,15 +223,6 @@ describe('GET /api/applications/duplicate', () => {
 })
 
 describe('new applications belong to the logged-in account', () => {
-  /** Signs up a second account and returns the header that logs requests in as it */
-  async function otherAccountHeader() {
-    const res = await request
-      .execute(app)
-      .post('/api/auth/signup')
-      .send({ fullName: 'Sam Lee', email: 'sam.lee@example.com', password: 'password123' })
-    return { Authorization: `Bearer ${res.body.token}` }
-  }
-
   // A new application shows up in the dashboard list, which reads from MongoDB too
   it('appears in your list of applications', async () => {
     const created = await request
@@ -320,12 +320,12 @@ describe('PATCH /api/applications/:id', () => {
 })
 
 describe('DELETE /api/applications/:id', () => {
-  // Deleting answers { ok: true } and the application is really gone
+  // Deleting answers { ok: true } and the application is really gone from the database
   it('deletes the application and responds with ok', async () => {
     const res = await request.execute(app).delete('/api/applications/app-1').set(authHeader())
     expect(res).to.have.status(200)
     expect(res.body).to.deep.equal({ ok: true })
-    expect(db.applications.find((item) => item.id === 'app-1')).to.equal(undefined)
+    expect(await Application.findById('app-1')).to.equal(null)
   })
 
   // After deleting, loading the same application gives "not found"
@@ -337,27 +337,35 @@ describe('DELETE /api/applications/:id', () => {
 
   // Deleting an application that doesn't exist gives a clear 404, and nothing is removed
   it('responds 404 when the application does not exist', async () => {
-    const count = db.applications.length
+    const count = await Application.countDocuments()
     const res = await request.execute(app).delete('/api/applications/app-xyz').set(authHeader())
     expect(res).to.have.status(404)
     expect(res.body.error).to.equal('Application not found')
-    expect(db.applications).to.have.length(count)
+    expect(await Application.countDocuments()).to.equal(count)
   })
 
   // The application's events are deleted with it (app-1 has event-2 in the starting data)
   it('also deletes the events of that application', async () => {
-    expect(db.events.some((event) => event.applicationId === 'app-1')).to.equal(true)
+    expect(await Event.countDocuments({ applicationId: 'app-1' })).to.be.above(0)
     await request.execute(app).delete('/api/applications/app-1').set(authHeader())
-    expect(db.events.some((event) => event.applicationId === 'app-1')).to.equal(false)
+    expect(await Event.countDocuments({ applicationId: 'app-1' })).to.equal(0)
   })
 
   // Only the chosen application and its events are deleted; everything else stays
   it('keeps the other applications and their events', async () => {
-    const applicationCount = db.applications.length
-    const otherEvents = db.events.filter((event) => event.applicationId !== 'app-1').length
+    const applicationCount = await Application.countDocuments()
+    const otherEvents = await Event.countDocuments({ applicationId: { $ne: 'app-1' } })
     await request.execute(app).delete('/api/applications/app-1').set(authHeader())
-    expect(db.applications).to.have.length(applicationCount - 1)
-    expect(db.applications.find((item) => item.id === 'app-2')).to.not.equal(undefined)
-    expect(db.events).to.have.length(otherEvents)
+    expect(await Application.countDocuments()).to.equal(applicationCount - 1)
+    expect(await Application.findById('app-2')).to.not.equal(null)
+    expect(await Event.countDocuments()).to.equal(otherEvents)
+  })
+
+  // Someone else can't delete your application: they get 404, and it and its events stay
+  it("responds 404 for another account's application and deletes nothing", async () => {
+    const res = await request.execute(app).delete('/api/applications/app-1').set(await otherAccountHeader())
+    expect(res).to.have.status(404)
+    expect(await Application.findById('app-1')).to.not.equal(null)
+    expect(await Event.countDocuments({ applicationId: 'app-1' })).to.be.above(0)
   })
 })
