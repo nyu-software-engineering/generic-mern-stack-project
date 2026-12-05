@@ -265,7 +265,7 @@ describe('PATCH /api/applications/:id', () => {
     expect(res).to.have.status(200)
     expect(res.body.location).to.equal('Remote')
     expect(res.body.notes).to.equal('Updated notes')
-    expect(db.applications.find((item) => item.id === 'app-1').location).to.equal('Remote') // really saved
+    expect((await Application.findById('app-1')).location).to.equal('Remote') // really saved
   })
 
   // Fields that weren't sent stay the same
@@ -277,7 +277,7 @@ describe('PATCH /api/applications/:id', () => {
 
   // Changing the status adds it to the status history, so the timeline shows when it changed
   it('adds a new status to the status history', async () => {
-    const before = db.applications.find((item) => item.id === 'app-1').statusHistory.length
+    const before = (await Application.findById('app-1')).statusHistory.length
     const res = await request.execute(app).patch('/api/applications/app-1').set(authHeader()).send({ status: 'offer' })
     expect(res.body.status).to.equal('offer')
     expect(res.body.statusHistory).to.have.length(before + 1)
@@ -286,10 +286,10 @@ describe('PATCH /api/applications/:id', () => {
 
   // Saving the form without changing the status shouldn't add a duplicate history entry
   it('does not add to the status history when the status is the same', async () => {
-    const application = db.applications.find((item) => item.id === 'app-1')
+    const application = await Application.findById('app-1')
     const before = application.statusHistory.length
     await request.execute(app).patch('/api/applications/app-1').set(authHeader()).send({ status: application.status })
-    expect(application.statusHistory).to.have.length(before)
+    expect((await Application.findById('app-1')).statusHistory).to.have.length(before)
   })
 
   // Editing an application that doesn't exist gives a clear 404
@@ -304,7 +304,7 @@ describe('PATCH /api/applications/:id', () => {
     const res = await request.execute(app).patch('/api/applications/app-1').set(authHeader()).send({ company: '  ' })
     expect(res).to.have.status(400)
     expect(res.body.error).to.equal('Company is required')
-    expect(db.applications.find((item) => item.id === 'app-1').company).to.equal('Stripe')
+    expect((await Application.findById('app-1')).company).to.equal('Stripe')
   })
 
   // The id and status history are managed by the server, so the request can't overwrite them

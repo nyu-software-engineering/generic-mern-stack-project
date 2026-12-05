@@ -154,11 +154,12 @@ router.post(
  * Body: any fields to change. A new status also adds { status, date } to statusHistory.
  * 200 -> the updated application. 404 not found.
  */
-router.patch('/:id', (req, res) => {
-  const application = db.applications.find((item) => item.id === req.params.id)
+router.patch('/:id', async (req, res) => {
+  // Find this user's application (someone else's gets the same 404 as a missing one)
+  const application = await Application.findOne({ _id: req.params.id, user: req.user.id })
   if (!application) throw httpError(404, 'Application not found')
   const changes = req.body ?? {}
-  
+
   // Company and position can be left out, but they can't be changed to empty
   if (changes.company !== undefined && isBlank(changes.company)) throw httpError(400, 'Company is required')
   if (changes.position !== undefined && isBlank(changes.position)) throw httpError(400, 'Position is required')
@@ -173,9 +174,8 @@ router.patch('/:id', (req, res) => {
   for (const field of EDITABLE_FIELDS) {
     if (changes[field] !== undefined) application[field] = changes[field]
   }
-  application.company = application.company.trim()
-  application.position = application.position.trim()
 
+  await application.save() // write the changes to the database
   res.json(application)
 })
 
