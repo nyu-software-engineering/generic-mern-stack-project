@@ -44,7 +44,11 @@ describe('POST /api/applications', () => {
   // Recruiter contacts (#49) and the resume used (#54) are saved exactly as they were sent
   it('keeps the recruiter contacts and the resume (#49, #54)', async () => {
     const recruiters = [{ name: 'Sam Lee', email: 'sam@acme.example', phone: '555 0100' }]
-    const resume = { fileName: 'resume.pdf', uploadedAt: '2026-11-01' }
+    const resume = {
+      fileName: 'resume.pdf',
+      url: '/static/uploads/resumes/resume-1a2b3c4d.pdf', // what POST /api/resumes sends back
+      uploadedAt: '2026-11-01',
+    }
     const res = await request
       .execute(app)
       .post('/api/applications')
