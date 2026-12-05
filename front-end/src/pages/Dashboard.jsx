@@ -1,14 +1,17 @@
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
 import BackButton from './Back_Button';
 
 export default function Dashboard() {
   const [userName, setUserName] = useState("");
+  const navigate = useNavigate();
 
-  useEffect(() => {
+   useEffect(() => {
+    const token = localStorage.getItem("token");
+
     axios
-      .get("/api/users/me")
+      .get("/api/users/me", { headers: { Authorization: "Bearer " + token } })
       .then((response) => {
         setUserName(response.data.username);
       })
@@ -16,6 +19,15 @@ export default function Dashboard() {
         console.error(err);
       });
   }, []);
+
+  function handleLogout() {
+    axios.post("/api/logout").catch((err) => {
+      console.error(err);
+    });
+    localStorage.removeItem("user");
+    localStorage.removeItem("token");
+    navigate("/login");
+  }
 
   const cards = [
     {
@@ -50,12 +62,13 @@ export default function Dashboard() {
         <h2 className="text-xl font-bold text-purple-600">
           <Link to="/mainpage">Jargonot</Link>
         </h2>
-        <a
-          className="font-semibold text-purple-600 hover:underline"
-          href="/login"
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="cursor-pointer font-semibold text-purple-600 hover:underline"
         >
           Log Out
-        </a>
+        </button>
       </header>
       <section className="mt-2 mx-4 flex justify-start">
         <BackButton />

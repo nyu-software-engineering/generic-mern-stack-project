@@ -13,6 +13,7 @@ const authenticateToken = async (req, res, next) => {
   }
 
   const token = authHeader.split(" ")[1];
+  let payload;
 
   try {
     payload = jwt.verify(token, process.env.JWT_SECRET);

@@ -21,6 +21,7 @@ function Login() {
       .post("/api/login", { email: email, password: password })
       .then((response) => {
         localStorage.setItem("user", JSON.stringify(response.data));
+        localStorage.setItem("token", response.data.token);
         navigate("/mainpage");
       })
       .catch((err) => {
