@@ -3,6 +3,7 @@ import {
   Routes,
   Route,
   Link,
+  Outlet,
   useLocation,
 } from "react-router-dom";
 import ResultsPage from "./pages/ResultsPage";
@@ -72,23 +73,29 @@ function AppContent() {
     <div className="phone-screen">
       <div className="page-content">
         <Routes>
-          <Route
-            path="/"
-            element={
-              <ProtectedRoute>
-                <HomePage />
-              </ProtectedRoute>
-            }
-          />
-          <Route path="/results" element={<ResultsPage />} />
-          <Route path="/saved" element={<Saved />} />
-          <Route path="/editsaved" element={<EditSaved />} />
           <Route path="/signup" element={<SignUp />} />
           <Route path="/signin" element={<SignIn />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
-          <Route path="/hotel/:id" element={<HotelDetails />} />
-          <Route path="/profile" element={<Profile />} />
+
+          <Route
+            element={
+              <ProtectedRoute>
+                <SavedContent>
+                  <SavedCurrentBooking>
+                    <Outlet />
+                  </SavedCurrentBooking>
+                </SavedContent>
+              </ProtectedRoute>
+            }
+          >
+            <Route path="/" element={<HomePage />} />
+            <Route path="/results" element={<ResultsPage />} />
+            <Route path="/saved" element={<Saved />} />
+            <Route path="/editsaved" element={<EditSaved />} />
+            <Route path="/hotel/:id" element={<HotelDetails />} />
+            <Route path="/profile" element={<Profile />} />
+          </Route>
         </Routes>
       </div>
 
@@ -113,11 +120,7 @@ function AppContent() {
 function App() {
   return (
     <BrowserRouter>
-      <SavedContent>
-        <SavedCurrentBooking>
-          <AppContent />
-        </SavedCurrentBooking>
-      </SavedContent>
+      <AppContent />
     </BrowserRouter>
   );
 }

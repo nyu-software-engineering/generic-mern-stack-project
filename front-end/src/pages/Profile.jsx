@@ -25,8 +25,8 @@ function Profile() {
     }, [navigate]);
 
     async function handleSignOut() {
-        await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
-        navigate("/signin", { replace: true });
+      await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
+      navigate("/signin", { replace: true });
     }
     
     const years = [...new Set(stays.map((stay) => stay.date.slice(0, 4)))]
