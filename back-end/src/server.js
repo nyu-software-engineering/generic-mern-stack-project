@@ -1,5 +1,5 @@
 import { loadConfig } from "./config.js";
-import { connectDatabase } from "./db/connection.js";
+import { connectDatabase, disconnectDatabase } from "./db/connection.js";
 
 const { port } = loadConfig();
 
@@ -16,11 +16,27 @@ try {
 
 const { default: app } = await import("./app.js");
 
-const server = app.listen(port, (error) => {
-  if (error) {
-    console.error("Unable to start Doin:", error.message);
-    process.exitCode = 1;
-    return;
-  }
+const server = app.listen(port, () => {
   console.log(`Doin API listening on port ${server.address().port}`);
 });
+
+// When the server cannot bind its port or shuts down, the database
+// connection closes with it instead of being left open.
+server.on("error", async (error) => {
+  console.error("Unable to start Doin:", error.message);
+  await disconnectDatabase();
+  process.exit(1);
+});
+
+server.on("close", async () => {
+  await disconnectDatabase();
+});
+
+async function shutDown() {
+  server.close();
+  await disconnectDatabase();
+  process.exit(0);
+}
+
+process.on("SIGINT", shutDown);
+process.on("SIGTERM", shutDown);

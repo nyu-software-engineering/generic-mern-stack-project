@@ -40,4 +40,45 @@ describe("database connection (#162)", function () {
     await disconnectDatabase();
     expect(disconnectCalls).to.equal(1);
   });
+
+  it("reuses the open connection when the same URI is asked for again", async function () {
+    await connectDatabase("mongodb://localhost:27017/doin-test");
+    mongoose.connection.readyState = 1;
+    let extraConnects = 0;
+    mongoose.connect = async () => {
+      extraConnects += 1;
+      return mongoose.connection;
+    };
+    await connectDatabase("mongodb://localhost:27017/doin-test");
+    expect(extraConnects).to.equal(0);
+    mongoose.connection.readyState = 0;
+    await disconnectDatabase();
+  });
+
+  it("reconnects when a different URI is asked for", async function () {
+    await connectDatabase("mongodb://localhost:27017/doin-test");
+    mongoose.connection.readyState = 1;
+    await connectDatabase("mongodb://localhost:27017/doin-other");
+    expect(disconnectCalls).to.equal(1);
+    expect(connectedWith).to.equal("mongodb://localhost:27017/doin-other");
+    mongoose.connection.readyState = 0;
+    await disconnectDatabase();
+  });
+
+  it("hides the connection address in connection errors", async function () {
+    mongoose.connect = async () => {
+      throw new Error(
+        "Could not connect to mongodb+srv://doin:secret@cluster.example.net/doin"
+      );
+    };
+    let thrown;
+    try {
+      await connectDatabase("mongodb+srv://doin:secret@cluster.example.net/doin");
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).to.be.an.instanceof(Error);
+    expect(thrown.message).to.not.include("secret");
+    expect(thrown.message).to.include("***");
+  });
 });
