@@ -42,7 +42,7 @@ function SignIn() {
       }
 
       // Login successful
-      window.location.replace("/");
+      navigate("/", { replace: true });
     } catch (err) {
       setError("Unable to connect to the server.");
     } finally {
