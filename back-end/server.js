@@ -3,6 +3,8 @@
 import 'dotenv/config' // loads the settings in .env into process.env
 import app from './app.js'
 import { connectToDatabase } from './db.js'
+import cron from 'node-cron'
+import { sendDueReminders } from './jobs/reminderJob.js'
 
 // The port to listen on: from the command line (npm run dev -- 4000), then .env (PORT=4000), then 3000
 const PORT = process.argv[2] || process.env.PORT || 3000
@@ -19,3 +21,15 @@ try {
 app.listen(PORT, () => {
   console.log(`ApplyTrack back-end running at http://localhost:${PORT}`)
 })
+
+
+// Email the reminders that are due: once at start, then every 15 minutes (jobs/reminderJob.js, #75)
+function runReminderJob() {
+  sendDueReminders()
+    .then((sent) => {
+      if (sent > 0) console.log(`Sent ${sent} reminder email(s)`)
+    })
+    .catch((error) => console.error(`Reminder emails failed: ${error.message}`))
+}
+runReminderJob()
+cron.schedule('*/15 * * * *', runReminderJob)
