@@ -9,6 +9,7 @@ import SavedHotel from './models/savedHotels.js';
 import Bookings from './models/currentBookings.js';
 import initialSavedHotels from './mockData/savedHotels.js';
 import initialBookings from './mockData/currentBooking.js';
+import User from './models/users.js';
 
 await connectToDb();
 
