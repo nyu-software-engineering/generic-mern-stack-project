@@ -7,7 +7,7 @@
  */
 import { Router } from 'express'
 import { db, todayString } from '../data/store.js'
-import { Application } from '../models/index.js'
+import { Application, Event } from '../models/index.js'
 import { body } from 'express-validator'
 import { validate } from '../middleware/validate.js'
 import { JOB_TYPE_LABELS, STATUS_LABELS } from '../utils/labels.js'
@@ -184,14 +184,14 @@ router.patch('/:id', (req, res) => {
  * Also deletes the application's events.
  * 200 -> { ok: true }. 404 not found.
  */
-router.delete('/:id', (req, res) => {
-  const application = db.applications.find((item) => item.id === req.params.id)
-  if (!application) throw httpError(404, 'Application not found')
+router.delete('/:id', async (req, res) => {
+  // Delete this user's application. deletedCount is 0 when there's no such application,
+  // or it belongs to someone else, so they get the same 404 either way.
+  const result = await Application.deleteOne({ _id: req.params.id, user: req.user.id })
+  if (result.deletedCount === 0) throw httpError(404, 'Application not found')
 
-  // Keep every application except the one being deleted
-  db.applications = db.applications.filter((item) => item.id !== req.params.id)
   // Also delete its events, so the calendar doesn't show events for an application that's gone
-  db.events = db.events.filter((event) => event.applicationId !== req.params.id)
+  await Event.deleteMany({ applicationId: req.params.id, user: req.user.id })
   res.json({ ok: true })
 })
 
