@@ -1,5 +1,5 @@
 import axios from "axios";
-
+import Article from "./models/Article.mjs";
 let articles;
 let initialization;
 
@@ -15,7 +15,6 @@ export function getArticles() {
   if (!initialization || !articles) {
     throw new Error("Still waiting for articles from Mockaroo.");
   }
-
   return articles;
 }
 
@@ -40,4 +39,28 @@ async function fetchArticles() {
       cause: err,
     });
   }
+}
+
+export async function getArticlesFromDB() {
+  const articles = await Article.find().lean();
+
+  return articles.map((article) => ({
+    ...article,
+    id: article.arxivId,
+  }));
+}
+
+export async function getArticleById(id) {
+  const article = await Article.findOne({
+    arxivId: id,
+  }).lean();
+
+  if (!article) {
+    return null;
+  }
+
+  return {
+    ...article,
+    id: article.arxivId,
+  };
 }

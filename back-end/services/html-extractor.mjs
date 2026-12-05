@@ -1,8 +1,8 @@
-import axios from "axios";
+import { arxivRequest } from "./arxiv-request.mjs";
 import * as cheerio from "cheerio";
 
 export async function fetchArticleContent(htmlUrl) {
-  const response = await axios.get(htmlUrl, {
+  const response = await arxivRequest(htmlUrl, {
     timeout: 30000,
   });
 
@@ -14,6 +14,19 @@ export async function fetchArticleContent(htmlUrl) {
     throw new Error("Full article content is not available");
   }
   const imageUrls = [];
+
+  article.find('object[type="image/svg+xml"]').each((index, element) => {
+    const src = $(element).attr("data");
+
+    if (src) {
+      const image = $("<img>");
+
+      image.attr("src", src);
+      image.attr("alt", "Article figure");
+
+      $(element).replaceWith(image);
+    }
+  });
 
   article.find("img").each((index, element) => {
     const src = $(element).attr("src");
@@ -56,4 +69,20 @@ export async function fetchArticleContent(htmlUrl) {
     keywords: keywords,
     thumbnailUrl: thumbnailUrl,
   };
+}
+export async function checkHTMLAvailability(htmlUrl) {
+  try {
+    const response = await arxivRequest(htmlUrl, {
+      timeout: 30000,
+    });
+
+    const $ = cheerio.load(response.data);
+
+    const article = $("article").first();
+
+    return article.length > 0 && article.text().trim().length > 0;
+  } catch (err) {
+    console.error(`Unable to retrieve HTML: ${htmlUrl}`, err.message);
+    return false;
+  }
 }

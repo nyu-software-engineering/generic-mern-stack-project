@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
 
 export default function MainPage() {
@@ -10,12 +10,23 @@ export default function MainPage() {
   const [article, setArticle] = useState(null);
   const [loading, setLoading] = useState(true);
   const availableTopics = allTopics.filter((topic) => !topics.includes(topic));
-
+  const navigate = useNavigate();
+  const [searchTerm, setSearchTerm] = useState("");
   const handleAddTopic = (topic) => {
     setTopics((currentTopics) => [...currentTopics, topic]);
     setIsTopicPickerOpen(false);
   };
+  const handleSearch = (e) => {
+    e.preventDefault();
 
+    const term = searchTerm.trim();
+
+    if (!term) {
+      return;
+    }
+
+    navigate(`/articles?q=${encodeURIComponent(term)}`);
+  };
   useEffect(() => {
     let cancelled = false;
 
@@ -42,7 +53,7 @@ export default function MainPage() {
     };
   }, []);
 
-   useEffect(() => {
+  useEffect(() => {
     axios
       .get("/api/users/me")
       .then((response) => {
@@ -74,20 +85,24 @@ export default function MainPage() {
         </section>
 
         <section className="mb-8">
-          <label
-            className="mb-2 block text-sm font-medium"
-            htmlFor="search-input"
-          >
-            Search a topic or article&nbsp;
-          </label>
-          <input
-            id="search-input"
-            className="w-full rounded-lg border border-gray-300 p-3 focus:border-purple-600 focus:outline-none focus:ring-1 focus:ring-purple-600"
-            type="text"
-            placeholder="Search for..."
-          />
-        </section>
+          <form onSubmit={handleSearch}>
+            <label
+              className="mb-2 block text-sm font-medium"
+              htmlFor="search-input"
+            >
+              Search a topic or article
+            </label>
 
+            <input
+              id="search-input"
+              className="w-full rounded-lg border border-gray-300 p-3 focus:border-purple-600 focus:outline-none focus:ring-1 focus:ring-purple-600"
+              type="text"
+              placeholder="Search for..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </form>
+        </section>
         <section className="mb-10">
           <h3 className="mb-4 text-xl font-bold">Your Topics</h3>
           <div className="flex flex-wrap gap-3">
