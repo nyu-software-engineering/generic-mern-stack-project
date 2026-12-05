@@ -63,13 +63,16 @@ userSchema.index({ interests: 1 });
 
 // A stored document serializes to the Sprint 2 record shape: the
 // string ID is named id and the Mongoose version key never appears.
-// The shared serializer still decides which fields a response may
-// carry, so email and credentials never leave the server.
+// Email and login credentials never leave the server, so the
+// transform removes them here as well as in the shared serializer,
+// which still decides the rest of the public response shape.
 userSchema.set("toJSON", {
   transform(_doc, ret) {
     ret.id = ret._id;
     delete ret._id;
     delete ret.__v;
+    delete ret.email;
+    delete ret.credentials;
     return ret;
   },
 });

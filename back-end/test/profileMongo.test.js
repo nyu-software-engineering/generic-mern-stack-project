@@ -141,4 +141,16 @@ describe("[Alp] MongoDB profile retrieval and updates", function () {
     expect(res.body.username).to.equal("samrivera");
     expect(res.body.profileComplete).to.equal(true);
   });
+
+  it("leaves email and credentials out of the serialized user", function () {
+    const user = makeUser({
+      credentials: { salt: "salt-value", hash: "hash-value" },
+    });
+
+    const json = user.toJSON();
+
+    expect(json).to.not.have.property("email");
+    expect(json).to.not.have.property("credentials");
+    expect(json.id).to.equal("user-alex");
+  });
 });
