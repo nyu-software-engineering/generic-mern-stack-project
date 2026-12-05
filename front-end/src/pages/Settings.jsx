@@ -13,8 +13,10 @@ function Settings() {
   const [passwordMessage, setPasswordMessage] = useState("");
 
   useEffect(() => {
+    const token = localStorage.getItem("token");
+
     axios
-      .get("/api/users/me")
+      .get("/api/users/me", { headers: { Authorization: "Bearer " + token } })
       .then((response) => {
         setName(response.data.username);
         setEmail(response.data.email);
@@ -33,8 +35,14 @@ function Settings() {
       return setMessage("Name and email are required");
     }
 
+    const token = localStorage.getItem("token");
+
     axios
-      .put("/api/users/me", { username: name, email: email })
+      .put(
+        "/api/users/me",
+        { username: name, email: email },
+        { headers: { Authorization: "Bearer " + token } },
+      )
       .then((response) => {
         localStorage.setItem("user", JSON.stringify(response.data));
         setMessage("Changes saved");
@@ -67,11 +75,18 @@ function Settings() {
       return setPasswordMessage("New passwords do not match");
     }
 
+    const token = localStorage.getItem("token");
+
     axios
-      .put("/api/users/me/password", {
-        currentPassword: currentPassword,
-        newPassword: newPassword,
-      })
+      .put(
+        "/api/users/me/password",
+        {
+          currentPassword: currentPassword,
+          newPassword: newPassword,
+        },
+        { headers: { Authorization: "Bearer " + token } },
+      )
+
       .then((response) => {
         setPasswordMessage(response.data.message);
         setCurrentPassword("");
@@ -93,6 +108,7 @@ function Settings() {
       console.error(err);
     });
     localStorage.removeItem("user");
+    localStorage.removeItem("token");
     navigate("/login");
   }
   return (
