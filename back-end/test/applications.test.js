@@ -319,6 +319,66 @@ describe('PATCH /api/applications/:id', () => {
   })
 })
 
+
+describe('PATCH /api/applications/:id checks the data with express-validator', () => {
+  /** Sends the given changes for app-1 (Stripe) */
+  function edit(changes) {
+    return request.execute(app).patch('/api/applications/app-1').set(authHeader()).send(changes)
+  }
+
+  // A wrong value gets a 400 with a message the form can show, and nothing is changed
+  it('responds 400 for a status that is not allowed, and changes nothing', async () => {
+    const res = await edit({ status: 'hired', notes: 'Changed' })
+    const saved = await Application.findById('app-1')
+    expect(res).to.have.status(400)
+    expect(res.body.error).to.equal('Choose a valid status')
+    expect(saved.status).to.equal('interview')
+    expect(saved.notes).to.not.equal('Changed')
+  })
+
+  // Recruiter emails and the job link must look right when they're typed (#49)
+  it('responds 400 for a bad recruiter email or job posting link', async () => {
+    const email = await edit({ recruiters: [{ name: 'Maya Chen', email: 'maya-at-stripe', phone: '' }] })
+    const link = await edit({ jobPostingUrl: 'stripe jobs page' })
+    expect(email.body.error).to.equal('Enter a valid recruiter email')
+    expect(link.body.error).to.equal('Enter a valid job posting link')
+  })
+
+  // An object instead of text (like { "$gt": "" }) is refused
+  it('responds 400 when the position is not text', async () => {
+    const res = await edit({ position: { $gt: '' } })
+    expect(res).to.have.status(400)
+    expect(res.body.error).to.equal('Position is required')
+  })
+})
+
+describe('PATCH /api/applications/:id saves recruiters and the resume', () => {
+  // New recruiter contacts replace the old ones (#49)
+  it('saves the new recruiter contacts', async () => {
+    const recruiters = [{ name: 'Sam Lee', email: 'sam@stripe.example', phone: '555 0100' }]
+    await request.execute(app).patch('/api/applications/app-1').set(authHeader()).send({ recruiters })
+    const saved = await Application.findById('app-1')
+    expect(saved.toJSON().recruiters).to.deep.equal(recruiters)
+  })
+
+  // A newly uploaded resume is saved on the application (#54)
+  it('saves a new resume', async () => {
+    const resume = {
+      fileName: 'new-resume.pdf',
+      url: '/static/uploads/resumes/resume-9f8e7d6c.pdf',
+      uploadedAt: '2026-12-01',
+    }
+    await request.execute(app).patch('/api/applications/app-1').set(authHeader()).send({ resume })
+    expect((await Application.findById('app-1')).resume).to.deep.equal(resume)
+  })
+
+  // Removing the resume in the form sends null, which clears it
+  it('removes the resume when it is set to null', async () => {
+    await request.execute(app).patch('/api/applications/app-1').set(authHeader()).send({ resume: null })
+    expect((await Application.findById('app-1')).resume).to.equal(null)
+  })
+})
+
 describe('DELETE /api/applications/:id', () => {
   // Deleting answers { ok: true } and the application is really gone from the database
   it('deletes the application and responds with ok', async () => {
