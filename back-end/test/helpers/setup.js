@@ -2,7 +2,7 @@
 // re-seeded with the demo users before each test, so tests never share state.
 import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
-import { seedUsers } from "../../db.js";
+import { seedUsers, seedListings } from "../../db.js";
 
 process.env.JWT_SECRET ||= "test-secret-for-mocha-only";
 
@@ -18,6 +18,7 @@ export const mochaHooks = {
 
     async beforeEach() {
         await seedUsers();
+        await seedListings();
     },
 
     async afterAll() {

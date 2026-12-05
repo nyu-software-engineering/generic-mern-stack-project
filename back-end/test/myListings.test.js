@@ -22,15 +22,15 @@ describe("Listings API", () => {
     });
 
     it("should return the details of one listing", async () => {
-        const res = await request.execute(app).get("/api/listings/1");
+        const res = await request.execute(app).get("/api/listings/000000000000000000000001");
 
         expect(res).to.have.status(200);
-        expect(res.body.id).to.equal(1);
+        expect(res.body.id).to.equal("000000000000000000000001");
         expect(res.body.photos).to.be.an("array");
     });
 
     it("should return 404 for a listing that does not exist", async () => {
-        const res = await request.execute(app).get("/api/listings/999");
+        const res = await request.execute(app).get("/api/listings/000000000000000000000999");
 
         expect(res).to.have.status(404);
         expect(res.body.error).to.equal("Listing not found.");
