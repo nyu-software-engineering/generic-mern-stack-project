@@ -19,7 +19,7 @@ function isBlank(value) {
   return typeof value !== 'string' || value.trim() === ''
 }
 
-// The fields the Edit Application form can change
+// The fields the Edit Application form can change (the resume is handled on its own, with resumeDetails)
 const EDITABLE_FIELDS = [
   'company',
   'position',
@@ -29,7 +29,6 @@ const EDITABLE_FIELDS = [
   'dateApplied',
   'jobPostingUrl',
   'recruiters',
-  'resume',
   'notes',
 ]
 
@@ -152,32 +151,39 @@ router.post(
 /**
  * PATCH /api/applications/:id  (Bertin #43, front-end: updateApplication)
  * Body: any fields to change. A new status also adds { status, date } to statusHistory.
- * 200 -> the updated application. 404 not found.
+  * 200 -> the updated application. 404 not found. 400 a field fails its check (same checks as create).
  */
-router.patch('/:id', async (req, res) => {
-  // Find this user's application (someone else's gets the same 404 as a missing one)
-  const application = await Application.findOne({ _id: req.params.id, user: req.user.id })
-  if (!application) throw httpError(404, 'Application not found')
-  const changes = req.body ?? {}
+router.patch(
+  '/:id',
+  validate(
+    // Company and position can be left out, but if they're sent they can't be empty
+    body('company', 'Company is required').optional().isString().trim().notEmpty(),
+    body('position', 'Position is required').optional().isString().trim().notEmpty(),
+    ...OPTIONAL_FIELD_RULES,
+  ),
+  async (req, res) => {
+    // Find this user's application (someone else's gets the same 404 as a missing one)
+    const application = await Application.findOne({ _id: req.params.id, user: req.user.id })
+    if (!application) throw httpError(404, 'Application not found')
+    const changes = req.body // already checked by the rules above
 
-  // Company and position can be left out, but they can't be changed to empty
-  if (changes.company !== undefined && isBlank(changes.company)) throw httpError(400, 'Company is required')
-  if (changes.position !== undefined && isBlank(changes.position)) throw httpError(400, 'Position is required')
+    // A new status is also added to the status history, with today's date
+    if (changes.status && changes.status !== application.status) {
+      application.statusHistory.push({ status: changes.status, date: todayString() })
+    }
 
-  // A new status is also added to the status history, with today's date
-  if (changes.status && changes.status !== application.status) {
-    application.statusHistory.push({ status: changes.status, date: todayString() })
-  }
+    // Only copy the fields the Edit form can change. The id, status history, archive, offer and
+    // interview rounds can't be changed here (archive, offer and rounds have their own routes).
+    for (const field of EDITABLE_FIELDS) {
+      if (changes[field] !== undefined) application[field] = changes[field]
+    }
+    // #54: a new resume, or null when it was removed
+    if (changes.resume !== undefined) application.resume = resumeDetails(changes.resume)
 
-  // Only copy the fields the Edit form can change. The id, status history, archive, offer and
-  // interview rounds can't be changed here (archive, offer and rounds have their own routes).
-  for (const field of EDITABLE_FIELDS) {
-    if (changes[field] !== undefined) application[field] = changes[field]
-  }
-
-  await application.save() // write the changes to the database
-  res.json(application)
-})
+    await application.save() // write the changes to the database
+    res.json(application)
+  },
+)
 
 /**
  * DELETE /api/applications/:id  (Bertin #46, front-end: deleteApplication)
