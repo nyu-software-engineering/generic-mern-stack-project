@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import axios from "axios";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 
@@ -16,6 +16,7 @@ import ViewDetails from "./pages/ViewDetails";
 import EditProfile from "./pages/EditProfile";
 import Verification from "./pages/Verification";
 import PaymentMethods from "./pages/PaymentMethods";
+import { authHeaders, clearSession } from "./auth.js";
 
 import "./App.css";
 
@@ -35,6 +36,7 @@ function App() {
     });
 
     const activeUserId = user?.id;
+    const sessionVersion = useRef(0);
 
     useEffect(() => {
         if (!activeUserId) {
@@ -46,7 +48,7 @@ function App() {
         async function fetchSavedListings() {
             try {
                 const response = await axios.get("/api/saved", {
-                    headers: { "x-user-id": activeUserId },
+                    headers: authHeaders(),
                     signal: controller.signal,
                 });
 
@@ -70,13 +72,15 @@ function App() {
     }, [activeUserId]);
 
     function handleLogout() {
-        localStorage.removeItem("user");
+        sessionVersion.current++;
+        clearSession();
         setUser(null);
         setSavedListings([]);
         setSaveError("");
     }
 
     function handleAccountChange(newUser) {
+        sessionVersion.current++;
         setSavedListings([]);
         setSaveError("");
         setUser(newUser);
@@ -88,10 +92,12 @@ function App() {
             return;
         }
 
+        const version = sessionVersion.current;
+
         setSaveError("");
 
         const config = {
-            headers: { "x-user-id": activeUserId },
+            headers: authHeaders(),
         };
 
         try {
@@ -101,9 +107,20 @@ function App() {
                 await axios.post(`/api/saved/${id}`, null, config);
             }
 
+            if (version !== sessionVersion.current) {
+                return;
+            }
+
             const response = await axios.get("/api/saved", config);
-            setSavedListings(response.data);
+
+            if (version === sessionVersion.current) {
+                setSavedListings(response.data);
+            }
         } catch (error) {
+            if (version !== sessionVersion.current) {
+                return;
+            }
+
             console.error("Error updating saved listings:", error);
             setSaveError(
                 "Could not update saved listings. Please try again."
@@ -163,6 +180,7 @@ function App() {
                             <Profile
                                 user={user}
                                 savedListings={savedListings}
+                                onToggleSave={toggleSave}
                                 onLogout={handleLogout}
                             />
                         }
