@@ -5,10 +5,26 @@ import app from '../app.js';
 use(chaiHttp);
 
 describe('Saved hotels routes', () => {
+  let agent;
+
+  before((done) => {
+    agent = request.agent(app);
+    agent
+      .post('/api/auth/login')
+      .send({ email: 'test@hotelplanner.com', password: 'password123' })
+      .end((err, res) => {
+        expect(res).to.have.status(200);
+        done();
+      });
+  });
+
+  after(() => {
+    agent.close();
+  });
+
   describe('GET /api/saved', () => {
     it('gets the list of hotel', (done) => {
-      request
-        .execute(app)
+      agent
         .get('/api/saved')
         .end((err, res) => {
           expect(err).to.be.null;
@@ -27,6 +43,16 @@ describe('Saved hotels routes', () => {
           done();
         });
     });
+
+    it('responds 401 when not logged in', (done) => {
+      request
+        .execute(app)
+        .get('/api/saved')
+        .end((err, res) => {
+          expect(res).to.have.status(401);
+          done();
+        });
+    });
   });
 
   describe('POST /api/saved', () => {
@@ -36,8 +62,7 @@ describe('Saved hotels routes', () => {
         name: 'The Big Egg',
         location: 'Smallville, Kansas',
       };
-      request
-        .execute(app)
+      agent
         .post('/api/saved')
         .send(newHotel)
         .end((err, res) => {
@@ -49,8 +74,7 @@ describe('Saved hotels routes', () => {
           });
 
           //check if add is successfull
-          request
-            .execute(app)
+          agent
             .get('/api/saved')
             .end((err2, res) => {
               const ids = res.body.map((h) => h.id);
@@ -66,21 +90,18 @@ describe('Saved hotels routes', () => {
         name: 'Churrovania',
         location: 'New York, New York',
       };
-      request
-        .execute(app)
+      agent
         .post('/api/saved')
         .send(newHotel)
         .end(() => {
-          request
-            .execute(app)
+          agent
             .post('/api/saved')
             .send(newHotel)
             .end((err, res) => {
               expect(err).to.be.null;
               expect(res).to.have.status(200);
               expect(res.body.id).to.equal('SUPERCHURRO');
-              request
-                .execute(app)
+              agent
                 .get('/api/saved')
                 .end((err2, list) => {
                   const matches = list.body.filter(
@@ -94,14 +115,31 @@ describe('Saved hotels routes', () => {
     });
 
     it('responds 400 when id or name is missing', (done) => {
-      request
-        .execute(app)
+      agent
         .post('/api/saved')
         .send({ location: 'Nowhere' })
         .end((err, res) => {
           expect(res).to.have.status(400);
           expect(res.body).to.have.property('error');
           done();
+        });
+    });
+
+    it("doesn't show one user's saved hotel to another user", (done) => {
+      const otherUser = request.agent(app);
+      otherUser
+        .post('/api/auth/login')
+        .send({ email: '123@gmail.com', password: '123' })
+        .end(() => {
+          otherUser
+            .get('/api/saved')
+            .end((err, res) => {
+              expect(res).to.have.status(200);
+              const ids = res.body.map((h) => h.id);
+              expect(ids).to.not.include('testy-tester-hotel');
+              otherUser.close();
+              done();
+            });
         });
     });
   });
@@ -113,13 +151,11 @@ describe('Saved hotels routes', () => {
         name: 'Update test motel',
         location: 'Testville',
       };
-      request
-        .execute(app)
+      agent
         .post('/api/saved')
         .send(testHotel)
         .end(() => {
-          request
-            .execute(app)
+          agent
             .post('/api/saved/UPDATE-ME')
             .send({ description: 'Updated by a test' })
             .end((err, res) => {
@@ -130,8 +166,7 @@ describe('Saved hotels routes', () => {
                 'Updated by a test',
               );
 
-              request
-                .execute(app)
+              agent
                 .get('/api/saved')
                 .end((err2, list) => {
                   const hotel = list.body.find((h) => h.id === 'UPDATE-ME');
@@ -143,8 +178,7 @@ describe('Saved hotels routes', () => {
     });
 
     it('responds 400 when description is an issue/missing', (done) => {
-      request
-        .execute(app)
+      agent
         .post('/api/saved/UPDATE-ME')
         .send({})
         .end((err, res) => {
@@ -154,8 +188,7 @@ describe('Saved hotels routes', () => {
     });
 
     it('responds 404 for a hotel that is not saved', (done) => {
-      request
-        .execute(app)
+      agent
         .post('/api/saved/NOHOTEL')
         .send({ description: 'crash' })
         .end((err, res) => {
@@ -172,21 +205,18 @@ describe('Saved hotels routes', () => {
         name: 'Delete Test Inn',
         location: 'Testville',
       };
-      request
-        .execute(app)
+      agent
         .post('/api/saved')
         .send(testHotel)
         .end(() => {
-          request
-            .execute(app)
+          agent
             .delete('/api/saved/DELETE-ME')
             .end((err, res) => {
               expect(err).to.be.null;
               expect(res).to.have.status(200);
               expect(res.body).to.include({ id: 'DELETE-ME' });
 
-              request
-                .execute(app)
+              agent
                 .get('/api/saved')
                 .end((err2, list) => {
                   const ids = list.body.map((h) => h.id);
@@ -198,8 +228,7 @@ describe('Saved hotels routes', () => {
     });
 
     it('responds 404 for a hotel that is not saved', (done) => {
-      request
-        .execute(app)
+      agent
         .delete('/api/saved/KJSJNJDSF')
         .end((err, res) => {
           expect(res).to.have.status(404);
