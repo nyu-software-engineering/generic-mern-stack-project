@@ -352,6 +352,19 @@ describe('PATCH /api/applications/:id checks the data with express-validator', (
   })
 })
 
+describe("another account can't edit your application", () => {
+  // They get 404, as if it didn't exist, and the application is unchanged
+  it('responds 404 and changes nothing', async () => {
+    const res = await request
+      .execute(app)
+      .patch('/api/applications/app-1')
+      .set(await otherAccountHeader())
+      .send({ company: 'Hacked' })
+    expect(res).to.have.status(404)
+    expect((await Application.findById('app-1')).company).to.equal('Stripe')
+  })
+})
+
 describe('PATCH /api/applications/:id saves recruiters and the resume', () => {
   // New recruiter contacts replace the old ones (#49)
   it('saves the new recruiter contacts', async () => {
