@@ -213,6 +213,47 @@ describe('GET /api/applications/duplicate', () => {
   })
 })
 
+describe('new applications belong to the logged-in account', () => {
+  /** Signs up a second account and returns the header that logs requests in as it */
+  async function otherAccountHeader() {
+    const res = await request
+      .execute(app)
+      .post('/api/auth/signup')
+      .send({ fullName: 'Sam Lee', email: 'sam.lee@example.com', password: 'password123' })
+    return { Authorization: `Bearer ${res.body.token}` }
+  }
+
+  // A new application shows up in the dashboard list, which reads from MongoDB too
+  it('appears in your list of applications', async () => {
+    const created = await request
+      .execute(app)
+      .post('/api/applications')
+      .set(authHeader())
+      .send({ company: 'Acme', position: 'Intern' })
+    const list = await request.execute(app).get('/api/applications').set(authHeader())
+    expect(list.body.map((application) => application.id)).to.include(created.body.id)
+  })
+
+  // Someone else's new application is not in your list
+  it("does not appear in another account's list", async () => {
+    const other = await otherAccountHeader()
+    await request.execute(app).post('/api/applications').set(other).send({ company: 'Acme', position: 'Intern' })
+    const list = await request.execute(app).get('/api/applications').set(authHeader())
+    expect(list.body.some((application) => application.company === 'Acme')).to.equal(false)
+  })
+
+  // The duplicate check only looks at your own applications (#17)
+  it("does not count another account's application as a duplicate", async () => {
+    const res = await request
+      .execute(app)
+      .get('/api/applications/duplicate')
+      .set(await otherAccountHeader())
+      .query({ company: 'Stripe', position: 'Software Engineering Intern' })
+    expect(res).to.have.status(200)
+    expect(res.body).to.equal(null)
+  })
+})
+
 describe('PATCH /api/applications/:id', () => {
   // The Edit form sends the changed fields, and the response is the updated application
   it('updates the fields that were sent and responds with the application', async () => {
