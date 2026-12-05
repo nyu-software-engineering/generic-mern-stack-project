@@ -1,22 +1,14 @@
-import express from 'express';
+import express from "express";
+import mongoose from "mongoose";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
+import { body, matchedData } from "express-validator";
 import mongoose from "mongoose";
 import Listing from "../models/Listing.js";
 import PaymentMethod from "../models/PaymentMethod.js";
-import { matchedData } from "express-validator";
 import { authenticate, requireAuth } from "../middleware/auth.js";
 import { listingRules, handleValidation } from "../validators/listingRules.js";
-
-const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-const formatDate = date => {
-    const [year, month, day] = date.split("-");
-    return `${months[Number(month) - 1]} ${Number(day)}`;
-};
-
-const formatPrice = amount => `$${amount.toLocaleString("en-US")}`;
 
 const router = express.Router();
 
@@ -31,55 +23,62 @@ router.get("/api/users/me/listings", requireAuth, async (req, res) => {
     });
 });
 
-router.delete("/api/users/me/listings/:listingId", (req,res) => {
-    const index = listings.findIndex(listing => listing.id === Number(req.params.listingId));
-    if (index === -1){
+router.delete("/api/users/me/listings/:listingId", requireAuth, async (req, res) => {
+    if (!mongoose.isValidObjectId(req.params.listingId)) {
         return res.status(404).json({ error: "Listing not found." });
     }
-    if (listings[index].ownerId != req.userId){
-        return res.status(403).json({ error: "You can only delete your own listings." });
-    }
-    listings.splice(index, 1);
-    res.status(204).end();
-});
 
-router.put("/api/listings/:listingId", (req, res) => {
-    const listing = listings.find(listing => listing.id === Number(req.params.listingId));
-
+    const listing = await Listing.findById(req.params.listingId);
     if (!listing) {
         return res.status(404).json({ error: "Listing not found." });
     }
-    if (listing.ownerId !== req.userId) {
-        return res.status(403).json({ error: "You can only edit your own listings." });
+    if (String(listing.ownerId) !== req.userId) {
+        return res.status(403).json({ error: "You can only delete your own listings." });
     }
 
-    const allowed = ["title", "location", "price", "availability", "startDate", "endDate", "description", "image", "photos", "active"];
-    for (const field of allowed) {
-        if (req.body[field] !== undefined) {
-            listing[field] = req.body[field];
-        }
-    }
-
-    res.json(listing);
+    await listing.deleteOne();
+    res.status(204).end();
 });
 
+router.put("/api/listings/:listingId", requireAuth, listingRules(true),
+    body("active").optional().isBoolean().withMessage("active must be true or false.").toBoolean(), handleValidation, async (req, res) => {
+        if (!mongoose.isValidObjectId(req.params.listingId)) {
+            return res.status(404).json({ error: "Listing not found." });
+        }
+
+        const listing = await Listing.findById(req.params.listingId);
+        if (!listing) {
+            return res.status(404).json({ error: "Listing not found." });
+        }
+        if (String(listing.ownerId) !== req.userId) {
+            return res.status(403).json({ error: "You can only edit your own listings." });
+        }
+
+        listing.set(matchedData(req, { locations: ["body"] }));
+        if (listing.startDate > listing.endDate) {
+            return res.status(400).json({ error: "startDate must be on or before endDate." });
+        }
+
+        await listing.save();
+        res.json(listing);
+    }
+);
+
 router.get("/api/listings", async (req, res) => {
-    const found = await Listing.find({ active: true }).sort({ createdAt: -1 });
-    res.json(found);
+    const listings = await Listing.find({ active: true }).sort({ createdAt: -1 });
+    res.json(listings);
 });
 
 router.get("/api/listings/:listingId", async (req, res) => {
-    const { listingId } = req.params;
-
-    if (!mongoose.isValidObjectId(listingId)) {
+    if (!mongoose.isValidObjectId(req.params.listingId)) {
         return res.status(404).json({ error: "Listing not found." });
     }
 
-    const listing = await Listing.findById(listingId);
-
-    if (!listing || (!listing.active && listing.ownerId !== req.userId)) {
+    const listing = await Listing.findById(req.params.listingId);
+    if (!listing || (!listing.active && String(listing.ownerId) !== req.userId)) {
         return res.status(404).json({ error: "Listing not found." });
     }
+
     res.json(listing);
 });
 
@@ -95,11 +94,11 @@ const storage = multer.diskStorage({
 
 const upload = multer({
     storage: storage,
-    limits: { fileSize: 5 * 1024 * 1024 }, 
+    limits: { fileSize: 5 * 1024 * 1024 },
     fileFilter: (req, file, cb) => cb(null, file.mimetype.startsWith("image/")), 
 });
 
-router.post("/api/uploads/listing-images", upload.array("photos", 10), (req, res) => {
+router.post("/api/uploads/listing-images", requireAuth, upload.array("photos", 10), (req, res) => {
     if (!req.files || req.files.length === 0) {
         return res.status(400).json({ error: "No images uploaded." });
     }
