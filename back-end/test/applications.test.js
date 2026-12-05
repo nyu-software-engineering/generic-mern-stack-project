@@ -76,11 +76,11 @@ describe('POST /api/applications', () => {
 
   // A missing required field is rejected with a clear message, and nothing is saved
   it('responds 400 when the company is missing', async () => {
-    const count = db.applications.length
+    const count = await Application.countDocuments()
     const res = await request.execute(app).post('/api/applications').set(authHeader()).send({ position: 'Intern' })
     expect(res).to.have.status(400)
     expect(res.body.error).to.equal('Company is required')
-    expect(db.applications).to.have.length(count) // nothing was saved
+    expect(await Application.countDocuments()).to.equal(count) // nothing was saved
   })
 
   // Only spaces counts as empty, so it's rejected too
