@@ -1,32 +1,28 @@
 import axios from "axios";
 
 const fetchArticles = () => {
-  return axios
-    .get("/api/articles")
-    .then((response) => ({ ...response, data: response.data.articles }));
-  // return axios.get(url) // returns a promise, use .data
+  return axios.get("/api/articles").then((response) => ({
+    ...response,
+    data: response.data.articles,
+  }));
 };
 
-const fetchMoreArticles = (searchTerm, start = 0, limit = 3) => {
-  return axios
-    .get("/api/articles/search", {
-      params: {
-        q: searchTerm,
-        start: start,
-        limit: limit,
-      },
-    })
-    .then((response) => ({
-      ...response,
-      data: response.data.articles,
-    }));
+const fetchMoreArticles = async (searchTerm, start = 0, limit = 3) => {
+  const response = await axios.get("/api/articles/search", {
+    params: {
+      q: searchTerm,
+      start,
+      limit,
+    },
+  });
+
+  return response.data;
 };
 
 const findArticleById = (articles, id) => {
   return articles.find((article) => String(article.id) === String(id));
 };
 
-// search if title, keywords or jargon terms contain searchTerm. topic is selected using buttons
 const searchArticles = (articles, searchTerm, topic) => {
   const term = (searchTerm || "").trim().toLowerCase();
 
@@ -57,4 +53,4 @@ const searchArticles = (articles, searchTerm, topic) => {
   });
 };
 
-export { fetchArticles, findArticleById, searchArticles, fetchMoreArticles };
+export { fetchArticles, fetchMoreArticles, findArticleById, searchArticles };
