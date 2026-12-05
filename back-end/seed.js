@@ -15,9 +15,10 @@ await connectToDb();
 
 for (const h of initialSavedHotels) {
   await SavedHotel.updateOne(
-    { hotelId: h.id },
+    { username: 'testuser', hotelId: h.id },
     {
       $setOnInsert: {
+        username: 'testuser',
         hotelId: h.id,
         name: h.name,
         location: h.location || '',
@@ -32,9 +33,10 @@ for (const h of initialSavedHotels) {
 
 for (const b of initialBookings) {
   await Bookings.updateOne(
-    { hotelId: b.id },
+    { username: 'testuser', hotelId: b.id },
     {
       $setOnInsert: {
+        username: 'testuser',
         hotelId: b.id,
         name: b.name,
         location: b.location || '',

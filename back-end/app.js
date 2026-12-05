@@ -94,7 +94,6 @@ app.post('/api/auth/signup', async (req, res) => {
 // =====Sign Up Sign In End=====
 
 // ===== USER AUTHENTICATION =====
-
 // Login API
 app.post('/api/auth/login', async (req, res) => {
   try {
@@ -165,10 +164,10 @@ app.post('/api/auth/logout', (req, res) => {
 // ===== USER AUTHENTICATION END =====
 
 // ===== SAVED HOTELS =====
-app.get('/api/saved', async (req, res) => {
-  //get all saved hotels
+app.get('/api/saved', authenticateUser, async (req, res) => {
+  //get all hotels for a user
   try {
-    const saved = await SavedHotel.find({}).exec();
+    const saved = await SavedHotel.find({ username: req.user.username }).exec();
     return res.json(saved.map((h) => h.toClient()));
   } catch (err) {
     console.error(err);
@@ -176,22 +175,25 @@ app.get('/api/saved', async (req, res) => {
   }
 });
 
-app.post(//add a hotel to the saved list
+app.post(//add a hotel
   '/api/saved',
+  authenticateUser,
   body('id').notEmpty().withMessage('hotel must have an id and name'),
   body('name').isString().trim().notEmpty().withMessage('hotel must have an id and name'),
   body(['location', 'date', 'description', 'imageSrc']).optional().isString(),
   validate,
   async (req, res) => {
     try {
+      const username = req.user.username;
       const hotelId = String(req.body.id);
 
-      const alreadySaved = await SavedHotel.findOne({ hotelId }).exec();
+      const alreadySaved = await SavedHotel.findOne({ username, hotelId }).exec();
       if (alreadySaved) {
         return res.json(alreadySaved.toClient());
       }
 
       const newHotel = await new SavedHotel({
+        username,
         hotelId,
         name: req.body.name,
         location: req.body.location || '',
@@ -208,13 +210,17 @@ app.post(//add a hotel to the saved list
   },
 );
 
-app.post(//update hotel's description
+app.post(//update one of the hotels
   '/api/saved/:id',
+  authenticateUser,
   body('description').isString().withMessage('description must be string type'),
   validate,
   async (req, res) => {
     try {
-      const hotel = await SavedHotel.findOne({ hotelId: req.params.id }).exec();
+      const hotel = await SavedHotel.findOne({
+        username: req.user.username,
+        hotelId: req.params.id,
+      }).exec();
       if (!hotel) {
         return res.status(404).json({ error: 'did not find saved hotel' });
       }
@@ -229,10 +235,13 @@ app.post(//update hotel's description
   },
 );
 
-app.delete('/api/saved/:id', async (req, res) => {
+app.delete('/api/saved/:id', authenticateUser, async (req, res) => {
   //remove a saved hotel
   try {
-    const hotel = await SavedHotel.findOne({ hotelId: req.params.id }).exec();
+    const hotel = await SavedHotel.findOne({
+      username: req.user.username,
+      hotelId: req.params.id,
+    }).exec();
     if (!hotel) {
       return res.status(404).json({ error: 'hotel not found' });
     }
@@ -266,10 +275,9 @@ app.get('/api/profile/stays', authenticateUser, (req, res) => {
 // ===== PROFILE END =====
 
 // ===== CURRENT BOOKINGS START =====
-
-app.get('/api/bookings', async (req, res) => {//get all bookings
+app.get('/api/bookings', authenticateUser, async (req, res) => {//get all bookings
   try {
-    const bookings = await Bookings.find({}).exec();
+    const bookings = await Bookings.find({ username: req.user.username }).exec();
     return res.json(bookings.map((b) => b.toClient()));
   } catch (err) {
     console.error(err);
@@ -277,22 +285,25 @@ app.get('/api/bookings', async (req, res) => {//get all bookings
   }
 });
 
-app.post( //add a hotel to the bookings
+app.post( //book a hotel to the bookings
   '/api/bookings',
+  authenticateUser,
   body('id').notEmpty().withMessage('booking must have an id and name'),
   body('name').isString().trim().notEmpty().withMessage('booking must have an id and name'),
   body(['location', 'description', 'imageSrc']).optional().isString(),
   validate,
   async (req, res) => {
     try {
+      const username = req.user.username;
       const hotelId = String(req.body.id);
 
-      const alreadyBooked = await Bookings.findOne({ hotelId }).exec();
+      const alreadyBooked = await Bookings.findOne({ username, hotelId }).exec();
       if (alreadyBooked) {
         return res.json(alreadyBooked.toClient());
       }
 
       const newBooking = await new Bookings({
+        username,
         hotelId,
         name: req.body.name,
         location: req.body.location || '',
@@ -312,16 +323,20 @@ app.post( //add a hotel to the bookings
   },
 );
 
-app.post(//update a booking's notes, dates and times
-    '/api/bookings/:id',
-    body(['description', 'checkIn', 'checkOut'])
-      .isString()
-      .withMessage('description, checkIn, and checkOut must be string type'),
-    body(['checkInTime', 'checkOutTime']).optional().isString(),
-    validate,
+app.post(//update a bookings notes, date, time
+  '/api/bookings/:id',
+  authenticateUser,
+  body(['description', 'checkIn', 'checkOut'])
+    .isString()
+    .withMessage('description, checkIn, and checkOut must be string type'),
+  body(['checkInTime', 'checkOutTime']).optional().isString(),
+  validate,
   async (req, res) => {
     try {
-      const booking = await Bookings.findOne({ hotelId: req.params.id }).exec();
+      const booking = await Bookings.findOne({
+        username: req.user.username,
+        hotelId: req.params.id,
+      }).exec();
       if (!booking) {
         return res.status(404).json({ error: 'did not find booking' });
       }
@@ -342,11 +357,13 @@ app.post(//update a booking's notes, dates and times
   },
 );
 
-
-app.delete('/api/bookings/:id', async (req, res) => {
+app.delete('/api/bookings/:id', authenticateUser, async (req, res) => {
   //remove a booking
   try {
-    const booking = await Bookings.findOne({ hotelId: req.params.id }).exec();
+    const booking = await Bookings.findOne({
+      username: req.user.username,
+      hotelId: req.params.id,
+    }).exec();
     if (!booking) {
       return res.status(404).json({ error: 'did not find booking' });
     }
