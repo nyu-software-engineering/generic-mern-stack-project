@@ -3,17 +3,15 @@ import multer from "multer";
 import path from "path";
 import fs from "fs";
 import User from "../models/User.js";
-import listings from "../data/listings.js";
 import { authenticate, requireAuth } from "../middleware/auth.js";
 import reviews from "../data/reviews.js";
 import SavedList from "../models/SavedList.js";
+import Listing from "../models/Listing.js";
 import Review from "../models/Review.js";
 
 const app = express.Router();
 
-// Profile routes identify the user from a verified JWT (not from x-user-id).
-// The reviews and /api/saved routes below are other features and still use the
-// app-wide req.userId.
+// Profile and saved listing routes identify the user from a verified JWT.
 const auth = [authenticate, requireAuth];
 
 const AVATAR_DIR = "public/uploads/avatars";
@@ -38,6 +36,7 @@ function removeAvatarFile(photo) {
   fs.unlink(path.join(AVATAR_DIR, path.basename(photo)), () => {});
 }
 
+
 app.get("/api/users/me", auth, async (req, res) => {
   const user = await User.findById(req.userId);
 
@@ -47,6 +46,7 @@ app.get("/api/users/me", auth, async (req, res) => {
 
   res.json(user);
 });
+
 
 app.put("/api/users/me", auth, async (req, res) => {
   const user = await User.findById(req.userId);
@@ -79,6 +79,7 @@ app.put("/api/users/me", auth, async (req, res) => {
   res.json(user);
 });
 
+
 app.post("/api/users/me/photo", auth, async (req, res) => {
   const user = await User.findById(req.userId);
 
@@ -105,6 +106,7 @@ app.post("/api/users/me/photo", auth, async (req, res) => {
   });
 });
 
+
 app.delete("/api/users/me/photo", auth, async (req, res) => {
   const user = await User.findById(req.userId);
 
@@ -117,6 +119,7 @@ app.delete("/api/users/me/photo", auth, async (req, res) => {
   await user.save();
   res.json(user);
 });
+
 
 app.put("/api/users/me/verifications", auth, async (req, res) => {
   const user = await User.findById(req.userId);
@@ -140,31 +143,23 @@ app.put("/api/users/me/verifications", auth, async (req, res) => {
 
 // Saved listings middleware
 
-// Temporary mock identity until shared JWT middleware is integrated.
-function requireSavedListUser(req, res, next) {
-  const userId = req.get("x-user-id");
+async function requireSavedListUser(req, res, next) {
+  const user = await User.exists({ _id: req.userId });
 
-  if (!userId) {
-    return res.status(401).json({
-      error: "Sign in to manage saved listings."
-    });
-  }
-
-  if (!users.some((user) => user.id === userId)) {
+  if (!user) {
     return res.status(404).json({
       error: "User not found"
     });
   }
 
-  req.savedListUserId = userId;
   next();
 }
 
-function validateSavedListingId(req, res, next) {
-  const rawId = req.params.listingId;
-  const listingId = Number(rawId);
 
-  if (!/^[1-9]\d*$/.test(rawId) || !Number.isSafeInteger(listingId)) {
+function validateSavedListingId(req, res, next) {
+  const listingId = req.params.listingId;
+
+  if (!/^[a-fA-F0-9]{24}$/.test(listingId)) {
     return res.status(400).json({
       error: "Invalid listing ID"
     });
@@ -174,25 +169,28 @@ function validateSavedListingId(req, res, next) {
   next();
 }
 
-
 // Retrieve saved listings from MongoDB
 
 async function getSavedListings(req, res) {
   const savedList = await SavedList.findById(
-    req.savedListUserId
+    req.userId
   ).lean();
 
-  const savedIds = new Set(savedList?.listingIds ?? []);
-
-  const savedListings = listings.filter(
-    (listing) => savedIds.has(listing.id) && listing.active !== false
+  const savedIds = (savedList?.listingIds ?? []).filter(
+    (id) => /^[a-fA-F0-9]{24}$/.test(String(id))
   );
+
+  const savedListings = await Listing.find({
+    _id: { $in: savedIds },
+    active: { $ne: false },
+  });
 
   return res.json(savedListings);
 }
 
 app.get(
   ["/api/saved", "/api/users/me/saved-listings"],
+  auth,
   requireSavedListUser,
   getSavedListings
 );
@@ -202,16 +200,16 @@ app.get(
 
 app.post(
   "/api/saved/:listingId",
+  auth,
   requireSavedListUser,
   validateSavedListingId,
   async (req, res) => {
-    const { savedListUserId, savedListingId } = req;
+    const { userId, savedListingId } = req;
 
-    const exists = listings.some(
-      (listing) =>
-        listing.id === savedListingId &&
-        listing.active !== false
-    );
+    const exists = await Listing.exists({
+      _id: savedListingId,
+      active: { $ne: false },
+    });
 
     if (!exists) {
       return res.status(404).json({
@@ -220,30 +218,39 @@ app.post(
     }
 
     const savedList = await SavedList.findOneAndUpdate(
-      { _id: savedListUserId },
+      { _id: userId },
       { $addToSet: { listingIds: savedListingId } },
       { upsert: true, returnDocument: "after" }
-    );
+    ).lean();
 
-    return res.json(savedList.listingIds);
+    const savedIds = savedList.listingIds
+      .filter((id) => /^[a-fA-F0-9]{24}$/.test(String(id)))
+      .map(String);
+
+    return res.json(savedIds);
   }
 );
 
 
-// Remove a saved listig from MongoDB
+// Remove a saved listing from MongoDB
 
 app.delete(
   "/api/saved/:listingId",
+  auth,
   requireSavedListUser,
   validateSavedListingId,
   async (req, res) => {
     const savedList = await SavedList.findOneAndUpdate(
-      { _id: req.savedListUserId },
+      { _id: req.userId },
       { $pull: { listingIds: req.savedListingId } },
       { returnDocument: "after" }
-    );
+    ).lean();
 
-    return res.json(savedList?.listingIds ?? []);
+    const savedIds = (savedList?.listingIds ?? [])
+      .filter((id) => /^[a-fA-F0-9]{24}$/.test(String(id)))
+      .map(String);
+
+    return res.json(savedIds);
   }
 );
 
@@ -254,6 +261,7 @@ app.get("/api/users/me/reviews", auth, async (req, res) => {
 
   res.json(myReviews);
 });
+
 
 app.get("/api/users/:userId/reviews/received", async (req, res) => {
   const userId = req.params.userId;
@@ -269,6 +277,7 @@ app.get("/api/users/:userId/reviews/received", async (req, res) => {
 
   res.json(receivedReviews);
 });
+
 
 app.get("/api/users/:userId/reviews/submitted", async (req, res) => {
   const userId = req.params.userId;
@@ -342,9 +351,11 @@ app.post("/api/reviews/:reviewId/like", async (req, res) => {
   res.json(review);
 });
 
+
 app.post("/api/auth/logout", async (req, res) => {
   res.status(204).end();
 });
+
 
 app.get("/api/users/me/payment-methods", auth, async (req, res) => {
   const user = await User.findById(req.userId);
@@ -355,6 +366,7 @@ app.get("/api/users/me/payment-methods", auth, async (req, res) => {
 
   res.json(user.paymentMethods);
 });
+
 
 app.post("/api/users/me/payment-methods", auth, async (req, res) => {
   const user = await User.findById(req.userId);
@@ -377,6 +389,7 @@ app.post("/api/users/me/payment-methods", auth, async (req, res) => {
   res.status(201).json(user.paymentMethods);
 });
 
+
 app.put("/api/users/me/payment-methods/:methodId/default", auth, async (req, res) => {
   const user = await User.findById(req.userId);
 
@@ -391,6 +404,7 @@ app.put("/api/users/me/payment-methods/:methodId/default", auth, async (req, res
   await user.save();
   res.json(user.paymentMethods);
 });
+
 
 app.delete("/api/users/me/payment-methods/:methodId", auth, async (req, res) => {
   const user = await User.findById(req.userId);
@@ -407,11 +421,13 @@ app.delete("/api/users/me/payment-methods/:methodId", auth, async (req, res) => 
   res.json(user.paymentMethods);
 });
 
+
 // Bad input that reaches the database (wrong type, failed validation) is a 400.
 app.use((err, req, res, next) => {
   if (err.name === "ValidationError" || err.name === "CastError") {
     return res.status(400).json({ error: "Invalid input." });
   }
+
   next(err);
 });
 
