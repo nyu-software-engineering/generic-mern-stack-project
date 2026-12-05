@@ -36,9 +36,9 @@ router.get("/search", async (req, res) => {
   }
 
   try {
-    const articles = await searchAvailableArticles(q, start, limit);
+    const result = await searchAvailableArticles(q, start, limit);
 
-    return res.json({ articles: articles });
+    return res.json(result);
   } catch (err) {
     console.error(err.message);
 
