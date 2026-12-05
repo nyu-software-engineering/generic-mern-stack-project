@@ -11,6 +11,15 @@ import { authHeader, DEMO_USER_ID } from './helpers.js'
 
 use(chaiHttp)
 
+/** Signs up a second account and returns the header that logs requests in as it */
+async function otherAccountHeader() {
+  const res = await request
+    .execute(app)
+    .post('/api/auth/signup')
+    .send({ fullName: 'Sam Lee', email: 'sam.lee@example.com', password: 'password123' })
+  return { Authorization: `Bearer ${res.body.token}` }
+}
+
 describe('POST /api/applications', () => {
   // The basic case: sending a company and position creates an application with a new id
   it('creates the application and responds 201 with it', async () => {
@@ -214,15 +223,6 @@ describe('GET /api/applications/duplicate', () => {
 })
 
 describe('new applications belong to the logged-in account', () => {
-  /** Signs up a second account and returns the header that logs requests in as it */
-  async function otherAccountHeader() {
-    const res = await request
-      .execute(app)
-      .post('/api/auth/signup')
-      .send({ fullName: 'Sam Lee', email: 'sam.lee@example.com', password: 'password123' })
-    return { Authorization: `Bearer ${res.body.token}` }
-  }
-
   // A new application shows up in the dashboard list, which reads from MongoDB too
   it('appears in your list of applications', async () => {
     const created = await request
@@ -359,5 +359,13 @@ describe('DELETE /api/applications/:id', () => {
     expect(await Application.countDocuments()).to.equal(applicationCount - 1)
     expect(await Application.findById('app-2')).to.not.equal(null)
     expect(await Event.countDocuments()).to.equal(otherEvents)
+  })
+
+  // Someone else can't delete your application: they get 404, and it and its events stay
+  it("responds 404 for another account's application and deletes nothing", async () => {
+    const res = await request.execute(app).delete('/api/applications/app-1').set(await otherAccountHeader())
+    expect(res).to.have.status(404)
+    expect(await Application.findById('app-1')).to.not.equal(null)
+    expect(await Event.countDocuments({ applicationId: 'app-1' })).to.be.above(0)
   })
 })
