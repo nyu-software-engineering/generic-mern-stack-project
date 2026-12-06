@@ -1,3 +1,5 @@
+import { interestCatalog } from "../shared/interestCatalog.js";
+
 // Deterministic starting state for the ONE shared store.
 // Feature owners add canonical fixtures here in their tasks:
 // users: #97; interests: #94; events/categories: #103; connectionRequests: #111.
@@ -109,18 +111,7 @@ events: [
     status: "active",
   },
 ],
-  interests: [
-    "Coffee",
-    "Running",
-    "Art",
-    "Movies",
-    "Food",
-    "Music",
-    "Study",
-    "Games",
-    "Sports",
-    "Hiking",
-  ],
+  interests: interestCatalog,
   categories: ["Art", "Food", "Games", "Music", "Social", "Sports"],
   connectionRequests: [],
 };
