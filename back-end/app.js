@@ -251,6 +251,7 @@ app.get('/api/profile', (req, res) => {
 app.post('/api/profile/logout', upload.single('image'), (req, res) => {
     currentUser = null
     profile = null
+    res.clearCookie('token')
     res.json(true)
 })
 
@@ -662,6 +663,7 @@ app.post('/api/account/create', async (req, res) => {
     currentUser = newUser
     profile = currentUser.profile
     updateMockData('profile', newUser.profile)
+    sendToken(res, email)
     res.json({ message: 'Account created' })
 })
 
@@ -682,8 +684,7 @@ app.post('/api/account/login', async (req, res) => {
     profile = currentUser.profile
     profile['email'] = email
     updateMockData('profile', profile)
-    console.log(currentUser)
-    console.log('Logged in')
+    sendToken(res, email)
     res.json({ message: 'Logged in' })
 })
 
