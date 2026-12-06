@@ -38,13 +38,6 @@ function toHotel(place) {
   };
 }
 
-function isHotelPlace(place) {
-  return typeof place?.id === 'string' && place.id &&
-    typeof place.displayName?.text === 'string' && place.displayName.text.trim() &&
-    Array.isArray(place.types) &&
-    (place.types.includes('lodging') || place.types.includes('hotel'));
-}
-
 export async function searchGoogleHotels(apiKey, query) {
   const { places = [] } = await requestPlaceData(
     apiKey,
@@ -59,7 +52,8 @@ export async function searchGoogleHotels(apiKey, query) {
   );
 
   return places
-    .filter(isHotelPlace)
+    .filter((place) => place.id && place.displayName?.text &&
+      (place.types?.includes('lodging') || place.types?.includes('hotel')))
     .slice(0, hotelSearchLimit)
     .map(toHotel);
 }
@@ -68,12 +62,7 @@ export async function getGoogleHotel(apiKey, placeId) {
   const place = await requestPlaceData(
     apiKey,
     `places/${encodeURIComponent(placeId)}`,
-    [...placeFields, 'googleMapsUri', 'types'],
+    [...placeFields, 'googleMapsUri'],
   );
-  if (!isHotelPlace(place)) {
-    const error = new Error('Hotel not found');
-    error.status = 404;
-    throw error;
-  }
   return { ...toHotel(place), googleMapsUri: place.googleMapsUri };
 }

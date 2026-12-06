@@ -1,7 +1,7 @@
 import { useState } from "react";
 import EditBooking from "./EditBooking";
 import "./Home&ResultsPage.css";
-import { HotelSearchAndComparison } from "./ResultsPage";
+import { HotelSearchResults } from "./ResultsPage";
 import { useCurBookings } from "../shared_content/SavedCurrentBookings";
 import BookingCard from "../components/BookingCard";
 
@@ -80,18 +80,20 @@ function HomePage() {
     </form>
 
       {search.query && (
-        <button
-          type="button"
-          className="home-search-button"
-          onClick={() => {
-            setSearchText("");
-            setSearch({ query: "", requestId: 0 });
-          }}
-        >
-          ← Back
-        </button>
+        <>
+          <button
+            type="button"
+            className="home-search-button"
+            onClick={() => {
+              setSearchText("");
+              setSearch({ query: "", requestId: 0 });
+            }}
+          >
+            ← Back
+          </button>
+          <HotelSearchResults key={search.requestId} query={search.query} />
+        </>
       )}
-      <HotelSearchAndComparison searchKey={search.requestId} query={search.query} />
 
 
 

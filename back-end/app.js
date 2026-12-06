@@ -402,8 +402,6 @@ app.delete('/api/bookings/:id', authenticateUser, async (req, res) => {
 });
 // ===== CURRENT BOOKINGS END =====
 
-const comparisonLimit = 5;
-
 function sendGooglePlacesError(res, error) {
   if (error.status === 429) {
     return res.status(429).json({ error: 'Google Places request limit reached. Try again later.' });
@@ -439,83 +437,26 @@ app.get('/api/hotels/search', async (req, res) => {
   return res.json({ hotels: hotels.slice(0, hotelSearchLimit) });
 });
 
-async function findHotel(id) {
+app.get('/api/hotels/:id', async (req, res) => {
+  const { id } = req.params;
   const hotel = hotelList.find((item) => item.id === id);
   if (hotel) {
-    return hotel;
+    return res.json({ hotel });
   }
 
   const apiKey = process.env.GOOGLE_PLACES_API_KEY?.trim();
   const placeId = id.slice(googleHotelPrefix.length);
   if (!apiKey || !id.startsWith(googleHotelPrefix) || !/^[\w-]+$/.test(placeId)) {
-    return null;
+    return res.status(404).json({ error: 'Hotel not found' });
   }
 
+  res.set('Cache-Control', 'no-store');
   try {
-    return await getGoogleHotel(apiKey, placeId);
+    return res.json({ hotel: await getGoogleHotel(apiKey, placeId) });
   } catch (error) {
     if (error.status === 404) {
-      return null;
-    }
-    throw error;
-  }
-}
-
-app.get('/api/hotels/comparison', authenticateUser, async (req, res) => {
-  const user = await User.findOne({ username: req.user.username }).select('comparisonHotelIds');
-  if (!user) {
-    return res.status(401).json({ error: 'Not authenticated' });
-  }
-  return res.set('Cache-Control', 'no-store')
-    .json({ hotelIds: user.comparisonHotelIds, limit: comparisonLimit });
-});
-
-app.put(
-  '/api/hotels/comparison',
-  authenticateUser,
-  body('hotelIds').isArray({ max: comparisonLimit })
-    .withMessage(`Choose up to ${comparisonLimit} hotels`),
-  body('hotelIds.*').isString().bail().trim().notEmpty()
-    .withMessage('Each hotel must have a valid ID'),
-  validate,
-  async (req, res) => {
-    const { hotelIds } = req.body;
-    if (new Set(hotelIds).size !== hotelIds.length) {
-      return res.status(400).json({ error: 'Choose each hotel only once' });
-    }
-
-    let hotels;
-    try {
-      hotels = await Promise.all(hotelIds.map(findHotel));
-    } catch (error) {
-      return sendGooglePlacesError(res, error);
-    }
-    if (hotels.some((hotel) => !hotel)) {
-      return res.status(400).json({ error: 'One or more hotels could not be found' });
-    }
-
-    const result = await User.updateOne(
-      { username: req.user.username },
-      { $set: { comparisonHotelIds: hotelIds } },
-    );
-    if (!result.matchedCount) {
-      return res.status(401).json({ error: 'Not authenticated' });
-    }
-    return res.set('Cache-Control', 'no-store').json({ hotelIds, limit: comparisonLimit });
-  },
-);
-
-app.get('/api/hotels/:id', async (req, res) => {
-  try {
-    const hotel = await findHotel(req.params.id);
-    if (!hotel) {
       return res.status(404).json({ error: 'Hotel not found' });
     }
-    if (hotel.source === 'google') {
-      res.set('Cache-Control', 'no-store');
-    }
-    return res.json({ hotel });
-  } catch (error) {
     return sendGooglePlacesError(res, error);
   }
 });

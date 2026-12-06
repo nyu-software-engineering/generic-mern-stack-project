@@ -2,14 +2,13 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import HotelDetails from "../components/HotelDetails";
 import GoogleMapsAttribution from "../components/GoogleMapsAttribution";
-import HotelComparison from "../components/HotelComparison";
 import "./Home&ResultsPage.css";
 
 
 
 // this updat will make us to stay at home page afte clicking search while search results wil pop up
 
-function HotelSearchResults({ query, comparisonOption }) {
+export function HotelSearchResults({ query }) {
   const [hotels, setHotels] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -63,30 +62,14 @@ function HotelSearchResults({ query, comparisonOption }) {
                   <strong>{hotel.name}</strong>
                   {hotel.location && <span>{hotel.location}</span>}
                 </Link>
-                {comparisonOption(hotel)}
               </li>
             ))}
           </ul>
           <GoogleMapsAttribution attributions={attributions} />
         </div>
-      ) : hotels.map((hotel) => (
-        <div key={hotel.id}>
-          <HotelDetails hotel={hotel} />
-          {comparisonOption(hotel)}
-        </div>
-      ))}
+      ) : hotels.map((hotel) => <HotelDetails key={hotel.id} hotel={hotel} />)}
       {!loading && !error && hotels.length === 0 && <p>No hotels found.</p>}
     </section>
-  );
-}
-
-export function HotelSearchAndComparison({ query, searchKey = query }) {
-  return (
-    <HotelComparison>
-      {(comparisonOption) => query && (
-        <HotelSearchResults key={searchKey} query={query} comparisonOption={comparisonOption} />
-      )}
-    </HotelComparison>
   );
 }
 
@@ -97,7 +80,7 @@ export default function ResultsPage() {
   return (
     <main className="homepage results-page">
       <Link to="/">Back to home</Link>
-      <HotelSearchAndComparison query={query} />
+      {query && <HotelSearchResults key={query} query={query} />}
     </main>
   );
 }
