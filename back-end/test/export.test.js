@@ -5,8 +5,9 @@
 import { expect, use } from 'chai'
 import chaiHttp, { request } from 'chai-http'
 import app from '../app.js'
-import { db, todayString } from '../data/store.js'
-import { authHeader } from './helpers.js'
+import { Application } from '../models/index.js'
+import { todayString } from '../utils/ids.js'
+import { authHeader, DEMO_USER_ID } from './helpers.js'
 
 use(chaiHttp)
 
@@ -23,7 +24,7 @@ describe('GET /api/export', () => {
 
   // Without includeArchived, archived applications are left out of the file and the count
   it('leaves out archived applications by default', async () => {
-    const current = db.applications.filter((application) => !application.archived).length
+    const current = await Application.countDocuments({ user: DEMO_USER_ID, archived: false })
     const res = await request.execute(app).get('/api/export').set(authHeader()).query({ format: 'csv' })
     expect(res).to.have.header('x-export-count', String(current))
     expect(res.text.split('\r\n')).to.have.length(current + 1) // + the header row
@@ -36,7 +37,7 @@ describe('GET /api/export', () => {
       .get('/api/export')
       .set(authHeader())
       .query({ format: 'csv', includeArchived: 'true' })
-    expect(res).to.have.header('x-export-count', String(db.applications.length))
+    expect(res).to.have.header('x-export-count', String(await Application.countDocuments({ user: DEMO_USER_ID })))
   })
 
   // The PDF is a real PDF file (it starts with "%PDF")
