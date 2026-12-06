@@ -307,10 +307,23 @@ router.post(
 )
 
 /**
- * PATCH /api/applications/:id/rounds/:roundId  (Ryan #15, front-end: updateInterviewRound)
- * 200 -> the updated round. 404 application or round not found.
+ * PATCH /api/applications/:id/rounds/:roundId  (Bertin #15, front-end: updateInterviewRound)
+ * Body: any of { name, type, date, interviewer, notes }
+ * 200 -> the updated round. 404 application or round not found. 400 a field fails its check.
  */
-router.patch('/:id/rounds/:roundId', notImplemented)
+router.patch(
+  '/:id/rounds/:roundId',
+  validate(body('name', 'Round name is required').optional().isString().trim().notEmpty(), ...ROUND_OPTIONAL_RULES),
+  async (req, res) => {
+    const application = await findOwnApplication(req)
+    const round = application.interviewRounds.id(req.params.roundId) // finds the round in the list by its id
+    if (!round) throw httpError(404, 'Interview round not found')
+
+    copyRoundFields(round, req.body)
+    await application.save() // the round is part of the application, so saving the application saves it
+    res.json(round)
+  },
+)
 
 /**
  * DELETE /api/applications/:id/rounds/:roundId  (Ryan #15, front-end: deleteInterviewRound)
