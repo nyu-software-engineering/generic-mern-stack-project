@@ -147,7 +147,7 @@ app.get('/api/auth/me', authenticateUser, async (req, res) => {
 
     return res.json({
       authenticated: true,
-      user: user.toClient(),
+      user: { ...user.toClient(), displayName: user.displayName },
     });
   } catch (err) {
     console.error(err);
@@ -256,6 +256,30 @@ app.delete('/api/saved/:id', authenticateUser, async (req, res) => {
 // ===== SAVED HOTELS END =====
 
 // ===== PROFILE =====
+app.patch(
+  '/api/profile',
+  authenticateUser,
+  body('displayName')
+    .isString()
+    .withMessage('Display name must be text')
+    .bail()
+    .trim()
+    .custom((value) => value.length > 0 && value.length <= 80)
+    .withMessage('Display name must be between 1 and 80 characters'),
+  validate,
+  async (req, res) => {
+    const user = await User.findOneAndUpdate(
+      { username: req.user.username },
+      { $set: { displayName: req.body.displayName } },
+      { returnDocument: 'after', runValidators: true },
+    );
+    if (!user) {
+      return res.status(401).json({ error: 'Not authenticated' });
+    }
+    return res.json({ displayName: user.displayName });
+  },
+);
+
 app.get('/api/profile/stays', authenticateUser, (req, res) => {
   const userStays = stayedHotels
     .filter((stay) => stay.user === req.user.username)
