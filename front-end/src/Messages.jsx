@@ -4,8 +4,7 @@ import { Link } from 'react-router-dom'
 
 const Messages = ({ currentUser, conversations }) => {
     const [search, setSearch] = useState('')
-    console.log(conversations.username)
-    
+
     const filtered = conversations.filter(c => {
         const otherIndex = c.owners[0] === currentUser.email ? 1 : 0
         return c.username[otherIndex].toLowerCase().includes(search.toLowerCase()) ||
