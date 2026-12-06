@@ -117,6 +117,28 @@ npm test -- --grep '\[Maurice\] Connection (Request Model|Status Transitions)'
 ```
 
 These tests require no running database. Live persistence, index enforcement, and concurrent request verification remain pending isolated MongoDB Atlas access.
+## Participation and Connection Validation (#186)
+
+Shared validation and authorization helpers are located in:
+
+- src/shared/participationValidation.js
+- src/middleware/participationAuthorization.js
+
+These helpers validate string identifiers, My Events filters, connection request statuses, resource ownership, relationship permissions, and event participation restrictions.
+
+Validation and authorization helpers return null when an operation is permitted or a structured error containing status, code, and message when rejected.
+
+Protected MongoDB routes must use requireAuth and derive the acting user's identity exclusively from req.currentUser.id.
+
+Relationship status transitions and capacity restrictions must also be enforced through atomic database operations.
+
+Run the focused tests:
+
+```bash
+npm test -- --grep '\[Maurice\] Participation and Connection'
+```
+
+These unit tests do not require a running MongoDB instance. Route-level JWT authorization and database concurrency verification are completed through the corresponding API implementation and integration testing tasks.
 
 ## Code Coverage
 
