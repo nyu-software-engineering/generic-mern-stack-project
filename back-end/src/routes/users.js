@@ -204,7 +204,7 @@ router.patch("/:userId", requireMockUser, async (req, res) => {
 // defined here with the other user routes and mounted at /api/profiles.
 const profilesRouter = Router();
 
-profilesRouter.post("/", requireMockUser, async (req, res) => {
+profilesRouter.post("/", requireAuth, async (req, res) => {
   const user = await User.findById(req.currentUser.id);
   if (!user) return userNotFound(res);
   const fields = readProfileFields(req, res, { usernameRequired: true });
@@ -212,7 +212,13 @@ profilesRouter.post("/", requireMockUser, async (req, res) => {
   if (fields.username && (await usernameTaken(res, fields.username, user.id))) return undefined;
   Object.assign(user, fields);
   user.profileComplete = true;
-  await user.save();
+  try {
+    // Hydrated defaults must not overwrite fields omitted from the request.
+    await user.save({ pathsToSave: [...Object.keys(fields), "profileComplete"] });
+  } catch (error) {
+    if (error.code === 11000 && error.keyPattern?.username === 1) return usernameConflict(res);
+    throw error;
+  }
   return res.json(serializePublicUser(user));
 });
 

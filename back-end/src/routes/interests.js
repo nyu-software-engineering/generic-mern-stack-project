@@ -1,18 +1,19 @@
 import { Router } from "express";
-import { store } from "../data/store.js";
-import { requireMockUser } from "../middleware/mockIdentity.js";
+import { requireAuth } from "../middleware/requireAuth.js";
+import User from "../models/User.js";
+import { interestCatalog } from "../shared/interestCatalog.js";
 import { serializePublicUser } from "../shared/serializers.js";
 import { normalizeInterests } from "../shared/validation.js";
 
 const router = Router();
 
 router.get("/interests", (_req, res) => {
-  res.json(store.interests);
+  res.json(interestCatalog);
 });
 
-router.post("/users/:userId/interests", requireMockUser, (req, res) => {
-  const { currentUser } = req;
-  if (req.params.userId !== currentUser.id) {
+router.post("/users/:userId/interests", requireAuth, async (req, res) => {
+  const { id } = req.currentUser;
+  if (req.params.userId !== id) {
     return res.status(403).json({
       error: { code: "FORBIDDEN", message: "You can only update your own interests." },
     });
@@ -26,8 +27,15 @@ router.post("/users/:userId/interests", requireMockUser, (req, res) => {
     });
   }
 
-  currentUser.interests = normalizedInterests;
-  return res.json(serializePublicUser(currentUser));
+  const user = await User.findByIdAndUpdate(
+    id,
+    { $set: { interests: normalizedInterests } },
+    { returnDocument: "after", runValidators: true },
+  );
+  if (!user) {
+    return res.status(404).json({ error: { code: "NOT_FOUND", message: "User not found." } });
+  }
+  return res.json(serializePublicUser(user));
 });
 
 export default router;
