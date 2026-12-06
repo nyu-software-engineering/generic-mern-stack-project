@@ -32,6 +32,7 @@ describe('GET /api/conversations', function () {
 describe('GET /api/conversations/:id', function () {
     beforeEach(function () {
         setCurrentUser(testUser())
+        resetConversations()
     })
 
     afterEach(function () {
@@ -42,7 +43,8 @@ describe('GET /api/conversations/:id', function () {
     it('responds with one conversation', async function () {
         const res = await request(app).get('/api/conversations/0')
         expect(res.status).to.equal(200)
-        expect(res.body.username).to.equal('Alice A.')
+        expect(res.body.username).to.be.an('array')
+        expect(res.body.username).to.deep.equal(['Alice A.', 'Tester'])
     })
 
     it('responds with 404 for an unknown conversation', async function () {

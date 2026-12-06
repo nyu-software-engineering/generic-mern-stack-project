@@ -270,20 +270,28 @@ app.post('/api/profile', upload.single('image'), (req, res) => {
             : temp.profile.picture,
         email: temp.email,
     }
-    temp.profile = profile
-    users[currentUser] = temp
-    updateMockData('users', users)
-    updateMockData('profile', temp.profile)
-    posts = JSON.parse(fs.readFileSync(mockDataPath, 'utf8')).posts
-    posts.forEach((post) => {
+    temp.profile = profile;
+    users[currentUser] = temp;
+    updateMockData("users", users);
+    updateMockData('profile', temp.profile);
+    posts = JSON.parse(fs.readFileSync(mockDataPath, 'utf8')).posts;
+    posts.forEach(post => {
         if (post.email === users[currentUser].email) {
-            post.username = users[currentUser].profile.name
-            post.pfp = users[currentUser].profile.picture
+            post.username = users[currentUser].profile.name;
+            post.pfp = users[currentUser].profile.picture;
         }
     })
     updateMockData('posts', posts)
-    return res.json(profile)
-})
+    updateMockData('conversations', JSON.parse(fs.readFileSync(mockDataPath, 'utf8')).conversations.map(convo => {
+        if (convo.owners.includes(users[currentUser].email)) {
+            const userIndex = convo.owners[0] === users[currentUser].email ? 0 : 1;
+            convo.username[userIndex] = users[currentUser].profile.name;
+            convo.pfp[userIndex] = users[currentUser].profile.picture;
+        }
+        return convo;
+    }))
+    return res.json(profile);
+});
 
 let notifications = JSON.parse(
     fs.readFileSync(mockDataPath, 'utf8')
@@ -347,8 +355,8 @@ export const resetConversations = () => {
             id: '0',
             postId: 0,
             email: 'test0@gmail.com',
-            username: 'Alice A.',
-            pfp: 'https://picsum.photos/200?random=1',
+            username: ['Alice A.', 'Tester'],
+            pfp: ['https://picsum.photos/200?random=1', 'https://picsum.photos/200?random=0'],
             item: 'Lost Wallet',
             location: 'Warren Weaver Hall, Rm. 109',
             includeBounty: false,
@@ -368,8 +376,8 @@ export const resetConversations = () => {
             id: '2',
             postId: 1,
             email: 'test2@gmail.com',
-            username: 'Bob B.',
-            pfp: 'https://picsum.photos/200?random=3',
+            username: ['Bob B.', 'Tester'],
+            pfp: ['https://picsum.photos/200?random=3', 'https://picsum.photos/200?random=0'],
             item: 'Lost Keys',
             location: 'Bobst Library',
             includeBounty: false,
@@ -390,6 +398,7 @@ export const resetConversations = () => {
 }
 
 app.get('/api/conversations', (req, res) => {
+    conversations = JSON.parse(fs.readFileSync(mockDataPath, 'utf8')).conversations;
     const ownedConversations = conversations.filter(
         (c) =>
             currentUser && (c.owners ?? []).includes(String(currentUser.email))

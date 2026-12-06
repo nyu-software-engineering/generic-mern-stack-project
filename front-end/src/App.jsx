@@ -93,8 +93,8 @@ function App() {
             body: JSON.stringify({
                 postId: post.id,
                 email: post.email,
-                username: post.username,
-                pfp: post.pfp,
+                username: [post.username, currentUser.name],
+                pfp: [post.pfp, currentUser.picture], 
                 item: post.title,
                 location: post.location,
                 includeBounty: post.includeBounty,
@@ -242,6 +242,7 @@ function App() {
                         path="/resolve-post/:id"
                         element={
                             <BountyChoice
+                                currentUser={currentUser}
                                 conversations={conversations}
                                 fetchConversations={fetchConversations}
                                 fetchPosts={fetchPosts}
@@ -262,7 +263,13 @@ function App() {
                     />
                     <Route
                         path="/messages"
-                        element={<Messages conversations={conversations} />}
+                        element={
+                            <Messages 
+                                currentUser={currentUser} 
+                                setCurrentUser={setCurrentUser}
+                                conversations={conversations} 
+                            />
+                        }
                     />
                     <Route
                         path="/messages/:id"
@@ -308,9 +315,7 @@ function App() {
                     />
                     <Route
                         path="/forgotpassword"
-                        element={
-                            <ForgotPassword setIsLoggedIn={setIsLoggedIn} />
-                        }
+                        element={<ForgotPassword setIsLoggedIn={setIsLoggedIn} />}
                     />
                 </Routes>
             </Router>
