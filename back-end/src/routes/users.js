@@ -90,8 +90,6 @@ function readProfileFields(req, res, { usernameRequired }) {
     fields.imageUrl = image;
   }
   if (interests !== undefined) {
-    // The shared helper from #94 checks the value against the shared
-    // catalog in the store and returns the canonical list, or null.
     const cleaned = normalizeInterests(interests);
     if (!cleaned) {
       invalidInput(res, "Please choose interests from the shared list.");
@@ -178,7 +176,7 @@ function profileStats(userId) {
 router.get("/:userId", async (req, res) => {
   const user = await User.findById(req.params.userId);
   if (!user) return userNotFound(res);
-  const profile = serializePublicUser(user.toJSON());
+  const profile = serializePublicUser(user);
   if (user.profileComplete) profile.stats = profileStats(user.id);
   return res.json(profile);
 });
@@ -198,7 +196,7 @@ router.patch("/:userId", requireMockUser, async (req, res) => {
   if (fields.username && (await usernameTaken(res, fields.username, user.id))) return undefined;
   Object.assign(user, fields);
   await user.save();
-  return res.json(serializePublicUser(user.toJSON()));
+  return res.json(serializePublicUser(user));
 });
 
 // Profile setup (#98) updates the record registration created, so it is
@@ -214,7 +212,7 @@ profilesRouter.post("/", requireMockUser, async (req, res) => {
   Object.assign(user, fields);
   user.profileComplete = true;
   await user.save();
-  return res.json(serializePublicUser(user.toJSON()));
+  return res.json(serializePublicUser(user));
 });
 
 export default router;
