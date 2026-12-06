@@ -1,5 +1,6 @@
 import { expect } from 'chai'
 import { app, request } from './helpers/http.js'
+import { seedIncompleteMockUser } from './helpers/mockUsers.js'
 import { resetStore } from '../src/data/store.js'
 
 // Tests for the profile and people discovery endpoints from #98, #99,
@@ -10,15 +11,6 @@ describe('[Alp] Profile and People Discovery API', () => {
   beforeEach(() => {
     resetStore()
   })
-
-  // Registers a new user through the auth endpoint from #93 and returns
-  // the public record. New users start with no profile set up.
-  async function registerUser() {
-    const response = await request(app)
-      .post('/api/auth/register')
-      .send({ name: 'New Person', email: 'new@example.com', password: 'Passw0rd!' })
-    return response.body
-  }
 
   describe('GET /api/users/:userId', () => {
     it('returns an existing profile', async () => {
@@ -48,12 +40,16 @@ describe('[Alp] Profile and People Discovery API', () => {
   })
 
   describe('POST /api/profiles', () => {
-    it('sets up the profile of the signed in user', async () => {
-      const user = await registerUser()
+    const userId = 'profile-setup-test-user'
 
+    beforeEach(() => {
+      seedIncompleteMockUser(userId, 'New Person')
+    })
+
+    it('sets up the profile of the signed in user', async () => {
       const response = await request(app)
         .post('/api/profiles')
-        .set('Mock-User-Id', user.id)
+        .set('Mock-User-Id', userId)
         .send({ username: 'newperson', bio: 'Hello there', location: 'New York, NY', interests: ['Coffee', 'Study'] })
 
       expect(response.status).to.equal(200)
@@ -73,11 +69,9 @@ describe('[Alp] Profile and People Discovery API', () => {
     })
 
     it('returns 400 when the username is missing', async () => {
-      const user = await registerUser()
-
       const response = await request(app)
         .post('/api/profiles')
-        .set('Mock-User-Id', user.id)
+        .set('Mock-User-Id', userId)
         .send({ bio: 'Hello there' })
 
       expect(response.status).to.equal(400)
@@ -85,11 +79,9 @@ describe('[Alp] Profile and People Discovery API', () => {
     })
 
     it('returns 400 for an interest that is not on the shared list', async () => {
-      const user = await registerUser()
-
       const response = await request(app)
         .post('/api/profiles')
-        .set('Mock-User-Id', user.id)
+        .set('Mock-User-Id', userId)
         .send({ username: 'newperson', interests: ['Skydiving'] })
 
       expect(response.status).to.equal(400)
@@ -97,11 +89,9 @@ describe('[Alp] Profile and People Discovery API', () => {
     })
 
     it('returns 409 when the username is already taken', async () => {
-      const user = await registerUser()
-
       const response = await request(app)
         .post('/api/profiles')
-        .set('Mock-User-Id', user.id)
+        .set('Mock-User-Id', userId)
         .send({ username: 'alexmorgan' })
 
       expect(response.status).to.equal(409)

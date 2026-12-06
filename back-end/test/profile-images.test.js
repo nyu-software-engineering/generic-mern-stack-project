@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect } from "chai";
 import { app, request } from "./helpers/http.js";
+import { seedIncompleteMockUser } from "./helpers/mockUsers.js";
 import { resetStore } from "../src/data/store.js";
 
 const imageFixtures = JSON.parse(readFileSync(new URL("./fixtures/profile-images.json", import.meta.url), "utf8"));
@@ -24,10 +25,8 @@ describe('[Alpartun] Profile image validation', () => {
   });
 
   it("accepts supported image data during profile setup", async () => {
-    const registration = await request(app).post("/api/auth/register")
-      .send({ name: "Image Test", email: "image@example.test", password: "Passw0rd!" });
-    expect(registration.status).to.equal(201);
-    const setup = await request(app).post("/api/profiles").set("Mock-User-Id", registration.body.id)
+    const user = seedIncompleteMockUser("profile-image-test-user", "Image Test");
+    const setup = await request(app).post("/api/profiles").set("Mock-User-Id", user.id)
       .send({ username: "image_test", imageUrl: png });
     expect(setup.status).to.equal(200);
     expect(setup.body.imageUrl).to.equal(png);
@@ -69,14 +68,12 @@ describe('[Alpartun] Profile image validation', () => {
   }
 
   it("leaves onboarding incomplete if profile setup contains an invalid image", async () => {
-    const registration = await request(app).post("/api/auth/register")
-      .send({ name: "New User", email: "newimage@example.test", password: "Passw0rd!" });
-    const userId = registration.body.id;
-    const setup = await request(app).post("/api/profiles").set("Mock-User-Id", userId)
+    const user = seedIncompleteMockUser("profile-image-test-user", "New User");
+    const setup = await request(app).post("/api/profiles").set("Mock-User-Id", user.id)
       .send({ username: "badphoto", bio: "Should not persist", imageUrl: "not-an-image-url" });
     expect(setup.status).to.equal(400);
     expect(setup.body.error.code).to.equal("VALIDATION_ERROR");
-    const profile = await request(app).get(`/api/users/${userId}`);
-    expect(profile.body).to.deep.equal(registration.body);
+    const profile = await request(app).get(`/api/users/${user.id}`);
+    expect(profile.body).to.deep.equal(user);
   });
 });

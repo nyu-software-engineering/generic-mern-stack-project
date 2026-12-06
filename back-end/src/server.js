@@ -1,6 +1,7 @@
 import { loadConfig } from "./config.js";
 import { createApp } from "./app.js";
 import { connectDatabase, disconnectDatabase } from "./db/connection.js";
+import User from "./models/User.js";
 
 const config = loadConfig();
 
@@ -10,6 +11,10 @@ const config = loadConfig();
 // cannot reach the database.
 try {
   await connectDatabase(config.mongoUri);
+  // Registration relies on the unique email index being ready before accepting requests.
+  await User.init().catch(() => {
+    throw new Error("User indexes failed to initialize");
+  });
 } catch (error) {
   console.error("Unable to start Doin:", error.message);
   process.exit(1);
