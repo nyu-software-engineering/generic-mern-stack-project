@@ -17,6 +17,7 @@ import { body } from 'express-validator';
 import SavedHotel from './models/savedHotels.js';
 import Bookings from './models/currentBookings.js';
 import { validate } from './middleware/validate.js';
+import { sendEmail } from './src/mailer.js';
 
 // use express's builtin body-parser middleware to parse any data included in a request
 app.use(express.json()); // decode JSON-formatted incoming POST data
@@ -461,9 +462,22 @@ app.post('/api/auth/forgot-password', async (req, res) => {
     user.resetTokenExpires = new Date(Date.now() + RESET_TOKEN_EXPIRATION);
     await user.save();
 
-    // TODO: email this link once we have an email service
+    
     const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:5173';
     const resetLink = `${FRONTEND_URL}/reset-password?token=${token}`;
+
+    try {
+      await sendEmail(
+        user.email,
+        'Hotel Planner Password Reset',
+        `<p>Hi ${user.username},</p>
+         <p>You requested a password reset. Click the link below to reset your password:</p>
+         <a href="${resetLink}">${resetLink}</a>
+         <p>This link will expire in 15 minutes.</p>`,
+      );
+    } catch (error) {
+      console.error('Error sending email:', error);
+    }
 
     if (process.env.NODE_ENV !== 'production') {
       console.log(`Password reset link for ${user.email}: ${resetLink}`);

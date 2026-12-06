@@ -7,8 +7,6 @@ function ForgotPassword() {
     const [error, setError] = useState("");
     const [submitted, setSubmitted] = useState(false);
 
-    const [devResetLink, setDevResetLink] = useState("");
-
     const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -26,10 +24,6 @@ function ForgotPassword() {
     });
     const data = await response.json();
 
-    // Backend only sends this in development
-    if (data.devResetLink) {
-      setDevResetLink(data.devResetLink);
-    }
     setSubmitted(true);
   };
 
@@ -42,13 +36,7 @@ function ForgotPassword() {
         {submitted ? (
         <p>
           If an account exists for <strong>{email}</strong>, a reset link has
-          been sent.
-          {devResetLink && ( // delete this once postman is set up to handle the reset link
-            <>
-              <br />
-              Dev link: <a href={devResetLink}>{devResetLink}</a>
-            </>
-          )}
+          been sent. Check your inbox (and spam folder).
         </p>
         ) : (
         <form onSubmit={handleSubmit}>

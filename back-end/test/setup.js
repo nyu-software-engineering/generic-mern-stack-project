@@ -12,6 +12,7 @@ export const mochaHooks = {
   async beforeAll() {
     this.timeout(120000);
 
+    process.env.NODE_ENV = 'test';
     process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-secret';
 
     mongoServer = await MongoMemoryServer.create();
