@@ -5,7 +5,7 @@
 import { expect, use } from 'chai'
 import chaiHttp, { request } from 'chai-http'
 import app from '../app.js'
-import { db, todayString } from '../data/store.js'
+import { todayString } from '../utils/ids.js'
 import { Application, Event } from '../models/index.js'
 import { authHeader, DEMO_USER_ID } from './helpers.js'
 
@@ -265,7 +265,7 @@ describe('PATCH /api/applications/:id', () => {
     expect(res).to.have.status(200)
     expect(res.body.location).to.equal('Remote')
     expect(res.body.notes).to.equal('Updated notes')
-    expect(db.applications.find((item) => item.id === 'app-1').location).to.equal('Remote') // really saved
+    expect((await Application.findById('app-1')).location).to.equal('Remote') // really saved
   })
 
   // Fields that weren't sent stay the same
@@ -277,7 +277,7 @@ describe('PATCH /api/applications/:id', () => {
 
   // Changing the status adds it to the status history, so the timeline shows when it changed
   it('adds a new status to the status history', async () => {
-    const before = db.applications.find((item) => item.id === 'app-1').statusHistory.length
+    const before = (await Application.findById('app-1')).statusHistory.length
     const res = await request.execute(app).patch('/api/applications/app-1').set(authHeader()).send({ status: 'offer' })
     expect(res.body.status).to.equal('offer')
     expect(res.body.statusHistory).to.have.length(before + 1)
@@ -286,10 +286,10 @@ describe('PATCH /api/applications/:id', () => {
 
   // Saving the form without changing the status shouldn't add a duplicate history entry
   it('does not add to the status history when the status is the same', async () => {
-    const application = db.applications.find((item) => item.id === 'app-1')
+    const application = await Application.findById('app-1')
     const before = application.statusHistory.length
     await request.execute(app).patch('/api/applications/app-1').set(authHeader()).send({ status: application.status })
-    expect(application.statusHistory).to.have.length(before)
+    expect((await Application.findById('app-1')).statusHistory).to.have.length(before)
   })
 
   // Editing an application that doesn't exist gives a clear 404
@@ -304,7 +304,7 @@ describe('PATCH /api/applications/:id', () => {
     const res = await request.execute(app).patch('/api/applications/app-1').set(authHeader()).send({ company: '  ' })
     expect(res).to.have.status(400)
     expect(res.body.error).to.equal('Company is required')
-    expect(db.applications.find((item) => item.id === 'app-1').company).to.equal('Stripe')
+    expect((await Application.findById('app-1')).company).to.equal('Stripe')
   })
 
   // The id and status history are managed by the server, so the request can't overwrite them
@@ -316,6 +316,79 @@ describe('PATCH /api/applications/:id', () => {
       .send({ id: 'hacked', statusHistory: [] })
     expect(res.body.id).to.equal('app-1')
     expect(res.body.statusHistory).to.not.be.empty
+  })
+})
+
+
+describe('PATCH /api/applications/:id checks the data with express-validator', () => {
+  /** Sends the given changes for app-1 (Stripe) */
+  function edit(changes) {
+    return request.execute(app).patch('/api/applications/app-1').set(authHeader()).send(changes)
+  }
+
+  // A wrong value gets a 400 with a message the form can show, and nothing is changed
+  it('responds 400 for a status that is not allowed, and changes nothing', async () => {
+    const res = await edit({ status: 'hired', notes: 'Changed' })
+    const saved = await Application.findById('app-1')
+    expect(res).to.have.status(400)
+    expect(res.body.error).to.equal('Choose a valid status')
+    expect(saved.status).to.equal('interview')
+    expect(saved.notes).to.not.equal('Changed')
+  })
+
+  // Recruiter emails and the job link must look right when they're typed (#49)
+  it('responds 400 for a bad recruiter email or job posting link', async () => {
+    const email = await edit({ recruiters: [{ name: 'Maya Chen', email: 'maya-at-stripe', phone: '' }] })
+    const link = await edit({ jobPostingUrl: 'stripe jobs page' })
+    expect(email.body.error).to.equal('Enter a valid recruiter email')
+    expect(link.body.error).to.equal('Enter a valid job posting link')
+  })
+
+  // An object instead of text (like { "$gt": "" }) is refused
+  it('responds 400 when the position is not text', async () => {
+    const res = await edit({ position: { $gt: '' } })
+    expect(res).to.have.status(400)
+    expect(res.body.error).to.equal('Position is required')
+  })
+})
+
+describe("another account can't edit your application", () => {
+  // They get 404, as if it didn't exist, and the application is unchanged
+  it('responds 404 and changes nothing', async () => {
+    const res = await request
+      .execute(app)
+      .patch('/api/applications/app-1')
+      .set(await otherAccountHeader())
+      .send({ company: 'Hacked' })
+    expect(res).to.have.status(404)
+    expect((await Application.findById('app-1')).company).to.equal('Stripe')
+  })
+})
+
+describe('PATCH /api/applications/:id saves recruiters and the resume', () => {
+  // New recruiter contacts replace the old ones (#49)
+  it('saves the new recruiter contacts', async () => {
+    const recruiters = [{ name: 'Sam Lee', email: 'sam@stripe.example', phone: '555 0100' }]
+    await request.execute(app).patch('/api/applications/app-1').set(authHeader()).send({ recruiters })
+    const saved = await Application.findById('app-1')
+    expect(saved.toJSON().recruiters).to.deep.equal(recruiters)
+  })
+
+  // A newly uploaded resume is saved on the application (#54)
+  it('saves a new resume', async () => {
+    const resume = {
+      fileName: 'new-resume.pdf',
+      url: '/static/uploads/resumes/resume-9f8e7d6c.pdf',
+      uploadedAt: '2026-12-01',
+    }
+    await request.execute(app).patch('/api/applications/app-1').set(authHeader()).send({ resume })
+    expect((await Application.findById('app-1')).resume).to.deep.equal(resume)
+  })
+
+  // Removing the resume in the form sends null, which clears it
+  it('removes the resume when it is set to null', async () => {
+    await request.execute(app).patch('/api/applications/app-1').set(authHeader()).send({ resume: null })
+    expect((await Application.findById('app-1')).resume).to.equal(null)
   })
 })
 
