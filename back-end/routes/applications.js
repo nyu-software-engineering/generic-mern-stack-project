@@ -11,7 +11,7 @@ import { Application, Event } from '../models/index.js'
 import { body } from 'express-validator'
 import { validate } from '../middleware/validate.js'
 import { JOB_TYPE_LABELS, STATUS_LABELS } from '../utils/labels.js'
-import { httpError, notImplemented } from '../middleware/errors.js'
+import { httpError } from '../middleware/errors.js'
 const router = Router()
 
 /** True when a required text field is missing or only spaces */
@@ -326,10 +326,28 @@ router.patch(
 )
 
 /**
- * DELETE /api/applications/:id/rounds/:roundId  (Ryan #15, front-end: deleteInterviewRound)
+ * DELETE /api/applications/:id/rounds/:roundId  (Bertin #15, front-end: deleteInterviewRound)
  * Also deletes the round's interview event, like the front-end mockApi.js does.
  * 200 -> { ok: true }. 404 application or round not found.
  */
-router.delete('/:id/rounds/:roundId', notImplemented)
+router.delete('/:id/rounds/:roundId', async (req, res) => {
+  const application = await findOwnApplication(req)
+  const round = application.interviewRounds.id(req.params.roundId)
+  if (!round) throw httpError(404, 'Interview round not found')
+
+  // Remember the round's details before removing it, to find its event below
+  const { id: roundId, name, date } = round
+  round.deleteOne() // takes the round out of the list
+  await application.save()
+
+  // Also delete its interview event, so the calendar doesn't show an interview that's gone. The event is
+  // linked by roundId, or (for older events without one) by being an interview with the same name and date.
+  await Event.deleteMany({
+    user: req.user.id,
+    applicationId: application.id,
+    $or: [{ roundId }, { type: 'interview', title: name, date }],
+  })
+  res.json({ ok: true })
+})
 
 export default router
