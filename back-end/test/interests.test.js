@@ -1,19 +1,11 @@
 import { expect } from 'chai'
 import { app, request } from './helpers/http.js'
+import { seedIncompleteMockUser } from './helpers/mockUsers.js'
 import { resetStore, store } from '../src/data/store.js'
 import { serializePublicUser } from '../src/shared/serializers.js'
 
 function savedProfile(id) {
   return serializePublicUser(store.users.find((user) => user.id === id))
-}
-
-async function registerUser(email) {
-  const response = await request(app)
-    .post('/api/auth/register')
-    .send({ name: 'Interests Test User', email, password: 'Strong123!' })
-    .expect(201)
-
-  return response.body
 }
 
 describe('[Alpartun] Interests API', () => {
@@ -38,8 +30,8 @@ describe('[Alpartun] Interests API', () => {
   describe('POST /api/users/:userId/interests', () => {
     let user
 
-    beforeEach(async () => {
-      user = await registerUser('alpartun-interests@example.test')
+    beforeEach(() => {
+      user = seedIncompleteMockUser('interests-test-user', 'Interests Test User')
     })
 
     function updateInterests(body, actingUserId = user.id) {
@@ -162,8 +154,8 @@ describe('[Alpartun] Interests API', () => {
         expectSavedInterests(previousInterests)
       })
 
-      it('forbids cross-user edits and preserves both registered users', async () => {
-        const otherUser = await registerUser('alpartun-other-interests@example.test')
+      it('forbids cross-user edits and preserves both users', async () => {
+        const otherUser = seedIncompleteMockUser('interests-other-test-user', 'Other Test User')
         const response = await updateInterests(
           { interests: ['Music'], userId: user.id },
           otherUser.id,

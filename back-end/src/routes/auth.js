@@ -1,18 +1,14 @@
-import { randomBytes, randomUUID, scrypt, timingSafeEqual } from "node:crypto";
+import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { Router } from "express";
-import { store } from "../data/store.js";
+import User from "../models/User.js";
 import { serializePublicUser } from "../shared/serializers.js";
-import { clearSessionCookie, revokeSession } from "../shared/sessions.js";
+import { clearSessionCookie, issueSession, revokeSession } from "../shared/sessions.js";
 import { isValidEmail, isValidRegistrationPassword, normalizeEmail } from "../shared/validation.js";
 
 const router = Router();
 const derivePasswordHash = promisify(scrypt);
 const hashLength = 64;
-
-function findUserByEmail(email) {
-  return store.users.find((user) => normalizeEmail(user.email) === email);
-}
 
 function invalidInput(res, message) {
   return res.status(400).json({ error: { code: "VALIDATION_ERROR", message } });
@@ -42,27 +38,21 @@ router.post("/register", requireJson, async (req, res) => {
   const salt = randomBytes(16).toString("hex");
   const hash = await derivePasswordHash(password, salt, hashLength);
 
-  // Check and insert together after hashing so concurrent requests cannot register the same email.
-  if (findUserByEmail(normalizedEmail)) {
+  let user;
+  try {
+    user = await User.create({
+      name: trimmedName,
+      email: normalizedEmail,
+      credentials: { salt, hash: hash.toString("hex") },
+    });
+  } catch (error) {
+    if (error.code !== 11000 || error.keyPattern?.email !== 1) throw error;
     return res.status(409).json({
       error: { code: "DUPLICATE_EMAIL", message: "An account already uses this email address." },
     });
   }
 
-  const user = {
-    id: randomUUID(),
-    name: trimmedName,
-    email: normalizedEmail,
-    credentials: { salt, hash: hash.toString("hex") },
-    username: null,
-    bio: "",
-    location: "",
-    imageUrl: "",
-    interests: [],
-    profileComplete: false,
-  };
-
-  store.users.push(user);
+  await issueSession(req, res, user.id);
   return res.status(201).json(serializePublicUser(user));
 });
 
@@ -75,17 +65,20 @@ router.post("/login", requireJson, async (req, res) => {
     return invalidInput(res, "Please enter your password.");
   }
 
-  const user = findUserByEmail(normalizedEmail);
-  const credentials = user?.credentials;
-  // Do the same password work for unknown emails and profiles without credentials.
-  const hash = await derivePasswordHash(password, credentials?.salt ?? "doin-mock-login", hashLength);
-  const storedHash = credentials ? Buffer.from(credentials.hash, "hex") : Buffer.alloc(hashLength);
-  if (!timingSafeEqual(hash, storedHash) || !credentials) {
+  const user = await User.findOne({ email: normalizedEmail }).select("+credentials");
+  const { salt, hash: encodedHash } = user?.credentials ?? {};
+  const hasCredentials = typeof salt === "string" && /^[\da-f]{32}$/i.test(salt)
+    && typeof encodedHash === "string" && /^[\da-f]{128}$/i.test(encodedHash);
+  // Keep the same password work when credentials are absent or malformed.
+  const hash = await derivePasswordHash(password, hasCredentials ? salt : "doin-mock-login", hashLength);
+  const storedHash = hasCredentials ? Buffer.from(encodedHash, "hex") : Buffer.alloc(hashLength);
+  if (!timingSafeEqual(hash, storedHash) || !hasCredentials) {
     return res.status(401).json({
       error: { code: "INVALID_CREDENTIALS", message: "Email or password is incorrect." },
     });
   }
 
+  await issueSession(req, res, user.id);
   return res.json(serializePublicUser(user));
 });
 
