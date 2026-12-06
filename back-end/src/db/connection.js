@@ -8,26 +8,22 @@ import { loadConfig } from "../config.js";
 // the MongoDB URI the shared config already validates, and shutdown or
 // test code disconnects through it as well.
 
-// The URI the current connection was opened with. Asking for a
-// different URI closes the old connection first instead of silently
-// reusing it for the wrong database.
+// The URI the current connection was opened with. An open connection
+// is only reused for that same URI. Asking for a different one is an
+// error instead of a silent switch to another database.
 let connectedUri = null;
-
-// Connection errors can carry the full MongoDB URI, credentials
-// included, so any error this module passes on has the address hidden.
-function hideConnectionAddress(text) {
-  return String(text).replace(/mongodb(\+srv)?:\/\/\S+/g, "mongodb$1://***");
-}
 
 export async function connectDatabase(uri = loadConfig().mongoUri) {
   if (mongoose.connection.readyState === 1) {
     if (connectedUri === uri) return mongoose.connection;
-    await disconnectDatabase();
+    throw new Error("Database is already connected");
   }
   try {
     await mongoose.connect(uri);
   } catch (error) {
-    throw new Error(hideConnectionAddress(error.message));
+    // Connection errors can carry the full MongoDB URI, credentials
+    // included, so the caller gets one fixed message instead.
+    throw new Error("Database connection failed");
   }
   connectedUri = uri;
   return mongoose.connection;

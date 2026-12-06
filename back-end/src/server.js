@@ -16,24 +16,22 @@ try {
 
 const { default: app } = await import("./app.js");
 
-const server = app.listen(port, () => {
+// Express 5 hands a failed bind to this callback as an error, so the
+// error is handled before anything logs a successful start. A failed
+// bind closes the database connection again on the way out.
+const server = app.listen(port, async (error) => {
+  if (error) {
+    console.error("Unable to start Doin:", error.message);
+    await disconnectDatabase();
+    process.exit(1);
+  }
   console.log(`Doin API listening on port ${server.address().port}`);
 });
 
-// When the server cannot bind its port or shuts down, the database
-// connection closes with it instead of being left open.
-server.on("error", async (error) => {
-  console.error("Unable to start Doin:", error.message);
-  await disconnectDatabase();
-  process.exit(1);
-});
-
-server.on("close", async () => {
-  await disconnectDatabase();
-});
-
+// Shutdown waits for the HTTP server to finish closing before the
+// database connection is disconnected.
 async function shutDown() {
-  server.close();
+  await new Promise((resolve) => server.close(resolve));
   await disconnectDatabase();
   process.exit(0);
 }
