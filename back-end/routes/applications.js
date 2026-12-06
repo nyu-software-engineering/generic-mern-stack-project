@@ -254,12 +254,57 @@ router.put(
     res.json(application)
   },
 )
+
+/* ===================== Interview rounds (Bertin #15) ===================== */
+// Rounds are a list inside the application (application.interviewRounds), not their own collection.
+
+// The round types the Interview Round screen offers
+const ROUND_TYPES = ['phone', 'technical', 'behavioral', 'final', 'other']
+
+// The fields a round has, besides its id
+const ROUND_FIELDS = ['name', 'type', 'date', 'interviewer', 'notes']
+
+// Checks for the optional round fields; if one fails, the route answers 400 with its message
+const ROUND_OPTIONAL_RULES = [
+  body('type', 'Choose a valid round type').optional({ values: 'falsy' }).isIn(ROUND_TYPES),
+  body('date', 'Enter a valid round date').optional({ values: 'falsy' }).isISO8601(),
+  body(['interviewer', 'notes'], 'Interviewer and notes must be text').optional().isString(),
+]
+
+/** This user's application with the id from the URL, or a 404 (also for someone else's) */
+async function findOwnApplication(req) {
+  const application = await Application.findOne({ _id: req.params.id, user: req.user.id })
+  if (!application) throw httpError(404, 'Application not found')
+  return application
+}
+
+/** Copies the round fields that were sent onto the round */
+function copyRoundFields(round, fields) {
+  for (const field of ROUND_FIELDS) {
+    if (fields[field] !== undefined) round[field] = fields[field]
+  }
+}
+
 /**
- * POST /api/applications/:id/rounds  (Ryan #15, front-end: addInterviewRound)
+ * POST /api/applications/:id/rounds  (Bertin #15, front-end: addInterviewRound)
  * Body: { name, type, date, interviewer, notes }
- * 201 -> the new round (with its new id)
+ * 201 -> the new round (with its new id). 404 application not found. 400 a field fails its check.
  */
-router.post('/:id/rounds', notImplemented)
+router.post(
+  '/:id/rounds',
+  validate(body('name', 'Round name is required').isString().trim().notEmpty(), ...ROUND_OPTIONAL_RULES),
+  async (req, res) => {
+    const application = await findOwnApplication(req)
+
+    // Add the round to the end of the list; the model gives it a new id like "round-1a2b3c4d"
+    const round = {}
+    copyRoundFields(round, req.body)
+    application.interviewRounds.push(round)
+    await application.save()
+
+    res.status(201).json(application.interviewRounds.at(-1)) // the round as saved, with its id
+  },
+)
 
 /**
  * PATCH /api/applications/:id/rounds/:roundId  (Ryan #15, front-end: updateInterviewRound)
