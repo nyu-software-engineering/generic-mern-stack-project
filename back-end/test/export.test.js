@@ -40,6 +40,15 @@ describe('GET /api/export', () => {
     expect(res).to.have.header('x-export-count', String(await Application.countDocuments({ user: DEMO_USER_ID })))
   })
 
+  // The file lists the newest application first, like the dashboard
+  it('lists the applications newest first', async () => {
+    const res = await request.execute(app).get('/api/export').set(authHeader()).query({ format: 'csv' })
+    const datesApplied = res.text
+      .split('\r\n')
+      .slice(1) // skip the header row
+      .map((row) => row.split('","')[5]) // the "Date applied" column
+    expect(datesApplied).to.deep.equal([...datesApplied].sort().reverse())
+  })
   // The PDF is a real PDF file (it starts with "%PDF")
   it('downloads a PDF file', async () => {
     const res = await request

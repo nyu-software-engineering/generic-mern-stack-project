@@ -23,8 +23,9 @@ router.get('/', async (req, res) => {
   // Only this user's applications; archived ones are left out unless they were asked for
   const filter = { user: req.user.id }
   if (req.query.includeArchived !== 'true') filter.archived = false
-  // .lean() gives plain objects instead of mongoose documents: enough here, since we only read them
-  const applications = await Application.find(filter).lean()
+  // Newest first, by date applied ("YYYY-MM-DD" dates sort correctly as text).
+  // .lean() gives plain objects instead of mongoose documents: enough here, since we only read them.
+  const applications = await Application.find(filter).sort({ dateApplied: -1 }).lean()
   // res.attachment() tells the browser to download the file with this name
   res.attachment(`applytrack-applications-${todayString()}.${format}`)
   res.set('X-Export-Count', String(applications.length))
