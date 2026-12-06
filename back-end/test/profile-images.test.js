@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect } from "chai";
 import { app, request } from "./helpers/http.js";
-import { seedIncompleteMockUser } from "./helpers/mockUsers.js";
+import { mockOnboardingDatabase } from "./helpers/onboardingDb.js";
 import { resetStore } from "../src/data/store.js";
 
 const imageFixtures = JSON.parse(readFileSync(new URL("./fixtures/profile-images.json", import.meta.url), "utf8"));
@@ -24,12 +24,37 @@ describe('[Alpartun] Profile image validation', () => {
     }
   });
 
-  it("accepts supported image data during profile setup", async () => {
-    const user = seedIncompleteMockUser("profile-image-test-user", "Image Test");
-    const setup = await request(app).post("/api/profiles").set("Mock-User-Id", user.id)
-      .send({ username: "image_test", imageUrl: png });
-    expect(setup.status).to.equal(200);
-    expect(setup.body.imageUrl).to.equal(png);
+  describe("POST /api/profiles", () => {
+    let db;
+    let client;
+    let user;
+
+    beforeEach(async () => {
+      db = mockOnboardingDatabase();
+      client = request(app);
+      const registration = await client.post("/api/auth/register")
+        .send({ name: "Image Test", email: "image-test@example.test", password: "Password1!" }).expect(201);
+      user = registration.body;
+    });
+
+    afterEach(() => db.restore());
+
+    it("accepts supported image data during profile setup", async () => {
+      const setup = await client.post("/api/profiles").send({ username: "image_test", imageUrl: png }).expect(200);
+
+      expect(setup.body.imageUrl).to.equal(png);
+      expect(db.users.get(user.id).imageUrl).to.equal(png);
+    });
+
+    it("leaves onboarding incomplete if profile setup contains an invalid image", async () => {
+      const setup = await client.post("/api/profiles")
+        .send({ username: "badphoto", bio: "Should not persist", imageUrl: "not-an-image-url" }).expect(400);
+
+      expect(setup.body.error.code).to.equal("VALIDATION_ERROR");
+      expect(db.updateUser.mock.callCount()).to.equal(0);
+      const profile = await client.get("/api/users/me").expect(200);
+      expect(profile.body).to.deep.equal(user);
+    });
   });
 
   for (const [format, imageUrl] of Object.entries(imageFixtures)) {
@@ -66,14 +91,4 @@ describe('[Alpartun] Profile image validation', () => {
       expect((await getProfile()).body).to.deep.equal(original);
     });
   }
-
-  it("leaves onboarding incomplete if profile setup contains an invalid image", async () => {
-    const user = seedIncompleteMockUser("profile-image-test-user", "New User");
-    const setup = await request(app).post("/api/profiles").set("Mock-User-Id", user.id)
-      .send({ username: "badphoto", bio: "Should not persist", imageUrl: "not-an-image-url" });
-    expect(setup.status).to.equal(400);
-    expect(setup.body.error.code).to.equal("VALIDATION_ERROR");
-    const profile = await request(app).get(`/api/users/${user.id}`);
-    expect(profile.body).to.deep.equal(user);
-  });
 });
