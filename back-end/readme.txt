@@ -1,3 +1,50 @@
-The back-end of your project will live in this directory.
+## Authentication API
 
-You will most likely initiate the back-end Node.js/Express.js server by running the "npm init" command from within this directory.
+The Express API implements:
+
+- `POST /api/auth/signup` with `name`, `username`, `email`, `password`, and `age`.
+- `POST /api/auth/login` with `user` (username or email) and `pwd`.
+- `PUT /api/profile` to update profile details and optionally set a new password.
+  Leave the password field blank to keep the current password; new passwords
+  must be at least 8 characters and are stored as bcrypt hashes.
+
+User accounts are stored in MongoDB using `db-models/User.js`. Passwords are
+hashed with bcrypt, and successful logins return a short-lived JWT in
+`accessToken`.
+
+Requests submitted to `/api/requests` are saved in MongoDB using the schema in
+`db-models/Request.js`.
+
+### Run the demo
+
+From `back-end/`, run:
+
+```sh
+npm install
+npm run dev
+```
+
+Set `PORT=3001` when starting the API if another local service is already using
+port 3000. The Vite development server proxies `/api` requests to
+`http://localhost:3001`.
+Set `DSN` in `back-end/.env` to your MongoDB connection string, for example
+`mongodb://127.0.0.1:27017/nextstep`. The server connects to MongoDB before
+accepting requests.
+For production, set a private `JWT_SECRET` of at least 32 bytes; never commit
+secrets.
+
+### Run authentication tests
+
+The authentication tests need a separate MongoDB database. Set `TEST_DSN` to
+that test database's connection string, then run from `back-end/`:
+
+```sh
+TEST_DSN=mongodb://127.0.0.1:27017/nextstep_test npx --yes mocha@11 test/auth.test.js
+```
+
+### Reference tutorial and documentation
+
+- [Express routing](https://expressjs.com/en/guide/routing.html)
+- [Express middleware guide](https://expressjs.com/en/guide/using-middleware.html)
+- [bcryptjs usage](https://www.npmjs.com/package/bcryptjs)
+- [JSON Web Token introduction](https://jwt.io/introduction)
