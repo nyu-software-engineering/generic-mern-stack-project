@@ -5,7 +5,7 @@
 import { expect, use } from 'chai'
 import chaiHttp, { request } from 'chai-http'
 import app from '../app.js'
-import { Application } from '../models/index.js'
+import { Application, Event } from '../models/index.js'
 import { authHeader } from './helpers.js'
 
 use(chaiHttp)
@@ -131,5 +131,61 @@ describe('PATCH /api/applications/:id/rounds/:roundId', () => {
       .send({ notes: 'Hacked' })
     expect(res).to.have.status(404)
     expect((await stripe()).interviewRounds.id('round-1').notes).to.not.equal('Hacked')
+  })
+})
+
+
+describe('DELETE /api/applications/:id/rounds/:roundId', () => {
+  /** Adds two interview events for round-1 of app-1: one linked by roundId, one older one linked by name and date */
+  async function addRoundEvents() {
+    const event = { user: 'user-1', applicationId: 'app-1', type: 'interview', date: '2026-10-06' }
+    await Event.create([
+      { ...event, roundId: 'round-1', title: 'Phone screen' },
+      { ...event, title: 'Technical phone screen' }, // the round's name, no roundId
+    ])
+  }
+
+  /** Deletes round-1 of app-1 with the given login header */
+  function deleteRound(header = authHeader()) {
+    return request.execute(app).delete('/api/applications/app-1/rounds/round-1').set(header)
+  }
+
+  // The round is taken out of the application
+  it('deletes the round and responds with ok', async () => {
+    const res = await deleteRound()
+    expect(res).to.have.status(200)
+    expect(res.body).to.deep.equal({ ok: true })
+    expect((await stripe()).interviewRounds.id('round-1')).to.equal(null)
+  })
+
+  // Its interview events go too, whether they're linked by roundId or by name and date
+  it("also deletes the round's interview events", async () => {
+    await addRoundEvents()
+    await deleteRound()
+    expect(await Event.countDocuments({ applicationId: 'app-1', type: 'interview', date: '2026-10-06' })).to.equal(0)
+  })
+
+  // The application's other events stay (app-1 has event-2, "Onsite interview", in the demo data)
+  it('keeps the other events of the application', async () => {
+    await addRoundEvents()
+    await deleteRound()
+    expect(await Event.findById('event-2')).to.not.equal(null)
+  })
+
+  // A round that doesn't exist (here: deleted twice) gets 404
+  it('responds 404 when the round does not exist', async () => {
+    await deleteRound()
+    const res = await deleteRound()
+    expect(res).to.have.status(404)
+    expect(res.body.error).to.equal('Interview round not found')
+  })
+
+  // Someone else can't delete your round or its events
+  it("responds 404 for another account's application and deletes nothing", async () => {
+    await addRoundEvents()
+    const res = await deleteRound(await otherAccountHeader())
+    expect(res).to.have.status(404)
+    expect((await stripe()).interviewRounds.id('round-1')).to.not.equal(null)
+    expect(await Event.countDocuments({ applicationId: 'app-1', date: '2026-10-06' })).to.equal(2)
   })
 })
