@@ -4,6 +4,7 @@
 import { expect, use } from 'chai'
 import chaiHttp, { request } from 'chai-http'
 import app from '../app.js'
+import { sendResetEmail } from '../routes/auth.js'
 import { LoggedOutToken, PasswordReset, User } from '../models/index.js'
 import { passwordMatches } from '../utils/auth.js'
 
@@ -159,6 +160,17 @@ describe('password reset (#61)', () => {
     expect(res).to.have.status(200)
     expect(res.body.resetUrl).to.include('/reset-password?token=')
     expect(token).to.have.length(64)
+  })
+
+  it('emails the reset link to the account (#61)', async () => {
+    const user = await User.findOne({ email: DEMO.email })
+    const resetUrl = 'http://localhost:5173/reset-password?token=abc123'
+    const result = await sendResetEmail(user, resetUrl) // in tests the email is built but not really sent
+    const email = JSON.parse(result.message)
+    expect(email.to[0].address).to.equal(DEMO.email)
+    expect(email.subject).to.equal('Reset your ApplyTrack password')
+    expect(email.text).to.include(resetUrl)
+    expect(email.text).to.include('Alex Morgan')
   })
 
   it('responds the same way for an email without an account, without a link', async () => {
