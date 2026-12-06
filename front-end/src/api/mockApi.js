@@ -40,33 +40,12 @@ async function getStore() {
   return store
 }
 
-function findApplication(data, id) {
-  const application = data.applications.find((item) => item.id === id)
-  if (!application) throw new Error('Application not found')
-  return application
-}
-
 function findEvent(data, id) {
   const event = data.events.find((item) => item.id === id)
   if (!event) throw new Error('Event not found')
   return event
 }
 
-function findInterviewEventForRound(data, { applicationId, roundId, roundName, roundDate }) {
-  return (
-    data.events.find(
-      (event) => event.applicationId === applicationId && roundId && event.roundId === roundId,
-    ) ||
-    data.events.find(
-      (event) =>
-        event.applicationId === applicationId &&
-        event.type === 'interview' &&
-        event.title === roundName &&
-        event.date === roundDate,
-    ) ||
-    null
-  )
-}
 
 function findInterviewRoundForEvent(data, event) {
   if (event.type !== 'interview' || !event.applicationId) return null
@@ -262,47 +241,6 @@ async function deleteAccount() {
   return { ok: true }
 }
 
-/* ===================== Interview rounds ===================== */
-
-async function addInterviewRound(applicationId, round) {
-  const data = await getStore()
-  const application = findApplication(data, applicationId)
-  const saved = { ...round, id: newId('round') }
-  application.interviewRounds.push(saved)
-  return copy(saved)
-}
-
-async function updateInterviewRound(applicationId, roundId, changes) {
-  const data = await getStore()
-  const application = findApplication(data, applicationId)
-  const round = application.interviewRounds.find((item) => item.id === roundId)
-  if (!round) throw new Error('Interview round not found')
-  Object.assign(round, changes, { id: roundId })
-  return copy(round)
-}
-
-async function deleteInterviewRound(applicationId, roundId) {
-  const data = await getStore()
-  const application = findApplication(data, applicationId)
-  const round = application.interviewRounds.find((item) => item.id === roundId)
-  if (!round) throw new Error('Interview round not found')
-
-  const linkedEvent = findInterviewEventForRound(data, {
-    applicationId,
-    roundId,
-    roundName: round.name,
-    roundDate: round.date,
-  })
-
-  application.interviewRounds = application.interviewRounds.filter((item) => item.id !== roundId)
-
-  if (linkedEvent) {
-    data.events = data.events.filter((event) => event.id !== linkedEvent.id)
-  }
-
-  return { ok: true }
-}
-
 /* ===================== Events (deadlines, interviews, follow-ups) ===================== */
 
 /** All events, soonest first. Pass { applicationId } to get only one application's events. */
@@ -382,10 +320,6 @@ export const mockApi = {
   updateCurrentUser,
   changePassword,
   deleteAccount,
-  // applications: interview rounds
-  addInterviewRound,
-  updateInterviewRound,
-  deleteInterviewRound,
   // events
   getEvents,
   getEvent,
