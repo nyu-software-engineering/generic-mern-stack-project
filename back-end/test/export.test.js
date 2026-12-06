@@ -81,3 +81,35 @@ describe('GET /api/export', () => {
     expect(res).to.have.status(401)
   })
 })
+
+describe('GET /api/export reads your applications from MongoDB', () => {
+  /** Downloads the CSV with the given login header (the demo account by default) */
+  function exportCsv(header = authHeader()) {
+    return request.execute(app).get('/api/export').set(header).query({ format: 'csv', includeArchived: 'true' })
+  }
+
+  // An application you just added is in the file
+  it('includes an application you just added', async () => {
+    await request.execute(app).post('/api/applications').set(authHeader()).send({ company: 'Acme', position: 'Intern' })
+    const res = await exportCsv()
+    expect(res.text).to.contain('"Acme","Intern"')
+  })
+
+  // A change you just saved is in the file
+  it('shows the latest saved details', async () => {
+    await request.execute(app).patch('/api/applications/app-1').set(authHeader()).send({ location: 'Remote' })
+    const res = await exportCsv()
+    expect(res.text).to.contain('"Stripe","Software Engineering Intern","Remote"')
+  })
+
+  // Another account's export has none of your applications
+  it("doesn't include another account's applications", async () => {
+    const signUp = await request
+      .execute(app)
+      .post('/api/auth/signup')
+      .send({ fullName: 'Sam Lee', email: 'sam.lee@example.com', password: 'password123' })
+    const res = await exportCsv({ Authorization: `Bearer ${signUp.body.token}` })
+    expect(res).to.have.header('x-export-count', '0')
+    expect(res.text).to.not.contain('Stripe')
+  })
+})
