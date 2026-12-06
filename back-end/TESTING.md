@@ -92,9 +92,9 @@ Do not create separate shared stores for different features.
 
 ## API Testing
 
-Use Supertest to make requests directly to Express.
+Use Supertest to make requests directly to Express. Send a trusted `Origin` configured through `createApp({ config })` for unsafe requests.
 
-For endpoints requiring a current user, include the Mock-User-Id header.
+For migrated routes such as `GET /api/users/me`, send the session cookie. Legacy feature tests still use `Mock-User-Id` on routes awaiting migration. The focused #167 tests use test-only signing keys and mock database operations. Atlas transaction checks require an isolated test database.
 
 Check HTTP status codes and JSON responses.
 

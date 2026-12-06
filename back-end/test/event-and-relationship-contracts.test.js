@@ -1,6 +1,5 @@
 import { expect } from "chai";
-import request from "supertest";
-import app from "../src/app.js";
+import { app, request } from "./helpers/http.js";
 import { resetStore, store } from "../src/data/store.js";
 import { readFileSync } from "node:fs";
 

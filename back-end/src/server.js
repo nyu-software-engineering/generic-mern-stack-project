@@ -1,25 +1,24 @@
 import { loadConfig } from "./config.js";
+import { createApp } from "./app.js";
 import { connectDatabase, disconnectDatabase } from "./db/connection.js";
 
-const { port } = loadConfig();
+const config = loadConfig();
 
 // The routes read and write through the Mongoose models, so the server
 // connects to MongoDB before it starts listening. A failed connection
 // stops startup with a clear error instead of serving requests that
 // cannot reach the database.
 try {
-  await connectDatabase();
+  await connectDatabase(config.mongoUri);
 } catch (error) {
   console.error("Unable to start Doin:", error.message);
   process.exit(1);
 }
 
-const { default: app } = await import("./app.js");
-
 // Express 5 hands a failed bind to this callback as an error, so the
 // error is handled before anything logs a successful start. A failed
 // bind closes the database connection again on the way out.
-const server = app.listen(port, async (error) => {
+const server = createApp({ config }).listen(config.port, async (error) => {
   if (error) {
     console.error("Unable to start Doin:", error.message);
     await disconnectDatabase();
