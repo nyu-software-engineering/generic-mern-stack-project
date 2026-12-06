@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { store } from "../data/store.js";
 import { requireMockUser } from "../middleware/mockIdentity.js";
+import { requireAuth } from "../middleware/requireAuth.js";
 import User from "../models/User.js";
 import { serializePublicUser } from "../shared/serializers.js";
 import { normalizeProfileImage } from "../shared/profileImage.js";
@@ -100,8 +101,8 @@ function readProfileFields(req, res, { usernameRequired }) {
   return fields;
 }
 
-router.get("/me", requireMockUser, (req, res) => {
-  res.set("Cache-Control", "no-store").json(serializePublicUser(req.currentUser));
+router.get("/me", requireAuth, (req, res) => {
+  res.json(req.currentUser);
 });
 
 // Reads the interest filter from the query string. The filter may be

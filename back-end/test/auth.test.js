@@ -1,6 +1,5 @@
 import { expect } from 'chai'
-import request from 'supertest'
-import app from '../src/app.js'
+import { app, request } from './helpers/http.js'
 import { resetStore, store } from '../src/data/store.js'
 
 const credentials = {
@@ -13,7 +12,6 @@ const emailError = 'Please enter a valid email address.'
 const passwordError =
   'Password must have at least 8 characters, one uppercase letter, one number, and one special character.'
 const loginError = 'Email or password is incorrect.'
-const identityError = 'A valid Mock-User-Id header is required.'
 
 function register(fields = registration) {
   return request(app).post('/api/auth/register').send(fields)
@@ -88,7 +86,7 @@ describe('[Alpartun] Authentication API', () => {
       const usersBefore = structuredClone(store.users)
       const response = await request(app).post('/api/auth/register')
 
-      expectError(response, 400, 'VALIDATION_ERROR', nameError)
+      expectError(response, 415, 'UNSUPPORTED_MEDIA_TYPE', 'The request body must use application/json.')
       expect(store.users).to.deep.equal(usersBefore)
     })
 
@@ -188,42 +186,5 @@ describe('[Alpartun] Authentication API', () => {
         expectError(response, 400, 'VALIDATION_ERROR', message)
       })
     }
-  })
-
-  describe('GET /api/users/me', () => {
-    it('returns the public user from the mock identity header and disables caching', async () => {
-      const { body: user } = await register().expect(201)
-      const response = await request(app)
-        .get('/api/users/me')
-        .set('Mock-User-Id', user.id)
-        .expect(200)
-        .expect('Content-Type', /json/)
-        .expect('Cache-Control', 'no-store')
-
-      expect(response.body).to.deep.equal(user)
-    })
-
-    it('rejects a missing mock identity header even when the query specifies a real user', async () => {
-      const { body: user } = await register().expect(201)
-      const response = await request(app).get('/api/users/me').query({ userId: user.id })
-
-      expectError(response, 401, 'INVALID_MOCK_IDENTITY', identityError)
-    })
-
-    it('rejects an unknown mock identity', async () => {
-      const response = await request(app)
-        .get('/api/users/me')
-        .set('Mock-User-Id', 'unknown-auth-test-user')
-
-      expectError(response, 401, 'INVALID_MOCK_IDENTITY', identityError)
-    })
-
-    it('rejects a registered user ID after the store is reset', async () => {
-      const { body: user } = await register().expect(201)
-      resetStore()
-      const response = await request(app).get('/api/users/me').set('Mock-User-Id', user.id)
-
-      expectError(response, 401, 'INVALID_MOCK_IDENTITY', identityError)
-    })
   })
 })

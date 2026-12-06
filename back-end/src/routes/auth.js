@@ -3,6 +3,7 @@ import { promisify } from "node:util";
 import { Router } from "express";
 import { store } from "../data/store.js";
 import { serializePublicUser } from "../shared/serializers.js";
+import { clearSessionCookie, revokeSession } from "../shared/sessions.js";
 import { isValidEmail, isValidRegistrationPassword, normalizeEmail } from "../shared/validation.js";
 
 const router = Router();
@@ -17,7 +18,14 @@ function invalidInput(res, message) {
   return res.status(400).json({ error: { code: "VALIDATION_ERROR", message } });
 }
 
-router.post("/register", async (req, res) => {
+function requireJson(req, res, next) {
+  if (req.is("application/json")) return next();
+  return res.status(415).json({
+    error: { code: "UNSUPPORTED_MEDIA_TYPE", message: "The request body must use application/json." },
+  });
+}
+
+router.post("/register", requireJson, async (req, res) => {
   const { name, email, password } = req.body ?? {};
   const trimmedName = typeof name === "string" ? name.trim() : "";
   const normalizedEmail = normalizeEmail(email);
@@ -58,7 +66,7 @@ router.post("/register", async (req, res) => {
   return res.status(201).json(serializePublicUser(user));
 });
 
-router.post("/login", async (req, res) => {
+router.post("/login", requireJson, async (req, res) => {
   const { email, password } = req.body ?? {};
   const normalizedEmail = normalizeEmail(email);
 
@@ -79,6 +87,12 @@ router.post("/login", async (req, res) => {
   }
 
   return res.json(serializePublicUser(user));
+});
+
+router.post("/logout", async (req, res) => {
+  await revokeSession(req);
+  clearSessionCookie(req, res);
+  return res.status(204).end();
 });
 
 export default router;

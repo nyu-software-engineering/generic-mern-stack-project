@@ -1,6 +1,5 @@
 import { expect } from "chai";
-import request from "supertest";
-import { createApp } from "../src/app.js";
+import { app, request } from "./helpers/http.js";
 import { resetStore } from "../src/data/store.js";
 import User from "../src/models/User.js";
 
@@ -10,8 +9,6 @@ import User from "../src/models/User.js";
 // Identity still resolves through the mock identity middleware and the
 // seeded store, exactly as it does for the running server.
 describe("[Alp] MongoDB profile retrieval and updates", function () {
-  const app = createApp();
-
   const originalFindById = User.findById;
   const originalFindOne = User.findOne;
   const originalSave = User.prototype.save;

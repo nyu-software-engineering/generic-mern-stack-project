@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect } from "chai";
-import request from "supertest";
-import app from "../src/app.js";
+import { app, request } from "./helpers/http.js";
 import { resetStore } from "../src/data/store.js";
 
 const imageFixtures = JSON.parse(readFileSync(new URL("./fixtures/profile-images.json", import.meta.url), "utf8"));

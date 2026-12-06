@@ -129,7 +129,9 @@ curl -i http://localhost:5000/api/health
 
 The response is HTTP **200** with `{"status":"ok"}`. Unimplemented API routes return HTTP **404** JSON. Errors use `{"error":{"code":"...","message":"..."}}`; malformed JSON returns **400** with code `INVALID_JSON`. JSON bodies use Express's default **100 KB** limit; oversized bodies return **413**. Unexpected errors return **500** without exposing internal details.
 
-Development CORS allows `http://localhost:5173` and `http://127.0.0.1:5173`, including JSON and the agreed `Mock-User-Id` header. It is disabled when `NODE_ENV=production`. The header is only permitted here; mock identity handling belongs to the authentication task. Vite proxy/API integration remains part of the front-end integration tasks.
+Unsafe API requests must send an exact `Origin` from `APP_ALLOWED_ORIGINS`. Development and test CORS use that same list, allow credentials, and permit `Content-Type`. The production app uses same-origin requests.
+
+`GET /api/users/me` reads the verified session cookie and returns the public user profile with `Cache-Control: no-store`. `POST /api/auth/logout` uses the trusted Origin to revoke the current session and returns 204 while clearing the cookie. Registration and login will issue session cookies through the #166 integration. See the [authentication conventions](docs/authentication-conventions.md#13-ownership-and-integration-order) for the shared interfaces.
 ### Back-end testing
 
 The back end uses Mocha, Chai, Supertest, and c8 for automated testing. Mocha runs the tests, Chai checks the expected results, Supertest sends HTTP requests to Express endpoints, and c8 measures code coverage.
@@ -158,9 +160,9 @@ Additional testing conventions, examples, and instructions for contributing new 
 
 ### Application and static files
 
-- `back-end/src/app.js` configures and exports the application **without opening a port**. It also exports `createApp({ publicDirectory, clientDirectory })` so tests can use isolated file fixtures.
+- `back-end/src/app.js` configures and exports the application **without opening a port**. Use `createApp({ config, publicDirectory, clientDirectory })` to supply configuration and isolated file fixtures in tests.
 - `back-end/src/config.js` exports `loadConfig()` for reading `.env` and `validateConfig(env)` for checking an explicit set of values. Both return `{ nodeEnv, port, mongoUri, jwtSecret, allowedOrigins }`. `mongoUri` is the URI selected for the current mode, `jwtSecret` is a 32-byte `Buffer`, and `allowedOrigins` is an array of exact origin strings.
-- `back-end/src/server.js` loads and validates configuration, imports the application, and starts the HTTP listener. The MongoDB connection task (#162) can use `mongoUri` to connect before listening.
+- `back-end/src/server.js` validates configuration, connects to MongoDB, and starts the HTTP listener with the validated application settings.
 - `back-end/src/routes/index.js` contains the health route and is the place to mount later feature routers. Mount paths omit `/api` because `app.js` adds that prefix.
 - `back-end/src/middleware/errorHandler.js` supplies the JSON 404 and final error handlers.
 - Files in `back-end/public/` are served under `/static`, so `public/images/example.svg` becomes `/static/images/example.svg`. The initial directory has no demo images; feature owners can add their assets there.

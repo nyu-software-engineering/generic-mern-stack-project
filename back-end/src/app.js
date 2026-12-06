@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import cors from "cors";
 import express from "express";
 import { errorHandler, notFound } from "./middleware/errorHandler.js";
+import { requireTrustedOrigin } from "./middleware/requireTrustedOrigin.js";
 import apiRouter from "./routes/index.js";
 
 const defaultPublicDirectory = fileURLToPath(new URL("../public/", import.meta.url));
@@ -13,18 +14,24 @@ const defaultClientDirectory = fileURLToPath(new URL("../../front-end/dist/", im
 export function createApp({
   publicDirectory = defaultPublicDirectory,
   clientDirectory = defaultClientDirectory,
+  config = { nodeEnv: "production", allowedOrigins: [] },
 } = {}) {
   const app = express();
+  const { nodeEnv, allowedOrigins, jwtSecret } = config;
+  app.locals.authConfig = { nodeEnv, allowedOrigins, jwtSecret };
 
-  if (process.env.NODE_ENV !== "production") {
+  app.use("/api/auth", (_req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    next();
+  });
+  if (nodeEnv !== "production") {
     app.use(cors({
-      origin: ["http://localhost:5173", "http://127.0.0.1:5173"],
-      allowedHeaders: ["Content-Type", "Mock-User-Id"],
+      origin: allowedOrigins,
+      credentials: true,
+      allowedHeaders: ["Content-Type"],
     }));
   }
-  app.use(express.json());
-
-  app.use("/api", apiRouter);
+  app.use("/api", requireTrustedOrigin, express.json(), apiRouter);
   app.use("/api", notFound);
 
   app.use("/static", express.static(publicDirectory));

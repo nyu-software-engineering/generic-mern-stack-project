@@ -2,8 +2,7 @@ import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { expect } from "chai";
-import request from "supertest";
-import { createApp } from "../src/app.js";
+import { createTestApp, request } from "./helpers/http.js";
 import { resetStore } from "../src/data/store.js";
 
 describe('[Alpartun] HTTP parser, profile atomicity, and static responses', () => {
@@ -19,7 +18,7 @@ describe('[Alpartun] HTTP parser, profile atomicity, and static responses', () =
       writeFile(path.join(clientDirectory, "index.html"), "<main>Test SPA</main>"),
       writeFile(path.join(publicDirectory, "avatar.txt"), "Test asset"),
     ]);
-    client = request(createApp({ clientDirectory, publicDirectory }));
+    client = request(createTestApp({ clientDirectory, publicDirectory }));
   });
 
   beforeEach(resetStore);

@@ -1,7 +1,11 @@
 import { expect } from 'chai'
-import request from 'supertest'
-import app from '../src/app.js'
-import { resetStore } from '../src/data/store.js'
+import { app, request } from './helpers/http.js'
+import { resetStore, store } from '../src/data/store.js'
+import { serializePublicUser } from '../src/shared/serializers.js'
+
+function savedProfile(id) {
+  return serializePublicUser(store.users.find((user) => user.id === id))
+}
 
 async function registerUser(email) {
   const response = await request(app)
@@ -46,13 +50,8 @@ describe('[Alpartun] Interests API', () => {
         .expect('Content-Type', /json/)
     }
 
-    async function expectSavedInterests(interests) {
-      const response = await request(app)
-        .get('/api/users/me')
-        .set('Mock-User-Id', user.id)
-        .expect(200)
-
-      expect(response.body).to.deep.equal({ ...user, interests })
+    function expectSavedInterests(interests) {
+      expect(savedProfile(user.id)).to.deep.equal({ ...user, interests })
     }
 
     it('saves multiple selections and returns the updated public user', async () => {
@@ -60,7 +59,7 @@ describe('[Alpartun] Interests API', () => {
       const response = await updateInterests({ interests }).expect(200)
 
       expect(response.body).to.deep.equal({ ...user, interests })
-      await expectSavedInterests(interests)
+      expectSavedInterests(interests)
     })
 
     it('removes duplicate interests while preserving their first-seen order', async () => {
@@ -69,7 +68,7 @@ describe('[Alpartun] Interests API', () => {
       }).expect(200)
 
       expect(response.body.interests).to.deep.equal(['Hiking', 'Coffee'])
-      await expectSavedInterests(['Hiking', 'Coffee'])
+      expectSavedInterests(['Hiking', 'Coffee'])
     })
 
     it('normalizes Arts and Gaming to their canonical values before removing duplicates', async () => {
@@ -78,14 +77,14 @@ describe('[Alpartun] Interests API', () => {
       }).expect(200)
 
       expect(response.body.interests).to.deep.equal(['Art', 'Games', 'Sports'])
-      await expectSavedInterests(['Art', 'Games', 'Sports'])
+      expectSavedInterests(['Art', 'Games', 'Sports'])
     })
 
     it('accepts Skip before any selections have been made', async () => {
       const response = await updateInterests({ interests: [] }).expect(200)
 
       expect(response.body).to.deep.equal(user)
-      await expectSavedInterests([])
+      expectSavedInterests([])
     })
 
     describe('with an existing selection', () => {
@@ -100,14 +99,14 @@ describe('[Alpartun] Interests API', () => {
         const response = await updateInterests({ interests }).expect(200)
 
         expect(response.body.interests).to.deep.equal(interests)
-        await expectSavedInterests(interests)
+        expectSavedInterests(interests)
       })
 
       it('clears an existing selection when given an empty array', async () => {
         const response = await updateInterests({ interests: [] }).expect(200)
 
         expect(response.body.interests).to.deep.equal([])
-        await expectSavedInterests([])
+        expectSavedInterests([])
       })
 
       const invalidSelections = [
@@ -128,7 +127,7 @@ describe('[Alpartun] Interests API', () => {
               message: 'Interests must be an array of options from the interest catalog.',
             },
           })
-          await expectSavedInterests(previousInterests)
+          expectSavedInterests(previousInterests)
         })
       }
 
@@ -145,7 +144,7 @@ describe('[Alpartun] Interests API', () => {
             message: 'A valid Mock-User-Id header is required.',
           },
         })
-        await expectSavedInterests(previousInterests)
+        expectSavedInterests(previousInterests)
       })
 
       it('rejects an unknown mock identity', async () => {
@@ -160,7 +159,7 @@ describe('[Alpartun] Interests API', () => {
             message: 'A valid Mock-User-Id header is required.',
           },
         })
-        await expectSavedInterests(previousInterests)
+        expectSavedInterests(previousInterests)
       })
 
       it('forbids cross-user edits and preserves both registered users', async () => {
@@ -176,14 +175,8 @@ describe('[Alpartun] Interests API', () => {
             message: 'You can only update your own interests.',
           },
         })
-        await expectSavedInterests(previousInterests)
-
-        const other = await request(app)
-          .get('/api/users/me')
-          .set('Mock-User-Id', otherUser.id)
-          .expect(200)
-
-        expect(other.body).to.deep.equal(otherUser)
+        expectSavedInterests(previousInterests)
+        expect(savedProfile(otherUser.id)).to.deep.equal(otherUser)
       })
     })
   })
