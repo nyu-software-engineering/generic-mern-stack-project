@@ -6,9 +6,6 @@ function Profile() {
     const navigate = useNavigate();
 
     const [user, setUser] = useState(null);
-    const [displayName, setDisplayName] = useState("");
-    const [savingProfile, setSavingProfile] = useState(false);
-    const [profileStatus, setProfileStatus] = useState(null);
     const [stays, setStays] = useState([]);
     const [selectedYear, setSelectedYear] = useState("All");
     const [staysError, setStaysError] = useState("");
@@ -16,10 +13,7 @@ function Profile() {
     useEffect(() => {
         fetch("/api/auth/me", { credentials: "include" })
         .then((res) => (res.ok ? res.json() : Promise.reject(res.status)))
-        .then((data) => {
-            setUser(data.user);
-            setDisplayName(data.user.displayName ?? "");
-        })
+        .then((data) => setUser(data.user))
         .catch(() => navigate("/signin")); 
          fetch("/api/profile/stays", { credentials: "include" })
         .then((res) => {
@@ -29,27 +23,6 @@ function Profile() {
         .then((data) => setStays(data))
         .catch((error) => setStaysError(error.message));
     }, [navigate]);
-
-    async function handleSaveProfile(event) {
-        event.preventDefault();
-        setSavingProfile(true);
-        setProfileStatus(null);
-        try {
-            const response = await fetch("/api/profile", {
-                method: "PATCH",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ displayName }),
-            });
-            const data = await response.json();
-            if (!response.ok) throw new Error(data.error || "Could not save profile.");
-            setDisplayName(data.displayName);
-            setProfileStatus({ message: "Profile saved." });
-        } catch (error) {
-            setProfileStatus({ error: error.message });
-        } finally {
-            setSavingProfile(false);
-        }
-    }
 
     async function handleSignOut() {
       await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
@@ -69,26 +42,6 @@ function Profile() {
             <header className="profile-header">
                 <h2>Profile</h2>
                 <p>Email: {user?.email}</p>
-                {user && (
-                    <form onSubmit={handleSaveProfile}>
-                        <label htmlFor="display-name">Display name</label>
-                        <input
-                            id="display-name"
-                            autoComplete="nickname"
-                            value={displayName}
-                            onChange={(event) => {
-                                setDisplayName(event.target.value);
-                                setProfileStatus(null);
-                            }}
-                            maxLength={80}
-                            required
-                            disabled={savingProfile}
-                        />
-                        <button type="submit" disabled={savingProfile}>Save profile</button>
-                        {profileStatus?.error && <p role="alert">{profileStatus.error}</p>}
-                        {profileStatus?.message && <p role="status">{profileStatus.message}</p>}
-                    </form>
-                )}
             </header>
             <div className="profile-statistics">
                 <h3>Statistics</h3>
