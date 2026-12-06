@@ -70,7 +70,7 @@ function Profile() {
                 <h2>Profile</h2>
                 <p>Email: {user?.email}</p>
                 {user && (
-                    <form className="profile-edit" onSubmit={handleSaveProfile}>
+                    <form onSubmit={handleSaveProfile}>
                         <label htmlFor="display-name">Display name</label>
                         <input
                             id="display-name"

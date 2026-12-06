@@ -20,14 +20,12 @@ export default function HotelComparison({ children }) {
         const hotels = await Promise.all(data.hotelIds.map(async (id) => {
           try {
             const response = await fetch(`/api/hotels/${encodeURIComponent(id)}`, { signal });
-            if (response.ok) {
-              const { hotel } = await response.json();
-              return { ...hotel, id };
-            }
+            if (!response.ok) throw new Error("Hotel unavailable");
+            const { hotel } = await response.json();
+            return { ...hotel, id };
           } catch {
-            // The saved ID stays available for removal when hotel details cannot be loaded.
+            return { id, name: "Hotel unavailable" };
           }
-          return { id, name: "Hotel unavailable" };
         }));
 
         if (!signal.aborted) {
@@ -74,7 +72,7 @@ export default function HotelComparison({ children }) {
     if (!saved) return null;
     const checked = selected.some((item) => item.id === hotel.id);
     return (
-      <label className="comparison-option">
+      <label>
         <input
           type="checkbox"
           aria-label={`Compare ${hotel.name}`}
@@ -96,27 +94,35 @@ export default function HotelComparison({ children }) {
     <>
       {children(comparisonOption)}
       {(selected.length > 0 || changed || status) && (
-        <section className="hotel-comparison" aria-labelledby="hotel-comparison-heading">
+        <section aria-labelledby="hotel-comparison-heading">
           <h2 id="hotel-comparison-heading">Compare hotels</h2>
           {selected.length > 0 && (
-            <ul className="comparison-hotels">
-              {selected.map((hotel) => (
-                <li key={hotel.id}>
-                  <h3>{hotel.name}</h3>
-                  {hotel.location && <p>{hotel.location}</p>}
-                  {hotel.description && <p>{hotel.description}</p>}
-                  {hotel.source === "google" && <GoogleMapsAttribution attributions={hotel.attributions} />}
-                  <button
-                    type="button"
-                    aria-label={`Remove ${hotel.name} from comparison`}
-                    disabled={saving}
-                    onClick={() => toggleHotel(hotel)}
-                  >
-                    Remove
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <table>
+              <thead>
+                <tr>
+                  {selected.map((hotel) => <th key={hotel.id} scope="col">{hotel.name}</th>)}
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  {selected.map((hotel) => (
+                    <td key={hotel.id}>
+                      {hotel.location && <p>{hotel.location}</p>}
+                      {hotel.description && <p>{hotel.description}</p>}
+                      {hotel.source === "google" && <GoogleMapsAttribution attributions={hotel.attributions} />}
+                      <button
+                        type="button"
+                        aria-label={`Remove ${hotel.name} from comparison`}
+                        disabled={saving}
+                        onClick={() => toggleHotel(hotel)}
+                      >
+                        Remove
+                      </button>
+                    </td>
+                  ))}
+                </tr>
+              </tbody>
+            </table>
           )}
           {changed && (
             <button type="button" disabled={saving} onClick={saveComparison}>

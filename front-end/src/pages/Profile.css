@@ -29,13 +29,6 @@
   color: #555;
 }
 
-.profile-edit {
-  display: grid;
-  justify-items: start;
-  gap: 0.5rem;
-  margin-top: 0.75rem;
-}
-
 /* Stats Section */
 .profile-statistics {
   background-color: #f2f2f2;
