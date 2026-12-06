@@ -1,6 +1,7 @@
 import { loadConfig } from "./config.js";
 import { createApp } from "./app.js";
 import { connectDatabase, disconnectDatabase } from "./db/connection.js";
+import ConnectionRequest from "./models/ConnectionRequest.js";
 import User from "./models/User.js";
 
 const config = loadConfig();
@@ -14,6 +15,10 @@ try {
   // Registration relies on the unique email index being ready before accepting requests.
   await User.init().catch(() => {
     throw new Error("User indexes failed to initialize");
+  });
+  await ConnectionRequest.init().catch(() => {
+  throw new Error(
+    "ConnectionRequest indexes failed to initialize");
   });
 } catch (error) {
   console.error("Unable to start Doin:", error.message);

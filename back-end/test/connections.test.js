@@ -1,45 +1,57 @@
-import { expect } from 'chai'
-import { app, request } from './helpers/http.js'
-import { resetStore } from '../src/data/store.js'
+import { expect } from "chai";
+import { app, request } from "./helpers/http.js";
 
-describe('[Maurice] Connections API', () => {
-  const alex = 'user-alex'
-  const jordan = 'user-jordan'
-  const sam = 'user-sam'
+import {
+  mockConnectionsDatabase,
+} from "./helpers/connectionsDb.js";
+
+import ConnectionRequest from "../src/models/ConnectionRequest.js";
+
+describe("[Maurice] Connections API", () => {
+  const alex = "user-alex";
+  const jordan = "user-jordan";
+  const sam = "user-sam";
+
+  let database;
 
   beforeEach(() => {
-    resetStore()
-  })
+    database = mockConnectionsDatabase(app);
+  });
 
-  // Send a connection request
-  function sendRequest(senderId, recipientId) {
-    return request(app)
-      .post('/api/connections/requests')
-      .set('Mock-User-Id', senderId)
-      .send({ recipientId })
-  }
+  afterEach(() => {
+    database.restore();
+  });
+function sendRequest(senderId, recipientId) {
+  return request(app)
+    .post("/api/connections/requests")
+    .set("Cookie", database.cookieFor(senderId))
+    .send({ recipientId });
+}
 
-  // Retrieve pending requests
-  function getRequests(userId) {
-    return request(app)
-      .get(`/api/users/${userId}/connection-requests`)
-      .set('Mock-User-Id', userId)
-  }
+function getRequests(userId) {
+  return request(app)
+    .get(`/api/users/${userId}/connection-requests`)
+    .set("Cookie", database.cookieFor(userId));
+}
 
-  // Update a connection request
-  function updateRequest(userId, requestId, status) {
-    return request(app)
-      .patch(`/api/connections/requests/${requestId}`)
-      .set('Mock-User-Id', userId)
-      .send({ status })
-  }
+function updateRequest(userId, requestId, status) {
+  return request(app)
+    .patch(`/api/connections/requests/${requestId}`)
+    .set("Cookie", database.cookieFor(userId))
+    .send({ status });
+}
 
-  // Retrieve accepted connections
-  function getConnections(userId) {
-    return request(app)
-      .get(`/api/users/${userId}/connections`)
-      .set('Mock-User-Id', userId)
-  }
+function getConnections(userId) {
+  return request(app)
+    .get(`/api/users/${userId}/connections`)
+    .set("Cookie", database.cookieFor(userId));
+}
+
+function disconnect(userId, personId) {
+  return request(app)
+    .delete(`/api/users/${userId}/connections/${personId}`)
+    .set("Cookie", database.cookieFor(userId));
+}
 
   describe('POST /api/connections/requests', () => {
     it('sends a valid connection request', async () => {
@@ -93,7 +105,7 @@ describe('[Maurice] Connections API', () => {
     })
 
     it('rejects nonexistent recipients', async () => {
-      const response = await sendRequest(alex, 'invalid-user')
+      const response = await sendRequest(alex, 'user-nonexistent')
 
       expect(response.status).to.equal(404)
       expect(response.body.error.code).to.equal('NOT_FOUND')
@@ -102,7 +114,7 @@ describe('[Maurice] Connections API', () => {
     it('rejects missing recipient IDs', async () => {
       const response = await request(app)
         .post('/api/connections/requests')
-        .set('Mock-User-Id', alex)
+        .set("Cookie", database.cookieFor(alex))
         .send({})
 
       expect(response.status).to.equal(400)
@@ -126,24 +138,36 @@ describe('[Maurice] Connections API', () => {
         .to.equal('VALIDATION_ERROR')
     })
 
-    it('rejects invalid mock users', async () => {
-      const response = await sendRequest('invalid-user', jordan)
+   it("rejects sessions belonging to nonexistent users", async () => {
+  const response = await sendRequest(
+    "user-nonexistent",
+    jordan
+  );
 
-      expect(response.status).to.equal(401)
-      expect(response.body.error.code)
-        .to.equal('INVALID_MOCK_IDENTITY')
-    })
+  expect(response.status).to.equal(401);
+  expect(response.body.error.code)
+    .to.equal("INVALID_TOKEN");
+});
+it("rejects requests without a session cookie", async () => {
+  const response = await request(app)
+    .post("/api/connections/requests")
+    .send({ recipientId: jordan });
 
-    it('rejects missing mock user headers', async () => {
-      const response = await request(app)
-        .post('/api/connections/requests')
-        .send({ recipientId: jordan })
-
-      expect(response.status).to.equal(401)
-      expect(response.body.error.code)
-        .to.equal('INVALID_MOCK_IDENTITY')
-    })
+  expect(response.status).to.equal(401);
+  expect(response.body.error.code)
+    .to.equal("AUTH_REQUIRED");
+});
   })
+  it("rejects legacy mock identity without a JWT", async () => {
+  const response = await request(app)
+    .post("/api/connections/requests")
+    .set("Mock-User-Id", alex)
+    .send({ recipientId: jordan });
+
+  expect(response.status).to.equal(401);
+  expect(response.body.error.code)
+    .to.equal("AUTH_REQUIRED");
+});
 
   describe('GET /api/users/:userId/connection-requests', () => {
     it('returns an empty list when no requests exist', async () => {
@@ -194,7 +218,7 @@ describe('[Maurice] Connections API', () => {
     it('rejects access to another user’s requests', async () => {
       const response = await request(app)
         .get(`/api/users/${jordan}/connection-requests`)
-        .set('Mock-User-Id', alex)
+        .set("Cookie", database.cookieFor(alex))
 
       expect(response.status).to.equal(403)
       expect(response.body.error.code).to.equal('FORBIDDEN')
@@ -202,8 +226,8 @@ describe('[Maurice] Connections API', () => {
 
     it('rejects nonexistent users', async () => {
       const response = await request(app)
-        .get('/api/users/invalid-user/connection-requests')
-        .set('Mock-User-Id', alex)
+        .get('/api/users/user-nonexistent/connection-requests')
+        .set("Cookie", database.cookieFor(alex))
 
       expect(response.status).to.equal(404)
       expect(response.body.error.code).to.equal('NOT_FOUND')
@@ -398,7 +422,7 @@ describe('[Maurice] Connections API', () => {
     it('rejects nonexistent connection requests', async () => {
       const response = await updateRequest(
         jordan,
-        'invalid-request',
+        'request-nonexistent',
         'accepted'
       )
 
@@ -536,7 +560,7 @@ describe('[Maurice] Connections API', () => {
     it('rejects access to another user’s connections', async () => {
       const response = await request(app)
         .get(`/api/users/${jordan}/connections`)
-        .set('Mock-User-Id', alex)
+        .set("Cookie", database.cookieFor(alex))
 
       expect(response.status).to.equal(403)
       expect(response.body.error.code).to.equal('FORBIDDEN')
@@ -544,11 +568,200 @@ describe('[Maurice] Connections API', () => {
 
     it('rejects nonexistent users', async () => {
       const response = await request(app)
-        .get('/api/users/invalid-user/connections')
-        .set('Mock-User-Id', alex)
+        .get('/api/users/user-nonexistent/connections')
+       .set("Cookie", database.cookieFor(alex))
 
       expect(response.status).to.equal(404)
       expect(response.body.error.code).to.equal('NOT_FOUND')
     })
   })
+describe("DELETE /api/users/:userId/connections/:personId", () => {
+  async function createAcceptedConnection() {
+    const created = await sendRequest(alex, jordan);
+
+    expect(created.status).to.equal(201);
+
+    const accepted = await updateRequest(
+      jordan,
+      created.body.id,
+      "accepted"
+    );
+
+    expect(accepted.status).to.equal(200);
+
+    return accepted.body;
+  }
+
+  it("allows the sender to disconnect", async () => {
+    await createAcceptedConnection();
+
+    const response = await disconnect(alex, jordan);
+
+    expect(response.status).to.equal(204);
+    expect((await getConnections(alex)).body)
+      .to.deep.equal([]);
+    expect((await getConnections(jordan)).body)
+      .to.deep.equal([]);
+  });
+
+  it("allows the recipient to disconnect", async () => {
+    await createAcceptedConnection();
+
+    const response = await disconnect(jordan, alex);
+
+    expect(response.status).to.equal(204);
+    expect((await getConnections(alex)).body)
+      .to.deep.equal([]);
+    expect((await getConnections(jordan)).body)
+      .to.deep.equal([]);
+  });
+
+  it("preserves disconnected relationship history", async () => {
+    const relationship =
+      await createAcceptedConnection();
+
+    await disconnect(alex, jordan);
+
+    expect(
+      database.relationships.get(relationship.id).status
+    ).to.equal("disconnected");
+  });
+
+  it("allows a new request after disconnecting", async () => {
+    const previous =
+      await createAcceptedConnection();
+
+    await disconnect(alex, jordan);
+
+    const created = await sendRequest(jordan, alex);
+
+    expect(created.status).to.equal(201);
+    expect(created.body.status).to.equal("pending");
+    expect(created.body.id)
+      .to.not.equal(previous.id);
+  });
+
+  it("rejects disconnecting nonexistent relationships", async () => {
+    const response = await disconnect(alex, jordan);
+
+    expect(response.status).to.equal(404);
+  });
+
+  it("does not disconnect pending relationships", async () => {
+    await sendRequest(alex, jordan);
+
+    const response = await disconnect(alex, jordan);
+
+    expect(response.status).to.equal(404);
+
+    expect((await getRequests(alex)).body)
+      .to.have.lengthOf(1);
+  });
+
+  it("prevents disconnecting another user's connection", async () => {
+    await createAcceptedConnection();
+
+    const response = await request(app)
+      .delete(`/api/users/${alex}/connections/${jordan}`)
+      .set("Cookie", database.cookieFor(sam));
+
+    expect(response.status).to.equal(403);
+  });
+
+  it("requires authentication", async () => {
+    const response = await request(app)
+      .delete(`/api/users/${alex}/connections/${jordan}`);
+
+    expect(response.status).to.equal(401);
+  });
+
+  it("rejects repeated disconnect operations", async () => {
+    await createAcceptedConnection();
+
+    expect((await disconnect(alex, jordan)).status)
+      .to.equal(204);
+
+    expect((await disconnect(alex, jordan)).status)
+      .to.equal(404);
+  });
+});
+
+describe("Concurrent relationship operations", () => {
+  it("handles duplicate pairKey errors", async () => {
+    const created = await sendRequest(alex, jordan);
+
+    expect(created.status).to.equal(201);
+
+    // Simulate both requests passing the initial lookup.
+    ConnectionRequest.findOne.mock.mockImplementationOnce(
+      async () => null
+    );
+
+    const duplicate = await sendRequest(jordan, alex);
+
+    expect(duplicate.status).to.equal(409);
+    expect(duplicate.body.error.code)
+      .to.equal("REQUEST_ALREADY_PENDING");
+  });
+
+  it("allows only one concurrent connection request", async () => {
+    const responses = await Promise.all([
+      sendRequest(alex, jordan),
+      sendRequest(jordan, alex),
+    ]);
+
+    expect(
+      responses.map((response) => response.status).sort()
+    ).to.deep.equal([201, 409]);
+
+    expect(database.relationships.size).to.equal(1);
+  });
+
+  it("allows only one competing status transition", async () => {
+    const created = await sendRequest(alex, jordan);
+
+    expect(created.status).to.equal(201);
+
+    const responses = await Promise.all([
+      updateRequest(jordan, created.body.id, "accepted"),
+      updateRequest(alex, created.body.id, "cancelled"),
+    ]);
+
+    expect(
+      responses.map((response) => response.status).sort()
+    ).to.deep.equal([200, 409]);
+
+    const relationship =
+      database.relationships.get(created.body.id);
+
+    expect(["accepted", "cancelled"])
+      .to.include(relationship.status);
+  });
+
+  it("rejects impersonation through request body fields", async () => {
+    const response = await request(app)
+      .post("/api/connections/requests")
+      .set("Cookie", database.cookieFor(alex))
+      .send({
+        senderId: sam,
+        recipientId: jordan,
+        status: "accepted",
+      });
+
+    expect(response.status).to.equal(201);
+    expect(response.body.senderId).to.equal(alex);
+    expect(response.body.status).to.equal("pending");
+  });
+
+  it("rejects malformed recipient identifiers", async () => {
+    const response = await sendRequest(
+      alex,
+      { $ne: null }
+    );
+
+    expect(response.status).to.equal(400);
+  });
+});
+
+
 })

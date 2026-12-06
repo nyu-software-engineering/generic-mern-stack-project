@@ -140,6 +140,22 @@ npm test -- --grep '\[Maurice\] Participation and Connection'
 
 These unit tests do not require a running MongoDB instance. Route-level JWT authorization and database concurrency verification are completed through the corresponding API implementation and integration testing tasks.
 
+## MongoDB Connections API (#185)
+
+The Connections API uses the shared ConnectionRequest and User models with JWT-based authentication.
+
+The focused API tests use test/helpers/connectionsDb.js to mock database operations while exercising real JWT verification, authorization middleware, schema validation, and Express routes.
+
+Run the Connections API tests:
+
+```bash
+npm test -- --grep '\[Maurice\] Connections API'
+```
+
+Tests cover request creation, incoming and outgoing requests, status transitions, accepted connections, disconnection, authorization, duplicate-key handling, and simulated concurrent operations.
+
+Actual MongoDB persistence, unique index enforcement, and concurrent database updates require isolated database integration testing through #164 and #187.
+
 ## Code Coverage
 
 We use c8 to measure back-end code coverage.
