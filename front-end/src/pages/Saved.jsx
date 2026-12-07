@@ -109,7 +109,6 @@ function Saved() {
   } else
     return (
       <EditSaved
-        imageSrc={activeItemEdit.imageSrc}
         id={activeItemEdit.id}
         name={activeItemEdit.name}
         location={activeItemEdit.location}

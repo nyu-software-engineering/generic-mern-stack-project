@@ -9,7 +9,6 @@ const bookingList = [
     checkOutTime: '11:00',
     description:
       'A bright, modern hotel near the beach with a pool and a tapas bar.',
-    imageSrc: 'https://picsum.photos/seed/hotel5/400/225',
   },
 ];
 

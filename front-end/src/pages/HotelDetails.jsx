@@ -86,7 +86,6 @@ function HotelDetails() {
       name: hotel.name,
       location: hotel.location,
       description: hotel.description,
-      imageSrc: hotel.imageSrc,
     });
   }
 
@@ -96,7 +95,6 @@ function HotelDetails() {
       name: hotel.name,
       location: hotel.location,
       description: "",
-      imageSrc: hotel.imageSrc,
       checkIn: "",
       checkOut: "",
     });

@@ -349,7 +349,7 @@ app.post( //book a hotel to the bookings
   authenticateUser,
   body('id').notEmpty().withMessage('booking must have an id and name'),
   body('name').isString().trim().notEmpty().withMessage('booking must have an id and name'),
-  body(['location', 'description', 'imageSrc']).optional().isString(),
+  body(['location', 'description']).optional().isString(),
   validate,
   async (req, res) => {
     try {
@@ -371,7 +371,6 @@ app.post( //book a hotel to the bookings
         checkInTime: req.body.checkInTime || '',
         checkOutTime: req.body.checkOutTime || '',
         description: req.body.description || '',
-        imageSrc: req.body.imageSrc || '',
       }).save();
 
       return res.status(200).json(newBooking.toClient());

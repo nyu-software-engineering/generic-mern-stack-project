@@ -35,13 +35,6 @@
   overflow: hidden;
 }
 
-.edit-card-image img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
 #EditSaved-BackBtn {
   position: absolute;
   top: 0.5rem;
@@ -139,4 +132,23 @@
 }
 .edit-date-input {
   border: none;
+}
+
+.edit-booking-card {
+  aspect-ratio: auto;
+}
+
+.edit-booking-card .edit-card-info {
+  flex: none;
+  border-top: none;
+}
+
+.edit-booking-header {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0.5rem 0.5rem 0;
+}
+
+.edit-booking-header #EditSaved-BackBtn {
+  position: static;
 }
