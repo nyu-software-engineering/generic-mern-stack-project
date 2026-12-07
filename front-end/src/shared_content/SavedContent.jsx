@@ -13,6 +13,10 @@ export function SavedContent({ children }) {
         const res = await fetch("/api/saved", {
           method: "GET",
         });
+        if (res.status === 401) {
+          setSavedItems([]);
+          return;
+        }
         if (!res.ok) {
           throw new Error(`Server error ${res.status}`);
         }
@@ -65,7 +69,7 @@ export function SavedContent({ children }) {
         await addSaved(hotel);
       }
     } catch (err) {
-      console.err(err.message);
+      console.error(err.message);
     }
   };
 

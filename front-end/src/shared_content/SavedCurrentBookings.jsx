@@ -16,6 +16,10 @@ export function SavedCurrentBooking({ children }) {
     const loadBookings = async () => {
       try {
         const res = await fetch("/api/bookings");
+        if (res.status === 401) {
+          setCurBookings([]);
+          return;
+        }
         if (!res.ok) {
           throw new Error(`Server error ${res.status}`);
         }
