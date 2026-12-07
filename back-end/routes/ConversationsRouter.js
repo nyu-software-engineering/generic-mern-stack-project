@@ -3,8 +3,16 @@ import fs from "fs";
 import multer from "multer";
 import path from "path";
 import Conversation from "../models/Conversation.js";
+import { authenticate, requireAuth } from "../middleware/auth.js";
 
 const router = express.Router();
+
+// Every chat route needs a logged-in user. req.userId comes from the token.
+router.use(authenticate, requireAuth);
+
+function isInConversation(convo, userId) {
+    return convo.userOne == userId || convo.userTwo == userId
+}
 
 fs.mkdirSync("public/uploads/documents", { recursive: true });
 
@@ -29,20 +37,20 @@ router.get("/", async (req, res) => {
 router.get("/:conversationId/messages", async (req, res) => {
     const convo = await Conversation.findOne({ conversationId: req.params.conversationId })
 
-    if (convo){
-        return res.json(convo)
+    if (!convo){
+        return res.status(404).send("Did not find conversation with this ID")
     }
 
-    return res.status(404).send("Did not find conversation with this ID")
+    if (!isInConversation(convo, req.userId)){
+        return res.status(403).send("Not allowed to access this conversation")
+    }
+
+    return res.json(convo)
 })
 
 
 router.post("/", async (req, res) => {
     const body = req.body
-
-    if (!req.body.userOne){
-        return res.status(400).send("Missing user one parameter")
-    }
 
     if (!req.body.userTwo){
         return res.status(400).send("Missing user two parameter")
@@ -51,7 +59,7 @@ router.post("/", async (req, res) => {
     const newId = await Conversation.countDocuments() + 1
     const newConvo = await Conversation.create({
         conversationId: newId,
-        userOne: body.userOne,
+        userOne: req.userId,
         userTwo: body.userTwo,
         messages: []
     })
@@ -60,18 +68,18 @@ router.post("/", async (req, res) => {
 })
 
 router.post("/:conversationId/messages", async (req, res) => {
-    if (!req.body.sender || !req.body.content){
+    if (!req.body.content){
         return res.status(404).send("Field missing")
     }
 
-    const senderId = req.body.sender
+    const senderId = req.userId
     const convo = await Conversation.findOne({ conversationId: req.params.conversationId })
 
     if (!convo){
         return res.status(404).send("Conversation Id not found")
     }
 
-    if (senderId != convo.userOne && senderId != convo.userTwo){
+    if (!isInConversation(convo, senderId)){
         return res.status(403).send("Not allowed to access this conversation")
     }
 
@@ -96,6 +104,10 @@ router.post("/:conversationId/documents", documentUpload.single("document"), asy
         return res.status(404).send("Conversation Id not found");
     }
 
+    if (!isInConversation(conversation, req.userId)) {
+        return res.status(403).send("Not allowed to access this conversation");
+    }
+
     if (!req.file) {
         return res.status(400).send("Document missing");
     }
@@ -108,18 +120,14 @@ router.post("/:conversationId/documents", documentUpload.single("document"), asy
 });
 
 router.patch("/:conversationId/read", async (req, res) => {
-    if (!req.body.reader){
-        return res.status(404).send("Reader not found")
-    }
-
-    const reader = req.body.reader
+    const reader = req.userId
     const convo = await Conversation.findOne({ conversationId: req.params.conversationId })
 
     if (!convo){
         return res.status(404).json("Conversation id not found")
     }
 
-    if (reader != convo.userOne && reader != convo.userTwo){
+    if (!isInConversation(convo, reader)){
         return res.status(404).send("Reader not found within given conversation id")
     }
 

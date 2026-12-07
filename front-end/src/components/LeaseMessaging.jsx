@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useState } from "react";
 import "./LeaseMessaging.css";
+import { authHeaders } from "../auth";
 
 export default function LeaseMessaging({
     conversationId,
@@ -24,7 +25,7 @@ export default function LeaseMessaging({
             try {
                 const response = await fetch(
                     `/api/conversations/${conversationId}/messages`,
-                    { headers: { "x-user-id": currentUserId } }
+                    { headers: authHeaders() }
                 );
 
                 if (!response.ok) {
@@ -55,11 +56,7 @@ export default function LeaseMessaging({
                         `/api/conversations/${conversationId}/read`,
                         {
                             method: "PATCH",
-                            headers: {
-                                "Content-Type": "application/json",
-                                "x-user-id": currentUserId
-                            },
-                            body: JSON.stringify({ reader: currentUserId })
+                            headers: authHeaders()
                         }
                     );
 
@@ -94,14 +91,8 @@ export default function LeaseMessaging({
                 `/api/conversations/${conversationId}/messages`,
                 {
                     method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                        "x-user-id": currentUserId
-                    },
-                    body: JSON.stringify({
-                        sender: currentUserId,
-                        content: message.trim()
-                    })
+                    headers: authHeaders({ "Content-Type": "application/json" }),
+                    body: JSON.stringify({ content: message.trim() })
                 }
             );
 

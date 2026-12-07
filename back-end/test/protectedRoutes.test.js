@@ -54,8 +54,5 @@ describe("JWT protection of the profile routes", () => {
     it("leaves other features untouched (they still use x-user-id)", async () => {
         expect(await api().get("/api/listings")).to.have.status(200);
         expect(await api().get("/api/users/user1/reviews/received")).to.have.status(200);
-
-        const convos = await api().get("/api/conversations").set("x-user-id", "user1");
-        expect(convos).to.have.status(200);
     });
 });

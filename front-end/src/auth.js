@@ -23,8 +23,8 @@ export function clearSession() {
 }
 
 // Headers for API requests, e.g. authHeaders({ "Content-Type": "application/json" }).
-// The profile endpoints check the JWT. Other features' endpoints (listings,
-// reviews, messages) still read x-user-id, so it is sent too until they move to JWT.
+// The profile and messages endpoints check the JWT. Other features' endpoints
+// (listings, reviews) still read x-user-id, so it is sent too until they move to JWT.
 export function authHeaders(extra = {}) {
   const token = getToken();
   const user = getStoredUser();
