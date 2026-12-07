@@ -30,6 +30,7 @@ const articleSchema = new mongoose.Schema(
         "Software Engineering",
         "Cybersecurity & Privacy",
         "Technology & Society",
+        "Other",
       ],
     },
     version: {
@@ -60,10 +61,6 @@ const articleSchema = new mongoose.Schema(
       required: true,
     },
     htmlUrl: {
-      type: String,
-      required: true,
-    },
-    license: {
       type: String,
       required: true,
     },

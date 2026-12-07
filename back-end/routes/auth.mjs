@@ -1,41 +1,62 @@
 import express from "express";
+import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
+import User from "../models/User.mjs";
+import authenticateToken from "../middleware/authenticateToken.mjs";
 
 const router = express.Router();
+const SALT_ROUNDS = 10;
 
-const mockUser = {
-  username: "John Smith",
-  email: "johnsmith@example.com",
-  password: "password",
-};
-const users = [mockUser];
-let currentUser = null;
-
-router.post("/login", (req, res) => {
+router.post("/login", async (req, res) => {
   const body = req.body || {};
   const email = body.email;
   const password = body.password;
 
-  const foundUser = users.find((user) => user.email === email);
-  if (foundUser && foundUser.password === password) {
-    // TODO connect to db
-    currentUser = foundUser;
-
-    res.json({
-      success: true,
-      message: "Logged in",
-      username: foundUser.username,
-      email: foundUser.email,
+  if (!email || !password) {
+    res.status(400).json({
+      success: false,
+      message: "Email and password are required",
     });
   } else {
-    res.status(401).json({
-      success: false,
-      message: "Invalid email or password",
-    });
+    try {
+      const user = await User.findOne({ email: email });
+
+      let matches = false;
+      if (user) {
+        matches = await bcrypt.compare(password, user.password);
+      }
+
+      if (!matches) {
+        // 401 unauthorised
+        res.status(401).json({
+          success: false,
+          message: "Invalid email or password",
+        });
+      } else {
+        const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, {
+          expiresIn: "7d",
+        });
+
+        res.json({
+          success: true,
+          message: "Logged in",
+          token: token,
+          username: user.username,
+          email: user.email,
+        });
+      }
+    } catch (err) {
+      console.error(err);
+
+      res.status(500).json({
+        success: false,
+        message: "Could not log in",
+      });
+    }
   }
 });
 
-router.post("/register", (req, res) => {
-  // TODO connect registration to db
+router.post("/register", async (req, res) => {
   const body = req.body || {};
   const username = body.username;
   const email = body.email;
@@ -46,74 +67,158 @@ router.post("/register", (req, res) => {
       success: false,
       message: "Username, email and password are required",
     });
+  } else if (password.length < 8) {
+    res.status(400).json({
+      success: false,
+      message: "Password must have at least 8 characters",
+    });
   } else {
-    users.push({
-      username: username,
-      email: email,
-      password: password,
-    });
+    try {
+      const existingUser = await User.findOne({ email: email });
 
-    res.json({
-      success: true,
-      message: "Registration received",
-      username: username,
-      email: email,
-    });
+      if (existingUser) {
+        // 409 conflict
+        res.status(409).json({
+          success: false,
+          message: "An account with this email already exists",
+        });
+      } else {
+        const hashed = await bcrypt.hash(password, SALT_ROUNDS);
+
+        const newUser = new User({
+          username: username,
+          email: email,
+          password: hashed,
+        });
+        await newUser.save();
+
+        // 201 created
+        res.status(201).json({
+          success: true,
+          message: "Account created",
+          username: newUser.username,
+          email: newUser.email,
+        });
+      }
+    } catch (err) {
+      // 11000 duplicate
+      if (err.code === 11000) {
+        res.status(409).json({
+          success: false,
+          message: "An account with this email already exists",
+        });
+      } else {
+        console.error(err);
+        res.status(500).json({
+          success: false,
+          message: "Could not create account",
+        });
+      }
+    }
   }
 });
 
+// handled by frontend
 router.post("/logout", (req, res) => {
-  // TODO connect logout to db
-  currentUser = null;
-
   res.json({
     success: true,
     message: "Logged out successfully",
   });
 });
 
-router.get("/users/me", (req, res) => {
-  // TODO connect logged in user to db
-  if (!currentUser) {
-    res.status(401).json({
-      success: false,
-      message: "Not logged in",
-    });
-  } else {
-    res.json({
-      success: true,
-      username: currentUser.username,
-      email: currentUser.email,
-    });
-  }
+router.get("/users/me", authenticateToken, (req, res) => {
+  res.json({
+    success: true,
+    username: req.user.username,
+    email: req.user.email,
+  });
 });
 
-router.put("/users/me", (req, res) => {
-  // TODO connect account changes to db
+router.put("/users/me", authenticateToken, async (req, res) => {
   const body = req.body || {};
   const username = body.username;
   const email = body.email;
 
-  if (!currentUser) {
-    res.status(401).json({
-      success: false,
-      message: "Not logged in",
-    });
-  } else if (!username || !email) {
+  if (!username || !email) {
     res.status(400).json({
       success: false,
       message: "Full name and email are required",
     });
   } else {
-    currentUser.username = username;
-    currentUser.email = email;
+    try {
+      // duplicate account check
+      const emailOwner = await User.findOne({ email: email });
 
-    res.json({
-      success: true,
-      message: "Changes saved",
-      username: currentUser.username,
-      email: currentUser.email,
+      if (emailOwner && !emailOwner._id.equals(req.user._id)) {
+        res.status(409).json({
+          success: false,
+          message: "An account with this email already exists",
+        });
+      } else {
+        req.user.username = username;
+        req.user.email = email;
+        await req.user.save();
+
+        res.json({
+          success: true,
+          message: "Changes saved",
+          username: req.user.username,
+          email: req.user.email,
+        });
+      }
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({
+        success: false,
+        message: "Could not save changes",
+      });
+    }
+  }
+});
+
+router.put("/users/me/password", authenticateToken, async (req, res) => {
+  const body = req.body || {};
+  const currentPassword = body.currentPassword;
+  const newPassword = body.newPassword;
+
+  if (!currentPassword || !newPassword) {
+    res.status(400).json({
+      success: false,
+      message: "Current and new password are required",
     });
+  } else if (newPassword.length < 8) {
+    res.status(400).json({
+      success: false,
+      message: "New password must have at least 8 characters",
+    });
+  } else {
+    try {
+      const passwordMatches = await bcrypt.compare(
+        currentPassword,
+        req.user.password,
+      );
+
+      if (!passwordMatches) {
+        res.status(401).json({
+          success: false,
+          message: "Current password is incorrect",
+        });
+      } else {
+        req.user.password = await bcrypt.hash(newPassword, SALT_ROUNDS);
+        await req.user.save();
+
+        res.json({
+          success: true,
+          message: "Password changed",
+        });
+      }
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({
+        success: false,
+        message: "Could not change password",
+      });
+    }
   }
 });
 
