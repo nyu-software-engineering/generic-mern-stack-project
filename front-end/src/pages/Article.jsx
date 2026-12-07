@@ -4,6 +4,172 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import BackButton from "./Back_Button";
 import DOMPurify from "dompurify";
 import "../styles/Article.css";
+
+const sanitizeOptions = {
+  FORBID_TAGS: ["style", "form", "annotation", "annotation-xml"],
+  ADD_FORBID_CONTENTS: ["annotation", "annotation-xml"],
+  FORBID_ATTR: ["style"],
+};
+
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function createGlossary(article) {
+  const terms = article?.dejargoned?.jargonWords;
+  const explanations = article?.dejargoned?.dejargonWords;
+  if (!Array.isArray(terms) || !Array.isArray(explanations)) {
+    return new Map();
+  }
+
+  return new Map(
+    terms.flatMap((term, index) => {
+      const explanation = explanations[index];
+      if (
+        typeof term !== "string" ||
+        !term.trim() ||
+        typeof explanation !== "string" ||
+        !explanation.trim()
+      ) {
+        return [];
+      }
+
+      return [[term.toLowerCase(), { term, explanation, index }]];
+    })
+  );
+}
+
+function createGlossaryPattern(glossary) {
+  const terms = [...glossary.keys()]
+    .sort((left, right) => right.length - left.length)
+    .map(escapeRegExp);
+  return terms.length
+    ? new RegExp(`(?<![\\p{L}\\p{N}])(${terms.join("|")})(?![\\p{L}\\p{N}])`, "giu")
+    : null;
+}
+
+function addGlossaryButtons(html, glossary, activeIndex) {
+  if (!html || !glossary.size) {
+    return html;
+  }
+
+  const pattern = createGlossaryPattern(glossary);
+  const container = document.createElement("div");
+  container.innerHTML = html;
+  const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+  const textNodes = [];
+  while (walker.nextNode()) {
+    textNodes.push(walker.currentNode);
+  }
+
+  const seen = new Set();
+  for (const textNode of textNodes) {
+    let parent = textNode.parentElement;
+    let isVisible = true;
+    while (parent && parent !== container) {
+      const style = window.getComputedStyle(parent);
+      if (
+        parent.hidden ||
+        parent.getAttribute("aria-hidden") === "true" ||
+        parent.classList.contains("ltx_title_document") ||
+        parent.classList.contains("ltx_nodisplay") ||
+        style.display === "none" ||
+        style.visibility === "hidden" ||
+        style.visibility === "collapse"
+      ) {
+        isVisible = false;
+        break;
+      }
+      parent = parent.parentElement;
+    }
+    if (!isVisible) {
+      continue;
+    }
+
+    const text = textNode.nodeValue;
+    let position = 0;
+    let match;
+    const fragment = document.createDocumentFragment();
+    pattern.lastIndex = 0;
+
+    while ((match = pattern.exec(text)) !== null) {
+      const key = match[0].toLowerCase();
+      fragment.append(document.createTextNode(text.slice(position, match.index)));
+
+      if (!seen.has(key)) {
+        const entry = glossary.get(key);
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className =
+          "cursor-pointer rounded-sm bg-purple-100 px-0.5 text-purple-800 underline decoration-dotted underline-offset-2 hover:bg-purple-200 focus:outline-none focus:ring-2 focus:ring-purple-500";
+        button.dataset.glossaryIndex = String(entry.index);
+        button.setAttribute(
+          "aria-expanded",
+          String(entry.index === activeIndex)
+        );
+        button.setAttribute("aria-haspopup", "dialog");
+        button.setAttribute("aria-controls", "jargon-popup");
+        button.textContent = match[0];
+        fragment.append(button);
+        seen.add(key);
+      } else {
+        fragment.append(document.createTextNode(match[0]));
+      }
+
+      position = pattern.lastIndex;
+    }
+
+    if (position > 0) {
+      fragment.append(document.createTextNode(text.slice(position)));
+      textNode.replaceWith(fragment);
+    }
+  }
+
+  return container.innerHTML;
+}
+
+function renderBodyWithGlossary(body, glossary, activeIndex) {
+  const pattern = createGlossaryPattern(glossary);
+  if (!pattern) {
+    return body;
+  }
+
+  const seen = new Set();
+  const parts = [];
+  let position = 0;
+  let match;
+  let key = 0;
+
+  while ((match = pattern.exec(body)) !== null) {
+    const term = match[0];
+    const normalizedTerm = term.toLowerCase();
+    parts.push(body.slice(position, match.index));
+    if (!seen.has(normalizedTerm)) {
+      const entry = glossary.get(normalizedTerm);
+      parts.push(
+        <button
+          key={key++}
+          type="button"
+          data-glossary-index={entry.index}
+          aria-expanded={entry.index === activeIndex}
+          aria-haspopup="dialog"
+          aria-controls="jargon-popup"
+          className="cursor-pointer rounded-sm bg-purple-100 px-0.5 text-purple-800 underline decoration-dotted underline-offset-2 hover:bg-purple-200 focus:outline-none focus:ring-2 focus:ring-purple-500"
+        >
+          {term}
+        </button>
+      );
+      seen.add(normalizedTerm);
+    } else {
+      parts.push(term);
+    }
+    position = pattern.lastIndex;
+  }
+
+  parts.push(body.slice(position));
+  return parts;
+}
+
 export default function Article() {
   const navigate = useNavigate();
   const { id } = useParams();
@@ -17,6 +183,7 @@ export default function Article() {
     setLoading(true);
     setError(null);
     setArticle(null);
+    setActiveWord(null);
 
     axios
       .get(`/api/articles/${encodeURIComponent(id)}`)
@@ -46,29 +213,18 @@ export default function Article() {
   }, [id]);
 
   const body = typeof article?.body === "string" ? article.body : "";
-  const safeHTML = DOMPurify.sanitize(article?.bodyHTML || "", {
-    FORBID_TAGS: ["style", "form", "annotation", "annotation-xml"],
-    ADD_FORBID_CONTENTS: ["annotation", "annotation-xml"],
-    FORBID_ATTR: ["style"],
-  });
-  const wordMatches = useMemo(
-    () => [...body.matchAll(/[\p{L}\p{N}]+(?:['’\-][\p{L}\p{N}]+)*/gu)],
-    [body]
-  );
-  const clickableWordIndexes = useMemo(() => {
-    const indexes = Array.from(
-      { length: wordMatches.length },
-      (_, index) => index
+  const glossary = useMemo(() => createGlossary(article), [article]);
+  const safeHTML = useMemo(() => {
+    const sanitizedHTML = DOMPurify.sanitize(
+      article?.bodyHTML || "",
+      sanitizeOptions
     );
-    for (let index = indexes.length - 1; index > 0; index -= 1) {
-      const randomIndex = Math.floor(Math.random() * (index + 1));
-      [indexes[index], indexes[randomIndex]] = [
-        indexes[randomIndex],
-        indexes[index],
-      ];
-    }
-    return new Set(indexes.slice(0, 10));
-  }, [wordMatches]);
+    return addGlossaryButtons(sanitizedHTML, glossary, activeWord?.index);
+  }, [article?.bodyHTML, activeWord?.index, glossary]);
+  const articleBody = useMemo(
+    () => renderBodyWithGlossary(body, glossary, activeWord?.index),
+    [activeWord?.index, body, glossary]
+  );
 
   if (loading) {
     return <p>Loading Article...</p>;
@@ -77,59 +233,36 @@ export default function Article() {
     return <p>{error ?? "Unable to load article."}</p>;
   }
 
-  let bodyPosition = 0;
-  const articleBody = wordMatches.map((match, index) => {
-    const wordStart = match.index;
-    const word = match[0];
-    const precedingText = body.slice(bodyPosition, wordStart);
-    bodyPosition = wordStart + word.length;
-    const isPopupOpen = activeWord?.body === body && activeWord.index === index;
+  const handleGlossaryClick = (event) => {
+    if (!(event.target instanceof Element)) {
+      return;
+    }
 
-    return (
-      <span key={index}>
-        {precedingText}
-        {clickableWordIndexes.has(index) ? (
-          <span className="relative inline-block">
-            <button
-              type="button"
-              aria-expanded={isPopupOpen}
-              aria-controls={isPopupOpen ? `lorem-popup-${index}` : undefined}
-              className="cursor-pointer rounded-sm bg-purple-100 px-0.5 text-purple-800 underline decoration-dotted underline-offset-2 hover:bg-purple-200 focus:outline-none focus:ring-2 focus:ring-purple-500"
-              onClick={() =>
-                setActiveWord(isPopupOpen ? null : { body, index })
-              }
-            >
-              {word}
-            </button>
-            {isPopupOpen && (
-              <span
-                id={`lorem-popup-${index}`}
-                role="dialog"
-                aria-label="Lorem ipsum"
-                className="absolute left-0 top-full z-10 mt-2 w-64 rounded-lg border border-purple-200 bg-white p-3 text-sm font-normal text-gray-800 shadow-lg"
-              >
-                <span>
-                  Lorem ipsum dolor sit amet, consectetur adipiscing elit.
-                </span>
-                <button
-                  type="button"
-                  aria-label="Close popup"
-                  className="ml-2 font-semibold text-purple-700 hover:underline"
-                  onClick={() => setActiveWord(null)}
-                >
-                  Close
-                </button>
-              </span>
-            )}
-          </span>
-        ) : (
-          word
-        )}
-      </span>
-    );
-  });
+    const button = event.target.closest("button[data-glossary-index]");
+    if (!button) {
+      return;
+    }
 
-  articleBody.push(body.slice(bodyPosition));
+    const index = Number(button.dataset.glossaryIndex);
+    const entry = [...glossary.values()].find((word) => word.index === index);
+    if (!entry) {
+      return;
+    }
+
+    if (activeWord?.index === index) {
+      setActiveWord(null);
+      return;
+    }
+
+    const rect = button.getBoundingClientRect();
+    setActiveWord({
+      index,
+      term: entry.term,
+      explanation: entry.explanation,
+      top: Math.max(8, Math.min(rect.bottom + 8, window.innerHeight - 160)),
+      left: Math.max(8, Math.min(rect.left, window.innerWidth - 272)),
+    });
+  };
 
   // format the list of authors to be readable
   let authorList = "";
@@ -221,12 +354,32 @@ export default function Article() {
           {article.bodyHTML ? (
             <div
               className="article-content"
+              onClick={handleGlossaryClick}
               dangerouslySetInnerHTML={{ __html: safeHTML }}
             />
           ) : (
-            <p>{articleBody}</p>
+            <p onClick={handleGlossaryClick}>{articleBody}</p>
           )}
         </div>
+        {activeWord && (
+          <div
+            id="jargon-popup"
+            role="dialog"
+            aria-label={`Explanation for ${activeWord.term}`}
+            className="fixed z-50 mt-2 max-h-[calc(100vh-1rem)] w-64 overflow-y-auto rounded-lg border border-purple-200 bg-white p-3 text-sm font-normal text-gray-800 shadow-lg"
+            style={{ top: activeWord.top, left: activeWord.left }}
+          >
+            <span>{activeWord.explanation}</span>
+            <button
+              type="button"
+              aria-label="Close popup"
+              className="ml-2 font-semibold text-purple-700 hover:underline"
+              onClick={() => setActiveWord(null)}
+            >
+              Close
+            </button>
+          </div>
+        )}
       </main>
     </div>
   );
