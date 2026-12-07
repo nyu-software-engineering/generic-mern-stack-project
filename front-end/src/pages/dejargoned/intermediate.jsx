@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import BackButton from '../Back_Button';
+import { getArticle, invalidateArticle } from "../../services/articleCache";
 
 export default function Intermediate() {
     const navigate = useNavigate();
@@ -18,10 +19,8 @@ export default function Intermediate() {
         setRequestError(null);
         try {
             await axios.post(`/api/dejargon/${encodeURIComponent(id)}`);
-            const response = await axios.get(
-                `/api/articles/${encodeURIComponent(id)}`
-            );
-            setArticle(response.data);
+            invalidateArticle(id);
+            setArticle(await getArticle(id));
             setRequestSubmitted(true);
         } catch (requestError) {
             console.error("Unable to submit dejargon request:", requestError);
@@ -37,11 +36,10 @@ export default function Intermediate() {
         setError(null);
         setArticle(null);
 
-        axios
-            .get(`/api/articles/${encodeURIComponent(id)}`)
-            .then((response) => {
+        getArticle(id)
+            .then((articleData) => {
                 if (!cancelled) {
-                    setArticle(response.data);
+                    setArticle(articleData);
                 }
             })
             .catch((requestError) => {
