@@ -4,6 +4,8 @@ import { default as chaiHttp, request } from 'chai-http';
 import app from '../app.js';
 import Bookings from '../models/currentBookings.js';
 import StayedHotel from '../models/stayedHotels.js';
+import User from '../models/users.js';
+import SavedHotel from '../models/savedHotels.js';
 
 use(chaiHttp);
 
@@ -143,5 +145,317 @@ describe('Profile API', () => {
     const response = await agent.get('/api/profile/stays');
 
     expect(response.status).to.equal(401);
+  });
+});
+
+
+
+describe('Profile Update API', () => {
+  let agent;
+
+  const originalUsername = 'profile-edit-test';
+  const updatedUsername = 'profile-edit-updated';
+  const originalEmail = 'profile-edit@example.com';
+  const updatedEmail = 'profile-updated@example.com';
+
+  const validUpdate = {
+    username: updatedUsername,
+    email: updatedEmail,
+    currentPassword: 'password123',
+  };
+
+  beforeEach(async () => {
+    agent = request.agent(app);
+
+    const signup = await agent
+      .post('/api/auth/signup')
+      .send({
+        username: originalUsername,
+        email: originalEmail,
+        password: 'password123',
+      });
+
+    expect(signup.status).to.equal(201);
+
+    const login = await agent
+      .post('/api/auth/login')
+      .send({
+        email: originalEmail,
+        password: 'password123',
+      });
+
+    expect(login.status).to.equal(200);
+  });
+
+  afterEach(async () => {
+    const filter = {
+      username: {
+        $in: [originalUsername, updatedUsername],
+      },
+    };
+
+    await User.deleteMany(filter);
+    await SavedHotel.deleteMany(filter);
+    await Bookings.deleteMany(filter);
+    await StayedHotel.deleteMany(filter);
+
+    agent.close();
+  });
+
+  it('updates username and email successfully', async () => {
+    const response = await agent
+      .patch('/api/profile')
+      .send(validUpdate);
+
+    expect(response.status).to.equal(200);
+    expect(response.body.user.username)
+      .to.equal(updatedUsername);
+    expect(response.body.user.email)
+      .to.equal(updatedEmail);
+
+    const user = await User.findOne({
+      username: updatedUsername,
+    });
+
+    expect(user.email).to.equal(updatedEmail);
+    expect(response.body.user)
+      .to.not.have.property('passwordHash');
+  });
+
+  it('rejects unauthenticated profile updates', async () => {
+    const response = await request.execute(app)
+      .patch('/api/profile')
+      .send(validUpdate);
+
+    expect(response.status).to.equal(401);
+  });
+
+  it('rejects an invalid email', async () => {
+    const response = await agent
+      .patch('/api/profile')
+      .send({
+        ...validUpdate,
+        email: 'invalid-email',
+      });
+
+    expect(response.status).to.equal(400);
+  });
+
+  it('rejects an empty username', async () => {
+    const response = await agent
+      .patch('/api/profile')
+      .send({
+        ...validUpdate,
+        username: '',
+      });
+
+    expect(response.status).to.equal(400);
+  });
+
+  it('rejects an incorrect current password', async () => {
+    const response = await agent
+      .patch('/api/profile')
+      .send({
+        ...validUpdate,
+        currentPassword: 'wrong-password',
+      });
+
+    expect(response.status).to.equal(401);
+  });
+
+  it('rejects a duplicate username', async () => {
+    const response = await agent
+      .patch('/api/profile')
+      .send({
+        ...validUpdate,
+        username: 'testuser',
+      });
+
+    expect(response.status).to.equal(400);
+  });
+
+  it('rejects a duplicate email', async () => {
+    const response = await agent
+      .patch('/api/profile')
+      .send({
+        ...validUpdate,
+        email: 'test@hotelplanner.com',
+      });
+
+    expect(response.status).to.equal(400);
+  });
+
+  it('returns updated information after saving', async () => {
+    const update = await agent
+      .patch('/api/profile')
+      .send(validUpdate);
+
+    expect(update.status).to.equal(200);
+
+    const response = await agent.get('/api/auth/me');
+
+    expect(response.status).to.equal(200);
+    expect(response.body.user.username)
+      .to.equal(updatedUsername);
+    expect(response.body.user.email)
+      .to.equal(updatedEmail);
+  });
+
+  it('allows login with the updated email', async () => {
+    const update = await agent
+      .patch('/api/profile')
+      .send(validUpdate);
+
+    expect(update.status).to.equal(200);
+
+    await agent.post('/api/auth/logout');
+
+    const oldLogin = await agent
+      .post('/api/auth/login')
+      .send({
+        email: originalEmail,
+        password: 'password123',
+      });
+
+    expect(oldLogin.status).to.equal(401);
+
+    const newLogin = await agent
+      .post('/api/auth/login')
+      .send({
+        email: updatedEmail,
+        password: 'password123',
+      });
+
+    expect(newLogin.status).to.equal(200);
+  });
+
+  it('allows users to change their password', async () => {
+    const response = await agent
+      .patch('/api/profile')
+      .send({
+        ...validUpdate,
+        newPassword: 'newpassword123',
+      });
+
+    expect(response.status).to.equal(200);
+
+    await agent.post('/api/auth/logout');
+
+    const oldLogin = await agent
+      .post('/api/auth/login')
+      .send({
+        email: updatedEmail,
+        password: 'password123',
+      });
+
+    expect(oldLogin.status).to.equal(401);
+
+    const newLogin = await agent
+      .post('/api/auth/login')
+      .send({
+        email: updatedEmail,
+        password: 'newpassword123',
+      });
+
+    expect(newLogin.status).to.equal(200);
+  });
+
+  it('rejects a short new password', async () => {
+    const response = await agent
+      .patch('/api/profile')
+      .send({
+        ...validUpdate,
+        newPassword: '123',
+      });
+
+    expect(response.status).to.equal(400);
+  });
+
+  it('preserves hotel data after changing username', async () => {
+    await SavedHotel.create({
+      username: originalUsername,
+      hotelId: 'profile-edit-hotel',
+      name: 'Saved Test Hotel',
+    });
+
+    const booking = await Bookings.create({
+      username: originalUsername,
+      hotelId: 'profile-edit-booking',
+      name: 'Booked Test Hotel',
+      checkOut: '2020-01-10',
+    });
+
+    await StayedHotel.create({
+      bookingId: booking._id,
+      username: originalUsername,
+      hotelId: booking.hotelId,
+      name: booking.name,
+      date: '2020-01-10',
+    });
+
+    const response = await agent
+      .patch('/api/profile')
+      .send(validUpdate);
+
+    expect(response.status).to.equal(200);
+
+    for (const Model of [
+      SavedHotel,
+      Bookings,
+      StayedHotel,
+    ]) {
+      const updated = await Model.countDocuments({
+        username: updatedUsername,
+      });
+
+      const old = await Model.countDocuments({
+        username: originalUsername,
+      });
+
+      expect(updated).to.equal(1);
+      expect(old).to.equal(0);
+    }
+
+    const saved = await agent.get('/api/saved');
+    expect(saved.status).to.equal(200);
+    expect(saved.body.map((hotel) => hotel.id))
+      .to.include('profile-edit-hotel');
+
+    const bookings = await agent.get('/api/bookings');
+    expect(bookings.status).to.equal(200);
+    expect(bookings.body.map((hotel) => hotel.id))
+      .to.include('profile-edit-booking');
+
+    const stays = await agent.get('/api/profile/stays');
+    expect(stays.status).to.equal(200);
+    expect(stays.body.map((hotel) => hotel.hotelId))
+      .to.include('profile-edit-booking');
+  });
+
+  it('invalidates the old session after profile update', async () => {
+    const oldAgent = request.agent(app);
+
+    try {
+      const login = await oldAgent
+        .post('/api/auth/login')
+        .send({
+          email: originalEmail,
+          password: 'password123',
+        });
+
+      expect(login.status).to.equal(200);
+
+      const update = await agent
+        .patch('/api/profile')
+        .send(validUpdate);
+
+      expect(update.status).to.equal(200);
+
+      const response = await oldAgent.get('/api/auth/me');
+
+      expect(response.status).to.equal(401);
+    } finally {
+      oldAgent.close();
+    }
   });
 });

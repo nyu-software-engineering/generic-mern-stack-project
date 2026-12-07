@@ -1,7 +1,8 @@
-// Starts a MongoDB instance so tests never touch the Atlas database.
+
+// Starts an isolated MongoDB replica set for tests.
 import mongoose from 'mongoose';
 import bcrypt from 'bcrypt';
-import { MongoMemoryServer } from 'mongodb-memory-server';
+import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import User from '../models/users.js';
 import initialUsers from '../mockData/users.js';
 
@@ -10,14 +11,17 @@ delete process.env.GOOGLE_PLACES_API_KEY;
 let mongoServer;
 
 export const mochaHooks = {
-  // runs once, before any test file
   async beforeAll() {
     this.timeout(120000);
 
     process.env.NODE_ENV = 'test';
-    process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-secret';
+    process.env.JWT_SECRET =
+      process.env.JWT_SECRET || 'test-secret';
 
-    mongoServer = await MongoMemoryServer.create();
+    mongoServer = await MongoMemoryReplSet.create({
+      replSet: { count: 1 },
+    });
+
     await mongoose.connect(mongoServer.getUri());
 
     for (const u of initialUsers) {
@@ -31,6 +35,9 @@ export const mochaHooks = {
 
   async afterAll() {
     await mongoose.disconnect();
-    await mongoServer.stop();
+
+    if (mongoServer) {
+      await mongoServer.stop();
+    }
   },
 };
