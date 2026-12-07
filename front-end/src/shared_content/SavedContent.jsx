@@ -86,6 +86,19 @@ export function SavedContent({ children }) {
     );
   };
 
+  const addImages = async (id, images) => {
+    const res = await fetch(`/api/saved/${id}/images`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ images }),
+    });
+    if (!res.ok) throw new Error("Couldn't upload images");
+    const updated = await res.json();
+    setSavedItems((savedList) =>
+      savedList.map((item) => (sameId(item.id, id) ? updated : item)),
+    );
+  };
+
   return (
     <SavedContext.Provider
       value={{
@@ -96,6 +109,7 @@ export function SavedContent({ children }) {
         toggleSaved,
         removeSaved,
         updateDescription,
+        addImages,
       }}
     >
       {children}
