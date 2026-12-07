@@ -5,6 +5,8 @@ import { MongoMemoryServer } from 'mongodb-memory-server';
 import User from '../models/users.js';
 import initialUsers from '../mockData/users.js';
 
+delete process.env.GOOGLE_PLACES_API_KEY;
+
 let mongoServer;
 
 export const mochaHooks = {
