@@ -4,7 +4,6 @@ import multer from "multer";
 import path from "path";
 import fs from "fs";
 import { body, matchedData } from "express-validator";
-import mongoose from "mongoose";
 import Listing from "../models/Listing.js";
 import PaymentMethod from "../models/PaymentMethod.js";
 import { authenticate, requireAuth } from "../middleware/auth.js";
