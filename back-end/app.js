@@ -5,9 +5,15 @@ import multer from 'multer'
 import bcrypt from 'bcrypt'
 import jwt from 'jsonwebtoken'
 import cookieParser from 'cookie-parser'
+import mongoose from "mongoose";
 
 const app = express()
 const mockDataPath = path.join(import.meta.dirname, 'mock', 'mockData.json')
+//const users = mongoose.model('user')
+//const profiles = mongoose.model('profile')
+//const posts = mongoose.model('post')
+//const conversations = mongoose.model('conversation')
+//const messages = mongoose.model('message')
 
 app.use(express.json())
 app.use(express.urlencoded({ extended: true }))
