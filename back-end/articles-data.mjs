@@ -42,8 +42,7 @@ async function fetchArticles() {
 }
 
 export async function getArticlesFromDB() {
-  const articles = await Article.find().lean();
-
+  const articles = await Article.find().select("-body -bodyHTML").lean();
   return articles.map((article) => ({
     ...article,
     id: article.arxivId,
