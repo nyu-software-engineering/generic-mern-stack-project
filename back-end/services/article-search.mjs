@@ -20,6 +20,11 @@ export async function searchAvailableArticles(
   };
 
   for (const article of articles) {
+    if (!/^\d{4}\.\d{4,5}$/.test(article.arxivId)) {
+      searchStats.excluded++;
+      continue;
+    }
+
     try {
       const existingArticle = await Article.exists({
         arxivId: article.arxivId,
