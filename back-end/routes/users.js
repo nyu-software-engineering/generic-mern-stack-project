@@ -4,7 +4,6 @@
  */
 import { Router } from 'express'
 import { body } from 'express-validator'
-import { db } from '../data/store.js'
 import { httpError } from '../middleware/errors.js'
 import { validate } from '../middleware/validate.js'
 import { Application, Event, PasswordReset, User } from '../models/index.js'
