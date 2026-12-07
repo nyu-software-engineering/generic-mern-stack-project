@@ -184,10 +184,15 @@ const Catalog = () => {
 
           <div aria-live="polite">
             {searchingMore && (
-              <p className="mt-2 text-sm text-gray-500">
-                Searching arXiv and retrieving available full-text articles.
-                This may take a moment...
-              </p>
+              <div className="flex items-center justify-center gap-3 py-6">
+                <span
+                  aria-hidden="true"
+                  className="h-6 w-6 animate-spin rounded-full border-4 border-purple-200 border-t-purple-600"
+                />
+                <p className="text-sm text-gray-600">
+                  Searching arXiv and retrieving research articles...
+                </p>
+              </div>
             )}
 
             {moreError && (
