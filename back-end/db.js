@@ -1,6 +1,8 @@
 import mongoose from "mongoose";
 
-mongoose.connect(process.env.MONGODB_URI)
+// server.js should call this once the routes use the database
+// tests connect to their own in-memory database instead (see test/helpers.js)
+export const connectDb = (uri = process.env.MONGODB_URI) => mongoose.connect(uri)
 
 const userSchema = new mongoose.Schema({
     fullName: String,
