@@ -14,12 +14,15 @@ const ForgotPassword = (props) => {
                 if (!res.ok) throw new Error('Failed to fetch profile')
                 return res.json()
             })
-            .then((e) => {
-                console.log(e)
-                setQuestion(e)
+            .then((q) => {
+                setQuestion(q)
+                setShowQuestion(true)
+                setErrorText('')
             })
-            .then(setShowQuestion(true))
-            .catch((err) => console.error(err))
+            .catch((err) => {
+                console.error(err)
+                setErrorText('No account found with that email')
+            })
     }
     const reset = (e) => {
         e.preventDefault()
@@ -80,10 +83,9 @@ const ForgotPassword = (props) => {
                             <label htmlFor="password">Enter New Password</label>
                             <input id="password" type="password" required />
                         </div>
-
-                        <p className="error">{errorText}</p>
                     </>
                 )}
+                <p className="error">{errorText}</p>
                 {!showQuestion && (
                     <>
                         <Link to="/login">Login</Link>
