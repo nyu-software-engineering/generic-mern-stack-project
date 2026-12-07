@@ -4,6 +4,8 @@ import User from "./models/User.js";
 import Listing from "./models/Listing.js";
 import demoListings from "./data/listings.js";
 import demoUsers from "./data/users.js";
+import Conversation from "./models/Conversation.js";
+import demoConversations from "./data/conversationsMockData.js";
 
 export function connectDb() {
     if (!process.env.MONGODB_URI) {
@@ -35,4 +37,9 @@ export async function seedListings() {
             photos: rest.photos || [image],
         }))
     );
+}
+
+export async function seedConversations() {
+    await Conversation.deleteMany({});
+    await Conversation.insertMany(demoConversations);
 }

@@ -3,7 +3,7 @@
 
 import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
-import { seedUsers, seedListings } from "../../db.js";
+import { seedUsers, seedListings, seedConversations } from "../../db.js";
 import SavedList from "../../models/SavedList.js";
 import Review from "../../models/Review.js";
 
@@ -27,6 +27,7 @@ export const mochaHooks = {
 
         await seedUsers();
         await seedListings();
+        await seedConversations();
     },
 
     async afterAll() {
