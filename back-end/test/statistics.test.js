@@ -5,14 +5,20 @@
 import { expect, use } from 'chai'
 import chaiHttp, { request } from 'chai-http'
 import app from '../app.js'
-import { db } from '../data/store.js'
-import { authHeader } from './helpers.js'
+import { Application } from '../models/index.js'
+import { authHeader, DEMO_USER_ID } from './helpers.js'
 
 use(chaiHttp)
 
 /** A small application with only the fields the statistics use. */
-function makeApplication(status, archived = false) {
-  return { id: `app-${status}-${Math.random()}`, company: 'Test Co', position: 'Intern', status, archived }
+function makeApplication(status, archived = false, user = DEMO_USER_ID) {
+  return { user, company: 'Test Co', position: 'Intern', status, archived }
+}
+
+/** Replace the demo user's applications in the database with these. */
+async function setApplications(applications) {
+  await Application.deleteMany({ user: DEMO_USER_ID })
+  await Application.insertMany(applications)
 }
 
 /** GET /api/statistics as the demo user. */
@@ -51,7 +57,7 @@ describe('GET /api/statistics (#77)', () => {
   })
 
   it('counts each status', async () => {
-    db.applications = [
+    await setApplications([
       makeApplication('applied'),
       makeApplication('applied'),
       makeApplication('online-assessment'),
@@ -59,7 +65,7 @@ describe('GET /api/statistics (#77)', () => {
       makeApplication('interview'),
       makeApplication('offer'),
       makeApplication('rejected'),
-    ]
+    ])
     const res = await getStatistics()
     expect(res.body.totalApplied).to.equal(7)
     expect(res.body.offers).to.equal(1)
@@ -75,12 +81,12 @@ describe('GET /api/statistics (#77)', () => {
   })
 
   it('leaves archived applications out of every number', async () => {
-    db.applications = [
+    await setApplications([
       makeApplication('applied'),
       makeApplication('offer', true),
       makeApplication('rejected', true),
       makeApplication('interview', true),
-    ]
+    ])
     const res = await getStatistics()
     expect(res.body.totalApplied).to.equal(1)
     expect(res.body.offers).to.equal(0)
@@ -90,41 +96,54 @@ describe('GET /api/statistics (#77)', () => {
   })
 
   it('counts offers and rejections as no longer active', async () => {
-    db.applications = [
+    await setApplications([
       makeApplication('applied'),
       makeApplication('interview'),
       makeApplication('offer'),
       makeApplication('rejected'),
-    ]
+    ])
     const res = await getStatistics()
     expect(res.body.active).to.equal(2)
   })
 
   it('counts offers as interviews too', async () => {
-    db.applications = [makeApplication('interview'), makeApplication('offer'), makeApplication('applied')]
+    await setApplications([makeApplication('interview'), makeApplication('offer'), makeApplication('applied')])
     const res = await getStatistics()
     expect(res.body.interviews).to.equal(2)
   })
 
   it('counts every status past "applied" as a response', async () => {
-    db.applications = [
+    await setApplications([
       makeApplication('applied'),
       makeApplication('online-assessment'),
       makeApplication('recruiter-screen'),
       makeApplication('rejected'),
-    ]
+    ])
     const res = await getStatistics()
     expect(res.body.responseRate).to.equal(75)
   })
 
   it('rounds the response rate to a whole number', async () => {
-    db.applications = [makeApplication('applied'), makeApplication('applied'), makeApplication('interview')]
+    await setApplications([makeApplication('applied'), makeApplication('applied'), makeApplication('interview')])
     const res = await getStatistics()
     expect(res.body.responseRate).to.equal(33) // 1 of 3 = 33.33...%
   })
 
+  it("leaves out other users' applications", async () => {
+    await setApplications([
+      makeApplication('applied'),
+      makeApplication('offer', false, 'user-someone-else'),
+      makeApplication('rejected', false, 'user-someone-else'),
+    ])
+    const res = await getStatistics()
+    expect(res.body.totalApplied).to.equal(1)
+    expect(res.body.offers).to.equal(0)
+    expect(res.body.rejections).to.equal(0)
+    expect(res.body.countByStatus).to.deep.equal({ applied: 1 })
+  })
+
   it('responds with zeros when there are no applications', async () => {
-    db.applications = []
+    await setApplications([])
     const res = await getStatistics()
     expect(res).to.have.status(200)
     expect(res.body).to.deep.equal({
@@ -140,7 +159,7 @@ describe('GET /api/statistics (#77)', () => {
 
   it('updates after an application is archived', async () => {
     const before = await getStatistics()
-    const application = db.applications.find((item) => !item.archived)
+    const application = await Application.findOne({ user: DEMO_USER_ID, archived: false })
     await request.execute(app).post(`/api/applications/${application.id}/archive`).set(authHeader())
 
     const after = await getStatistics()
