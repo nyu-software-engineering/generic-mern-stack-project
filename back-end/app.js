@@ -3,6 +3,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import multer from 'multer'
 import bcrypt from 'bcrypt'
+import jwt from 'jsonwebtoken'
+import cookieParser from 'cookie-parser'
 import mongoose from "mongoose";
 
 const app = express()
@@ -15,6 +17,7 @@ const mockDataPath = path.join(import.meta.dirname, 'mock', 'mockData.json')
 
 app.use(express.json())
 app.use(express.urlencoded({ extended: true }))
+app.use(cookieParser())
 app.use('/uploads', express.static('public/uploads'))
 
 // mock data for now, until the database is set up next sprint
@@ -254,10 +257,53 @@ app.get('/api/profile', (req, res) => {
 app.post('/api/profile/logout', upload.single('image'), (req, res) => {
     currentUser = null
     profile = null
+    res.clearCookie('token')
     res.json(true)
 })
 
 const users = JSON.parse(fs.readFileSync(mockDataPath, 'utf8')).users
+
+
+// JWT login: the token is saved in an httpOnly cookie so the browser sends it on every request
+const JWT_SECRET = process.env.JWT_SECRET || 'dev-only-secret-change-me'
+
+export const createToken = (email) =>
+    jwt.sign({ email }, JWT_SECRET, { expiresIn: '1d' })
+
+const sendToken = (res, email) => {
+    res.cookie('token', createToken(email), {
+        httpOnly: true,
+        sameSite: 'lax',
+        maxAge: 24 * 60 * 60 * 1000,
+    })
+}
+
+// only lets the request through if it has a valid token
+export const requireAuth = (req, res, next) => {
+    const token = req.cookies?.token
+    if (!token) {
+        return res.status(401).json({ error: 'You need to be logged in.' })
+    }
+    try {
+        const { email } = jwt.verify(token, JWT_SECRET)
+        const user = users.find((u) => String(u.email) === email)
+        if (!user) {
+            return res.status(401).json({ error: 'You need to be logged in.' })
+        }
+        req.user = user
+        currentUser = user
+        next()
+    } catch {
+        return res
+            .status(401)
+            .json({ error: 'Your session expired, please log in again.' })
+    }
+}
+
+// lets the front-end check who is logged in
+app.get('/api/account/me', requireAuth, (req, res) => {
+    res.json({ email: req.user.email, profile: req.user.profile })
+})
 
 app.post('/api/profile', upload.single('image'), (req, res) => {
     if (!currentUser) {
@@ -623,6 +669,7 @@ app.post('/api/account/create', async (req, res) => {
     currentUser = newUser
     profile = currentUser.profile
     updateMockData('profile', newUser.profile)
+    sendToken(res, email)
     res.json({ message: 'Account created' })
 })
 
@@ -643,8 +690,7 @@ app.post('/api/account/login', async (req, res) => {
     profile = currentUser.profile
     profile['email'] = email
     updateMockData('profile', profile)
-    console.log(currentUser)
-    console.log('Logged in')
+    sendToken(res, email)
     res.json({ message: 'Logged in' })
 })
 
