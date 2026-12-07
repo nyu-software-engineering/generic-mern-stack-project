@@ -102,6 +102,7 @@ const articleSchema = new mongoose.Schema(
       },
     ],
     dejargoned: {
+      isDejargoned: { type:Boolean,default: false },
       beginner: {
         whatHappened: { type: String, default: "" },
         whyItMatters: { type: String, default: "" },
@@ -112,6 +113,8 @@ const articleSchema = new mongoose.Schema(
         whyItMatters: { type: String, default: "" },
         goDeeper: { type: String, default: "" },
       },
+      jargonWords: { type: [String], default: [] },
+      dejargonWords: { type: [String], default: [] },
     },
   },
   { timestamps: true }

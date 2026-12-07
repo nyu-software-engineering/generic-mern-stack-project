@@ -9,6 +9,7 @@ export default function Intermediate() {
     const [article, setArticle] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    const [requestSubmitted, setRequestSubmitted] = useState(false);
 
     useEffect(() => {
         let cancelled = false;
@@ -50,8 +51,10 @@ export default function Intermediate() {
         return <p>{error ?? "Unable to load article."}</p>;
     }
 
+    const isDejargoned = article.dejargoned?.isDejargoned;
     const dj = article.dejargoned?.intermediate;
-    const jargon = article.jargon;
+    const jargonWords = article.dejargoned?.jargonWords ?? [];
+    const dejargonWords = article.dejargoned?.dejargonWords ?? [];
 
     return(
         <div className="min-h-screen bg-white">
@@ -95,6 +98,7 @@ export default function Intermediate() {
                     </p>
                 </div>
 
+                {isDejargoned && (
                 <div className="m-4 flex items-center gap-4">
                     <p className="text-md font-medium whitespace-nowrap">
                         Explanation Level
@@ -113,7 +117,9 @@ export default function Intermediate() {
                         </div>
                     </div>
                 </div>
+                )}
 
+                {isDejargoned ? (
                 <section className = "gap-4 m-4 text-black">
                     <div className = "text-left p-2 border border-gray-300 ">
                         <p className = "text-2xl font-bold m-6">
@@ -135,16 +141,16 @@ export default function Intermediate() {
                         <p className = "text-2xl font-bold m-6">
                             3. What terms should I know? 
                         </p>
-                        <p className = "text-base font-normal m-2">
-                            <div className="space-y-3">
-                                {jargon.map(({ term, explanation }) => (
-                                    <div key={term} className="border border-black p-3">
-                                        <h3 className="text-sm font-bold">{term}</h3>
-                                        <p className="mt-1 text-sm">{explanation}</p>
-                                    </div>
-                                ))}
-                            </div>
-                        </p>
+                        <div className = "text-base font-normal m-2">
+                        <div className="space-y-3">
+                            {jargonWords.map((term, index) => (
+                                <div key={`${term}-${index}`} className="border border-black p-3">
+                                    <h3 className="text-sm font-bold">{term}</h3>
+                                    <p className="mt-1 text-sm">{dejargonWords[index]}</p>
+                                </div>
+                            ))}
+                        </div>
+                        </div>
                     </div>
                     <div className = "text-left p-2 border border-gray-300">
                         <p className = "text-2xl font-bold m-6">
@@ -155,6 +161,26 @@ export default function Intermediate() {
                         </p>
                     </div>
                 </section>
+                ) : (
+                    <div className="m-4 text-center">
+                        <button
+                            onClick={() => {
+                                setRequestSubmitted(true);
+                                void axios
+                                    .post(`/api/dejargon/${encodeURIComponent(id)}`)
+                                    .catch((requestError) => {
+                                        console.error(
+                                            "Unable to submit dejargon request:",
+                                            requestError
+                                        );
+                                    });
+                            }}
+                            className={`${requestSubmitted ? "bg-gray-600" : "bg-purple-600 hover:bg-purple-700"} px-5 py-3 font-semibold text-white`}
+                        >
+                            {requestSubmitted ? "Request submitted" : "De-jargon this article"}
+                        </button>
+                    </div>
+                )}
             </main>
         </div>
     )
