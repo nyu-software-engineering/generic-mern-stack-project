@@ -186,6 +186,11 @@ export default function Intermediate() {
                             disabled={submitting || requestSubmitted}
                             className={`${requestSubmitted || submitting ? "bg-gray-600" : "bg-purple-600 hover:bg-purple-700"} px-5 py-3 font-semibold text-white disabled:cursor-not-allowed`}
                         >
+                            {submitting && (
+                                <span
+                                    className="mr-2 inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent align-[-0.125em]"
+                                />
+                            )}
                             {submitting
                                 ? "De-jargoning..."
                                 : requestSubmitted
