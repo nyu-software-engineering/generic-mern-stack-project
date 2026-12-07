@@ -3,7 +3,7 @@
  * Owner: Ryan (#77)
  */
 import { Router } from 'express'
-import { db } from '../data/store.js'
+import { Application } from '../models/index.js'
 
 const router = Router()
 
@@ -11,12 +11,12 @@ const FINAL_STATUSES = ['offer', 'rejected']
 
 /**
  * GET /api/statistics  (#77, front-end: getStatistics)
- * Counts active (not archived) applications.
+ * Counts the logged-in user's active (not archived) applications.
  * 200 -> { totalApplied, active, interviews, offers, rejections, responseRate, countByStatus }
  */
-router.get('/', (req, res) => {
-  // Archived applications are left out
-  const applications = db.applications.filter((application) => !application.archived)
+router.get('/', async (req, res) => {
+  // Only this user's applications; archived ones are left out. Only the status is needed.
+  const applications = await Application.find({ user: req.user.id, archived: false }, 'status')
 
   // How many applications have each status, e.g. { applied: 5, interview: 2 }
   const countByStatus = {}
