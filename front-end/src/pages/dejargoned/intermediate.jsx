@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import BackButton from '../Back_Button';
+import { getArticle, invalidateArticle } from "../../services/articleCache";
 
 export default function Intermediate() {
     const navigate = useNavigate();
@@ -10,6 +11,24 @@ export default function Intermediate() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [requestSubmitted, setRequestSubmitted] = useState(false);
+    const [requestError, setRequestError] = useState(null);
+    const [submitting, setSubmitting] = useState(false);
+
+    const submitDejargonRequest = async () => {
+        setSubmitting(true);
+        setRequestError(null);
+        try {
+            await axios.post(`/api/dejargon/${encodeURIComponent(id)}`);
+            invalidateArticle(id);
+            setArticle(await getArticle(id));
+            setRequestSubmitted(true);
+        } catch (requestError) {
+            console.error("Unable to submit dejargon request:", requestError);
+            setRequestError("Unable to de-jargon this article. Please try again.");
+        } finally {
+            setSubmitting(false);
+        }
+    };
 
     useEffect(() => {
         let cancelled = false;
@@ -17,11 +36,10 @@ export default function Intermediate() {
         setError(null);
         setArticle(null);
 
-        axios
-            .get(`/api/articles/${encodeURIComponent(id)}`)
-            .then((response) => {
+        getArticle(id)
+            .then((articleData) => {
                 if (!cancelled) {
-                    setArticle(response.data);
+                    setArticle(articleData);
                 }
             })
             .catch((requestError) => {
@@ -164,21 +182,26 @@ export default function Intermediate() {
                 ) : (
                     <div className="m-4 text-center">
                         <button
-                            onClick={() => {
-                                setRequestSubmitted(true);
-                                void axios
-                                    .post(`/api/dejargon/${encodeURIComponent(id)}`)
-                                    .catch((requestError) => {
-                                        console.error(
-                                            "Unable to submit dejargon request:",
-                                            requestError
-                                        );
-                                    });
-                            }}
-                            className={`${requestSubmitted ? "bg-gray-600" : "bg-purple-600 hover:bg-purple-700"} px-5 py-3 font-semibold text-white`}
+                            onClick={submitDejargonRequest}
+                            disabled={submitting || requestSubmitted}
+                            className={`${requestSubmitted || submitting ? "bg-gray-600" : "bg-purple-600 hover:bg-purple-700"} px-5 py-3 font-semibold text-white disabled:cursor-not-allowed`}
                         >
-                            {requestSubmitted ? "Request submitted" : "De-jargon this article"}
+                            {submitting && (
+                                <span
+                                    className="mr-2 inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent align-[-0.125em]"
+                                />
+                            )}
+                            {submitting
+                                ? "De-jargoning..."
+                                : requestSubmitted
+                                  ? "Request submitted"
+                                  : "De-jargon this article"}
                         </button>
+                        {requestError && (
+                            <p role="alert" className="mt-3 text-red-600">
+                                {requestError}
+                            </p>
+                        )}
                     </div>
                 )}
             </main>

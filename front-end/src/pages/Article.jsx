@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import axios from "axios";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import BackButton from "./Back_Button";
 import DOMPurify from "dompurify";
+import { getArticle } from "../services/articleCache";
 import "../styles/Article.css";
 
 const sanitizeOptions = {
@@ -185,11 +185,10 @@ export default function Article() {
     setArticle(null);
     setActiveWord(null);
 
-    axios
-      .get(`/api/articles/${encodeURIComponent(id)}`)
-      .then((response) => {
+    getArticle(id)
+      .then((articleData) => {
         if (!cancelled) {
-          setArticle(response.data);
+          setArticle(articleData);
         }
       })
       .catch((requestError) => {
