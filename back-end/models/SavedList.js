@@ -9,4 +9,5 @@ const savedListSchema = new mongoose.Schema({
   },
 });
 
+
 export default mongoose.model("SavedList", savedListSchema);
