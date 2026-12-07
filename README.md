@@ -6,7 +6,7 @@ Hotel Planner is a web app for travelers who want to organize, track, and archiv
 
 ## Product Vision
 
-To allow travelers with a centralized web application to track active hotel reservations and store past stays into a searchable personal archive that contains recordings of traveler's experiences at each hotel.
+To allow travelers with a centralized web application to track active hotel reservations and store past stays into a searchable personal archive that contains recordings of a traveler's experiences at each hotel.
 
 ---
 
