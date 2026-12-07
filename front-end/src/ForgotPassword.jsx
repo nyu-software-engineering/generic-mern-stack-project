@@ -24,6 +24,11 @@ const ForgotPassword = (props) => {
                 setErrorText('No account found with that email')
             })
     }
+    const cancel = () => {
+        setShowQuestion(false)
+        setQuestion('')
+        setErrorText('')
+    }
     const reset = (e) => {
         e.preventDefault()
 
@@ -98,6 +103,9 @@ const ForgotPassword = (props) => {
                     <>
                         <button className="submit" type="submit">
                             Change Password
+                        </button>
+                        <button type="button" onClick={cancel}>
+                            Cancel
                         </button>
                     </>
                 )}
