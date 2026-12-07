@@ -14,53 +14,30 @@ We are developing the application incrementally using Scrum practices, including
 
 ## Features
 
-The application currently includes frontend components and backend APIs for:
+The application includes frontend components and backend APIs for:
 
-- Browsing and exploring sublet listings.
-- Viewing listing details.
-- Creating and managing sublet listings.
+- Browsing sublets and viewing listing details.
+- Creating and managing listings with photos.
 - Saving and removing favorite listings.
-- User signup, login, and profile management.
-- Profile verification fields and payment-method management.
-- Submitting and viewing user reviews.
-- Liking user reviews.
-- Messaging and conversation functionality.
+- Signing up, logging in, and managing a user profile.
+- Managing mock verification and payment-method information.
+- Submitting, viewing, and liking user reviews.
+- Messaging and conversations.
 
-Some features are still undergoing frontend/backend integration and testing, including listing photo uploads, payment-method persistence, conversation creation from listings, and lease documents.
-
-Additional functionality, such as map-based exploration, is part of the longer-term product vision.
+These features are being integrated and tested across the frontend and backend. Map-based exploration is part of the longer-term product vision.
 
 ## Technology Stack
 
-**Frontend**
-- React.js
-- Vite
-- JavaScript
-- HTML and CSS
-- Axios
-
-**Backend**
-- Node.js
-- Express.js
-- REST API endpoints
-- In-memory JavaScript data
-
-**Testing and Development**
-- Mocha
-- Chai
-- Chai HTTP
-- c8 for backend code coverage
-- ESLint
-- Git and GitHub
-
-The project follows a MERN-style architecture, but **MongoDB is not yet integrated**. The current backend uses in-memory mock data rather than a persistent database.
+- **Frontend:** React, Vite, JavaScript, and Axios.
+- **Backend:** Node.js, Express, MongoDB Atlas, Mongoose, and JWT authentication.
+- **Testing and development:** Mocha, Chai, Chai HTTP, c8, ESLint, and GitHub.
 
 ## Project Structure
 
 ```text
 generic-mern-stack-project-sublet-search/
 ├── front-end/       # React application
-├── back-end/        # Express API, mock data, and automated tests
+├── back-end/        # Express API, Mongoose models, seed data, and tests
 ├── ux-design/       # UX design resources
 ├── README.md
 └── CONTRIBUTING.md
@@ -70,8 +47,9 @@ generic-mern-stack-project-sublet-search/
 
 ### Prerequisites
 
-- Node.js and npm installed (frontend development has been tested with Node.js 24).
-- Git installed.
+- Node.js and npm. Frontend development has been tested with Node.js 24.
+- Git.
+- Access to a MongoDB Atlas cluster and a database user with read/write access to the development database.
 
 ### 1. Clone the repository
 
@@ -87,92 +65,98 @@ cd back-end
 npm install
 ```
 
-### 3. Start the backend
+### 3. Configure MongoDB Atlas
+
+1. Use the team's Atlas development cluster or create a free Atlas cluster.
+2. In Atlas, add the public IP address of the computer running Express to the project's **IP Access List**.
+3. Use a MongoDB database user with read/write access to the development database.
+4. On the cluster page, choose **Connect → Drivers → Node.js** and copy the Atlas connection string.
+5. Create a file named `.env` inside `back-end/`. Use the template below and replace the placeholders with your database credentials, cluster host, database name, and JWT secret.
+
+```dotenv
+MONGODB_URI=mongodb+srv://YOUR_DB_USER:YOUR_ENCODED_PASSWORD@YOUR_ATLAS_HOST/sublet_search_dev?retryWrites=true&w=majority
+JWT_SECRET=REPLACE_WITH_A_RANDOM_SECRET
+PORT=3000
+```
+
+Use the Atlas-provided host and the database name agreed upon by the team. Percent-encode reserved characters in the database password before putting it in the URI. Generate a local JWT secret with `openssl rand -hex 32` and paste the output into `JWT_SECRET`.
+
+| Variable | Purpose |
+| --- | --- |
+| `MONGODB_URI` | Required. Atlas connection string for the development database. |
+| `JWT_SECRET` | Required. Secret used to sign and verify authentication tokens. |
+| `PORT` | Optional. The backend defaults to `3000`, which matches the Vite proxy. |
+
+The backend loads these variables with `dotenv`. Git ignores `back-end/.env`. Keep real credentials out of the README and version control. Share any required `.env` with course staff through the private team channel.
+
+### 4. Seed demo data (optional)
+
+**The seed command replaces all users and listings in the database selected by `MONGODB_URI`.** Check the database name and run it only against a disposable demo database.
+
+From `back-end/`, run:
+
+```bash
+npm run seed
+```
+
+After seeding, sign in with `nana@nyu.edu` or `morgan@nyu.edu` and the demo password `password123`. These are synthetic accounts for the demo.
+
+### 5. Start the backend
+
+From `back-end/`, run:
 
 ```bash
 npm run dev
 ```
 
-The Express backend runs at:
+Wait for `MongoDB connected` and the server startup message. The Express API runs at `http://localhost:3000` by default. Keep this terminal running.
 
-`http://localhost:3000`
+### 6. Start the frontend
 
-Keep this terminal running.
-
-### 4. Install frontend dependencies
-
-Open a second terminal and navigate to the project directory.
+Open a second terminal, navigate to the repository root, and run:
 
 ```bash
 cd front-end
 npm install
-```
-
-### 5. Start the frontend
-
-```bash
 npm run dev
 ```
 
-Open the local address displayed by Vite, usually:
-
-`http://localhost:5173`
-
-Both servers must be running for frontend features that use the backend API.
-
-The Vite development server proxies API requests beginning with `/api` to the Express backend.
+Open the URL printed by Vite, usually `http://localhost:5173`. Keep both servers running. Vite forwards `/api` requests to the Express backend on port `3000`.
 
 ## Testing
 
-### Backend Automated Tests
+### Backend automated tests
 
-From the `back-end/` directory, run:
+From `back-end/`, run:
 
 ```bash
 npm test
 ```
 
-The backend test suite uses Mocha and Chai. The test command also runs c8 to report code coverage.
+The suite uses Mocha, Chai, and Chai HTTP. The command runs c8 to report coverage. The test setup starts a disposable MongoDB instance using `mongodb-memory-server`, so the suite does not require Atlas credentials or a `.env` file. The first run may need internet access to download the MongoDB binary.
 
-Tests cover functionality such as listings, saved listings, reviews, and conversations.
+### Frontend lint and build
 
-### Frontend Linting
-
-From the `front-end/` directory, run:
+From `front-end/`, run:
 
 ```bash
 npm run lint
-```
-
-This checks the frontend JavaScript and React code using ESLint.
-
-### Frontend Production Build
-
-From the `front-end/` directory, run:
-
-```bash
 npm run build
 ```
 
-The compiled application is generated in `front-end/dist/`.
+ESLint checks the frontend source. Vite writes the production build to `front-end/dist/`.
 
-### Manual Testing
+### Manual testing
 
-In addition to automated tests, the team tests user flows in the browser, including browsing listings, saving listings, using profiles, and interacting with backend-connected features.
-
-When testing features that depend on the active user, use separate demo accounts to confirm that data is associated with the correct user.
+Use two separate demo accounts to verify account-specific behavior. For example, save a listing as the first account, reload to confirm it is still saved, and sign in as the second account to verify it has its own saved list. Restart Express and check that database-backed records are still available.
 
 ## Current Development Limitations
 
-Sublet Search is an academic prototype and is not intended for production use.
+Sublet Search is an academic prototype.
 
-- Application data is stored in memory and generally resets when the backend restarts.
-- MongoDB persistence has not been implemented.
-- Authentication and user identity handling are simplified for development and testing.
-- Some features are still being connected to the backend or verified through end-to-end testing.
-- Payment-method functionality is a demonstration feature; the application does not process real payments.
-- Password recovery is not a production-ready email-based reset system.
-- Lease-document functionality is still being completed or evaluated for the sprint scope.
+- Payment methods are for demonstration only. The app does not process real payments.
+- Password recovery is a mock request flow.
+- Some features, including lease-document workflows, are still undergoing integration and testing.
 
 ## Team Members
 
@@ -183,13 +167,9 @@ Sublet Search is an academic prototype and is not intended for production use.
 
 ## Development Workflow
 
-The team follows an Agile/Scrum workflow.
+The team follows an Agile/Scrum workflow. Development tasks are organized using GitHub Issues and sprint planning. Features and fixes are developed on separate branches and submitted through pull requests.
 
-Development tasks are organized using GitHub Issues and sprint planning. Features and fixes are developed on separate branches and submitted through pull requests.
-
-Before merging changes, contributors should verify the relevant functionality, run available tests, and follow the contribution guidelines.
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for additional details.
+Before merging changes, verify the relevant functionality, run the tests, and follow the [contribution guidelines](CONTRIBUTING.md).
 
 ## Project Resources
 
