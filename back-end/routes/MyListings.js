@@ -5,7 +5,6 @@ import path from "path";
 import fs from "fs";
 import { body, matchedData } from "express-validator";
 import Listing from "../models/Listing.js";
-import PaymentMethod from "../models/PaymentMethod.js";
 import { authenticate, requireAuth } from "../middleware/auth.js";
 import { listingRules, handleValidation } from "../validators/listingRules.js";
 
@@ -115,11 +114,6 @@ router.post("/api/listings", requireAuth, listingRules(false), handleValidation,
 
     const listing = await Listing.create({ ...data, ownerId: req.userId });
     res.status(201).json(listing);
-});
-
-router.get("/api/users/me/payment-methods", requireAuth, async (req, res) => {
-    const methods = await PaymentMethod.find({ userId: req.userId }).sort({ isDefault: -1, createdAt: 1 });
-    res.json(methods);
 });
 
 export default router;
