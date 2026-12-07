@@ -111,32 +111,40 @@ describe("Profile API", () => {
         });
     });
 
-    describe("POST /api/users/me/saved-listings/:listingId (toggle)", () => {
-        it("adds then removes a listing", async () => {
-            const add = await as(api().post("/api/users/me/saved-listings/1"), "user2");
-            expect(add).to.have.status(200);
-            expect(add.body.savedListingIds).to.include(1);
+    describe("Saved listings", () => {
+        const listingId = "000000000000000000000001";
 
-            const remove = await as(api().post("/api/users/me/saved-listings/1"), "user2");
-            expect(remove.body.savedListingIds).to.not.include(1);
+        it("adds then removes a listing", async () => {
+            const add = await as(api().post(`/api/saved/${listingId}`), "user2");
+
+            expect(add).to.have.status(200);
+            expect(add.body).to.include(listingId);
+
+            const remove = await as(api().delete(`/api/saved/${listingId}`), "user2");
+
+            expect(remove).to.have.status(200);
+            expect(remove.body).to.not.include(listingId);
         });
 
         it("returns 404 for an unknown user", async () => {
-            const res = await as(api().post("/api/users/me/saved-listings/1"), "nobody");
+            const res = await as(api().post(`/api/saved/${listingId}`), "nobody");
+
             expect(res).to.have.status(404);
         });
-    });
 
-    describe("saved listings are per user", () => {
         it("does not leak one user's saves to another", async () => {
-            // /api/saved belongs to the saved-listings feature and still reads x-user-id.
-            await api().post("/api/saved/1").set("x-user-id", "user2");
+            const add = await as(api().post(`/api/saved/${listingId}`), "user2");
 
-            const user2 = await api().get("/api/saved").set("x-user-id", "user2");
-            const user3 = await api().get("/api/saved").set("x-user-id", "user3");
+            expect(add).to.have.status(200);
 
-            expect(user2.body.some((l) => l.id === 1)).to.equal(true);
-            expect(user3.body.some((l) => l.id === 1)).to.equal(false);
+            const user2 = await as(api().get("/api/users/me/saved-listings"), "user2");
+            const user3 = await as(api().get("/api/users/me/saved-listings"), "user3");
+
+            expect(user2).to.have.status(200);
+            expect(user3).to.have.status(200);
+
+            expect(user2.body.some((l) => l.id === listingId)).to.equal(true);
+            expect(user3.body.some((l) => l.id === listingId)).to.equal(false);
         });
     });
 
