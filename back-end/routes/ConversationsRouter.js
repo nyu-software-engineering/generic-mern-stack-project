@@ -7,12 +7,8 @@ import { authenticate, requireAuth } from "../middleware/auth.js";
 
 const router = express.Router();
 
-// Every chat route needs a logged-in user. req.userId comes from the token.
+// You must be logged in to use chat. The logged-in user's id is req.userId.
 router.use(authenticate, requireAuth);
-
-function isInConversation(convo, userId) {
-    return convo.userOne == userId || convo.userTwo == userId
-}
 
 fs.mkdirSync("public/uploads/documents", { recursive: true });
 
@@ -41,7 +37,7 @@ router.get("/:conversationId/messages", async (req, res) => {
         return res.status(404).send("Did not find conversation with this ID")
     }
 
-    if (!isInConversation(convo, req.userId)){
+    if (convo.userOne != req.userId && convo.userTwo != req.userId){
         return res.status(403).send("Not allowed to access this conversation")
     }
 
@@ -79,7 +75,7 @@ router.post("/:conversationId/messages", async (req, res) => {
         return res.status(404).send("Conversation Id not found")
     }
 
-    if (!isInConversation(convo, senderId)){
+    if (convo.userOne != senderId && convo.userTwo != senderId){
         return res.status(403).send("Not allowed to access this conversation")
     }
 
@@ -104,7 +100,7 @@ router.post("/:conversationId/documents", documentUpload.single("document"), asy
         return res.status(404).send("Conversation Id not found");
     }
 
-    if (!isInConversation(conversation, req.userId)) {
+    if (conversation.userOne != req.userId && conversation.userTwo != req.userId) {
         return res.status(403).send("Not allowed to access this conversation");
     }
 
@@ -127,7 +123,7 @@ router.patch("/:conversationId/read", async (req, res) => {
         return res.status(404).json("Conversation id not found")
     }
 
-    if (!isInConversation(convo, reader)){
+    if (convo.userOne != reader && convo.userTwo != reader){
         return res.status(404).send("Reader not found within given conversation id")
     }
 

@@ -1,6 +1,5 @@
 import { Fragment, useEffect, useState } from "react";
 import "./LeaseMessaging.css";
-import { authHeaders } from "../auth";
 
 export default function LeaseMessaging({
     conversationId,
@@ -9,6 +8,7 @@ export default function LeaseMessaging({
     onMessagesRead,
     onBack
 }) {
+    const token = localStorage.getItem("token");
     const [message, setMessage] = useState("");
     const [messages, setMessages] = useState([]);
     const [firstUnreadIndex, setFirstUnreadIndex] = useState(-1);
@@ -25,7 +25,7 @@ export default function LeaseMessaging({
             try {
                 const response = await fetch(
                     `/api/conversations/${conversationId}/messages`,
-                    { headers: authHeaders() }
+                    { headers: { Authorization: "Bearer " + token } }
                 );
 
                 if (!response.ok) {
@@ -56,7 +56,7 @@ export default function LeaseMessaging({
                         `/api/conversations/${conversationId}/read`,
                         {
                             method: "PATCH",
-                            headers: authHeaders()
+                            headers: { Authorization: "Bearer " + token }
                         }
                     );
 
@@ -74,7 +74,7 @@ export default function LeaseMessaging({
         }
 
         loadMessages();
-    }, [conversationId, currentUserId, onMessagesRead]);
+    }, [conversationId, currentUserId, onMessagesRead, token]);
 
     async function handleSend(e) {
         e.preventDefault();
@@ -91,7 +91,10 @@ export default function LeaseMessaging({
                 `/api/conversations/${conversationId}/messages`,
                 {
                     method: "POST",
-                    headers: authHeaders({ "Content-Type": "application/json" }),
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: "Bearer " + token
+                    },
                     body: JSON.stringify({ content: message.trim() })
                 }
             );

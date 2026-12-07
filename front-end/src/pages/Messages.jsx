@@ -1,7 +1,6 @@
 import LeaseMessaging from "../components/LeaseMessaging";
 import ChatDashboardElement from "../components/ChatDashboardElement"
 import "./Messages.css";
-import { authHeaders, getStoredUser } from "../auth";
 
 import { useCallback, useEffect, useState } from "react";
 
@@ -11,7 +10,9 @@ function saveUnreadCount(count) {
 }
 
 export default function Messages(){
-    const currentUserId = getStoredUser()?.id;
+    const token = localStorage.getItem("token");
+    const user = JSON.parse(localStorage.getItem("user"));
+    const currentUserId = user ? user.id : null;
     const [conversations, setConversations] = useState([]);
     const [currentConversation, setCurrentConversation] = useState(null);
     const [error, setError] = useState("");
@@ -20,7 +21,7 @@ export default function Messages(){
         async function loadConversations() {
             try {
                 const response = await fetch("/api/conversations", {
-                    headers: authHeaders()
+                    headers: { Authorization: "Bearer " + token }
                 });
 
                 if (!response.ok) {
@@ -48,7 +49,7 @@ export default function Messages(){
         }
 
         loadConversations();
-    }, [currentUserId]);
+    }, [currentUserId, token]);
 
     function getUserName(userId) {
         if (userId === "user1") {
