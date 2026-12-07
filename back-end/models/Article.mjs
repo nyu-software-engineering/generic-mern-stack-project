@@ -113,6 +113,8 @@ const articleSchema = new mongoose.Schema(
         whyItMatters: { type: String, default: "" },
         goDeeper: { type: String, default: "" },
       },
+      jargonWords: { type: [String], default: [] },
+      dejargonWords: { type: [String], default: [] },
     },
   },
   { timestamps: true }

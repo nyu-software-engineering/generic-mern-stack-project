@@ -53,7 +53,8 @@ export default function Intermediate() {
 
     const isDejargoned = article.dejargoned?.isDejargoned;
     const dj = article.dejargoned?.intermediate;
-    const jargon = article.jargon;
+    const jargonWords = article.dejargoned?.jargonWords ?? [];
+    const dejargonWords = article.dejargoned?.dejargonWords ?? [];
 
     return(
         <div className="min-h-screen bg-white">
@@ -140,16 +141,16 @@ export default function Intermediate() {
                         <p className = "text-2xl font-bold m-6">
                             3. What terms should I know? 
                         </p>
-                        <p className = "text-base font-normal m-2">
-                            <div className="space-y-3">
-                                {jargon.map(({ term, explanation }) => (
-                                    <div key={term} className="border border-black p-3">
-                                        <h3 className="text-sm font-bold">{term}</h3>
-                                        <p className="mt-1 text-sm">{explanation}</p>
-                                    </div>
-                                ))}
-                            </div>
-                        </p>
+                        <div className = "text-base font-normal m-2">
+                        <div className="space-y-3">
+                            {jargonWords.map((term, index) => (
+                                <div key={`${term}-${index}`} className="border border-black p-3">
+                                    <h3 className="text-sm font-bold">{term}</h3>
+                                    <p className="mt-1 text-sm">{dejargonWords[index]}</p>
+                                </div>
+                            ))}
+                        </div>
+                        </div>
                     </div>
                     <div className = "text-left p-2 border border-gray-300">
                         <p className = "text-2xl font-bold m-6">

@@ -17,12 +17,15 @@ const PROMPT =
         whyItMatters: "...",
         goDeeper: "...",
     },
+    jargonWords: ["technical term", "..."],
+    dejargonWords: ["plain-language explanation", "..."],
 }
 Make sure you only output a valid JSON notation.
 "beginner" and "intermediate" incidcates the background knowledge level of the reader.
 whatHappened: In a few paragraphs, summarize the article.
 whyItMatters: In a few paragraphs, explain the significance of the article.
 goDeeper: In a few paragraphs, elaborate on the article's related fields.
+jargonWords and dejargonWords: Include the technical terms and their plain-language explanations. Both arrays must have the same length, and each explanation must correspond to the term at the same index. The technical terms must be words taken from the article given.
 `;
 
 export async function dejargonArticle(article) {

@@ -16,6 +16,22 @@ function isValidExplanation(level) {
   );
 }
 
+function areValidWordLists(jargonWords, dejargonWords) {
+  return (
+    Array.isArray(jargonWords) &&
+    Array.isArray(dejargonWords) &&
+    jargonWords.length > 0 &&
+    jargonWords.length === dejargonWords.length &&
+    jargonWords.every(
+      (word) => typeof word === "string" && word.trim().length > 0
+    ) &&
+    dejargonWords.every(
+      (explanation) =>
+        typeof explanation === "string" && explanation.trim().length > 0
+    )
+  );
+}
+
 router.post("/:id", async (req, res) => {
   try {
     const article = await Article.findOne({ arxivId: req.params.id });
@@ -34,7 +50,8 @@ router.post("/:id", async (req, res) => {
       !result ||
       typeof result !== "object" ||
       !isValidExplanation(result.beginner) ||
-      !isValidExplanation(result.intermediate)
+      !isValidExplanation(result.intermediate) ||
+      !areValidWordLists(result.jargonWords, result.dejargonWords)
     ) {
       return res.status(502).json({ error: "Unable to dejargon article" });
     }
@@ -43,6 +60,8 @@ router.post("/:id", async (req, res) => {
       isDejargoned: true,
       beginner: result.beginner,
       intermediate: result.intermediate,
+      jargonWords: result.jargonWords,
+      dejargonWords: result.dejargonWords,
     };
     await article.save();
 
