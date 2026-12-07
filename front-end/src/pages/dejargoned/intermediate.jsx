@@ -10,6 +10,26 @@ export default function Intermediate() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [requestSubmitted, setRequestSubmitted] = useState(false);
+    const [requestError, setRequestError] = useState(null);
+    const [submitting, setSubmitting] = useState(false);
+
+    const submitDejargonRequest = async () => {
+        setSubmitting(true);
+        setRequestError(null);
+        try {
+            await axios.post(`/api/dejargon/${encodeURIComponent(id)}`);
+            const response = await axios.get(
+                `/api/articles/${encodeURIComponent(id)}`
+            );
+            setArticle(response.data);
+            setRequestSubmitted(true);
+        } catch (requestError) {
+            console.error("Unable to submit dejargon request:", requestError);
+            setRequestError("Unable to de-jargon this article. Please try again.");
+        } finally {
+            setSubmitting(false);
+        }
+    };
 
     useEffect(() => {
         let cancelled = false;
@@ -164,21 +184,21 @@ export default function Intermediate() {
                 ) : (
                     <div className="m-4 text-center">
                         <button
-                            onClick={() => {
-                                setRequestSubmitted(true);
-                                void axios
-                                    .post(`/api/dejargon/${encodeURIComponent(id)}`)
-                                    .catch((requestError) => {
-                                        console.error(
-                                            "Unable to submit dejargon request:",
-                                            requestError
-                                        );
-                                    });
-                            }}
-                            className={`${requestSubmitted ? "bg-gray-600" : "bg-purple-600 hover:bg-purple-700"} px-5 py-3 font-semibold text-white`}
+                            onClick={submitDejargonRequest}
+                            disabled={submitting || requestSubmitted}
+                            className={`${requestSubmitted || submitting ? "bg-gray-600" : "bg-purple-600 hover:bg-purple-700"} px-5 py-3 font-semibold text-white disabled:cursor-not-allowed`}
                         >
-                            {requestSubmitted ? "Request submitted" : "De-jargon this article"}
+                            {submitting
+                                ? "De-jargoning..."
+                                : requestSubmitted
+                                  ? "Request submitted"
+                                  : "De-jargon this article"}
                         </button>
+                        {requestError && (
+                            <p role="alert" className="mt-3 text-red-600">
+                                {requestError}
+                            </p>
+                        )}
                     </div>
                 )}
             </main>
