@@ -9,7 +9,7 @@ import User from './models/users.js';
 const app = express(); // instantiate an Express object
 
 import initialSearchHotels from './mockData/hotelList.js';
-import stayedHotels from './mockData/stayedHotels.js';
+import StayedHotel from './models/stayedHotels.js';
 import hotelList from './mockData/hotelList.js';
 import { getGoogleHotel, googleHotelPrefix, hotelSearchLimit, searchGoogleHotels } from './src/googlePlaces.js';
 
@@ -256,24 +256,50 @@ app.delete('/api/saved/:id', authenticateUser, async (req, res) => {
 });
 // ===== SAVED HOTELS END =====
 
+
 // ===== PROFILE =====
-app.get('/api/profile/stays', authenticateUser, (req, res) => {
-  const userStays = stayedHotels
-    .filter((stay) => stay.user === req.user.username)
-    .map((stay) => {
-      const hotel = initialSearchHotels.find((h) => h.id === stay.hotelId);
-      return {
-        id: stay.id,
-        user: stay.user,
-        hotelId: stay.hotelId,
-        hotel: hotel ? hotel.name : 'Unknown hotel',
-        city: hotel ? hotel.location : '',
-        date: stay.date,
-      };
-    });
-  return res.json(userStays);
+app.get('/api/profile/stays', authenticateUser, async (req, res) => {
+  try {
+    const username = req.user.username;
+    const today = new Date().toISOString().slice(0, 10);
+
+    const completedBookings = await Bookings.find({
+      username,
+      checkOut: {
+        $regex: /^\d{4}-\d{2}-\d{2}$/,
+        $lt: today,
+      },
+    }).exec();
+
+    for (const booking of completedBookings) {
+      await StayedHotel.updateOne(
+        { bookingId: booking._id },
+        {
+          $setOnInsert: {
+            bookingId: booking._id,
+            username,
+            hotelId: booking.hotelId,
+            name: booking.name,
+            location: booking.location,
+            date: booking.checkOut,
+          },
+        },
+        { upsert: true },
+      ).exec();
+    }
+
+    const stays = await StayedHotel.find({ username })
+      .sort({ date: -1 })
+      .exec();
+
+    return res.json(stays.map((stay) => stay.toClient()));
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: 'stays did not load' });
+  }
 });
 // ===== PROFILE END =====
+
 
 // ===== CURRENT BOOKINGS START =====
 app.get('/api/bookings', authenticateUser, async (req, res) => {//get all bookings
