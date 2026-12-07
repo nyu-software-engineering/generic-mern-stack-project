@@ -60,7 +60,7 @@ const SignUp = (props) => {
                 </div>
 
                 <div className="field">
-                    <label htmlFor="security">Security Question</label>
+                    <label htmlFor="securityQuestion">Security Question</label>
                     <select
                         name="securityQuestion"
                         id="securityQuestion"
@@ -69,8 +69,15 @@ const SignUp = (props) => {
                         <option value="What was your first pet's name?">
                             What was your first pet's name?
                         </option>
-                        <option value="test1">test1</option>
-                        <option value="test2">test2</option>
+                        <option value="What city were you born in?">
+                            What city were you born in?
+                        </option>
+                        <option value="What was the name of your elementary school?">
+                            What was the name of your elementary school?
+                        </option>
+                        <option value="What was your childhood nickname?">
+                            What was your childhood nickname?
+                        </option>
                     </select>
                     <input
                         id="securityAnswer"
