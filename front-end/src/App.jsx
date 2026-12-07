@@ -15,6 +15,7 @@ import AccountSettings from './profile/AccountSettings'
 import Login from './Login'
 import SignUp from './SignUp'
 import ForgotPassword from './ForgotPassword'
+import Camera from './Camera'
 
 function App() {
     const [openMenu, setOpenMenu] = useState(false)
@@ -252,6 +253,20 @@ function App() {
                             />
                         }
                     />
+                    {/* <Route
+                        path="/resolve-post/:id/payment"
+                        element={
+                            <Camera
+                                currentUser={currentUser}
+                                conversations={conversations}
+                                fetchConversations={fetchConversations}
+                                fetchPosts={fetchPosts}
+                                postsData={postsData}
+                                setPostsData={setPostsData}
+                                curr={curr}
+                            />
+                        }
+                    /> */}
                     <Route
                         path="/notifications"
                         element={

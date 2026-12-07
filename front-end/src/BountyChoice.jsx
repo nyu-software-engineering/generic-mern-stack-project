@@ -1,7 +1,8 @@
 import './BountyChoice.css'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useState, useEffect } from 'react'
 import Confirmation from './Confirmation'
+import Camera from './Camera'
 
 const BountyChoice = (props) => {
     const [bounty, setBounty] = useState('')
@@ -10,6 +11,7 @@ const BountyChoice = (props) => {
     const [personChosen, setPersonChosen] = useState('')
     const [isSubmitted, setIsSubmitted] = useState(false)
     const [hasBounty, setHasBounty] = useState(false)
+    const [showCamera, setShowCamera] = useState(false)
 
     // the bounty amount is taken from data of the post the user came from
     // where they clicked resolve
@@ -48,7 +50,7 @@ const BountyChoice = (props) => {
 
     // when submitting form button, save the user who was chosen to receive the bounty
     const submitForm = async (e) => {
-        e.preventDefault()
+        e?.preventDefault()
 
         // keep the post in the user's history before removing it from the feed
         const index = props.postsData.findIndex(
@@ -76,6 +78,18 @@ const BountyChoice = (props) => {
 
         // show confirmation notice afterwards
         setIsSubmitted(true)
+        setShowCamera(false)
+    }
+
+    const makeChoice = async (e) => {
+        e.preventDefault()
+
+        if (!hasBounty) {
+            submitForm();
+        }
+        else {
+            setShowCamera(true)
+        }
     }
 
     const filtered = choices.filter(c => { 
@@ -87,22 +101,22 @@ const BountyChoice = (props) => {
         <div className="bountyChoice">
             {hasBounty && (
                 <>
-                    {!isSubmitted && <h1>Choose Bounty Receiver</h1>}
-                    {!isSubmitted && (
+                    {!isSubmitted && !showCamera && <h1>Choose Bounty Receiver</h1>}
+                    {!isSubmitted && !showCamera && (
                         <p className="text">
                             Among the people you have messaged, you may select
                             who will receive the bounty you have set. Selecting
                             them will notify them immediately.{' '}
                         </p>
                     )}
-                    {!isSubmitted && (
+                    {!isSubmitted && !showCamera && (
                         <div className="bountyDisplay">
                             <h2>Bounty</h2>
-                            <p>{bounty}</p>
+                            <p>${bounty}</p>
                         </div>
                     )}
 
-                    {!isSubmitted && <div className="bountyChoiceSearch">
+                    {!isSubmitted && !showCamera && <div className="bountyChoiceSearch">
                         <label htmlFor="choiceSearch">Search choices</label>
                         <input
                             id="choiceSearch"
@@ -113,7 +127,7 @@ const BountyChoice = (props) => {
                         />
                     </div>}
                         
-                    {!isSubmitted && <div className='choices'>
+                    {!isSubmitted && !showCamera && <div className='choices'>
                         {filtered.map(choice => (
                             <button
                                 key={choice.id}
@@ -138,14 +152,14 @@ const BountyChoice = (props) => {
                     {!isSubmitted && <h1>No Bounty to Award</h1>}
                     {!isSubmitted && (
                         <p className="text">
-                            Are you sure you want to resolve?{' '}
+                            Are you sure you want to resolve?
                         </p>
                     )}
                 </>
             )}
 
-            {!isSubmitted && (
-                <form onSubmit={submitForm}>
+            {!isSubmitted && !showCamera && (
+                <form onSubmit={makeChoice}>
                     <button
                         type="submit"
                         id={!personChosen && hasBounty ? 'disabled' : 'submit'}
@@ -155,6 +169,17 @@ const BountyChoice = (props) => {
                     </button>
                 </form>
             )}
+            {showCamera && <h1>Scan QR Code for Payment</h1>}
+            {showCamera && (
+                <p className="text">
+                    Please meet with the other user in-person to facilitate the 
+                    hand-off of items and to complete the bounty payment. 
+                    Be cautious when scanning QR codes from other users!
+                </p>
+            )}
+            {showCamera && <Camera
+                submitForm={submitForm}
+            />}
             {/* return to post user came from; for now, as we don't have post view screen,
             this is going to route to home */}
             {!isSubmitted && (

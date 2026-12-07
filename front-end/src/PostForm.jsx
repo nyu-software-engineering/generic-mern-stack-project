@@ -17,7 +17,7 @@ const PostForm = (props) => {
         location: props.location ?? '',
         image: props.image ?? '',
         includeBounty: props.includeBounty ?? false,
-        bounty: props.bounty ?? '',
+        bounty: props.bounty ?? -1,
     })
     const [isValid, setIsValid] = useState(false)
     const [isEdited, setIsEdited] = useState(false)
@@ -41,7 +41,7 @@ const PostForm = (props) => {
                 formData.location !== (props.location ?? '') ||
                 formData.image !== (props.image ?? '') ||
                 formData.includeBounty !== (props.includeBounty ?? false) ||
-                formData.bounty !== (props.bounty ?? '')
+                formData.bounty !== (props.bounty ?? -1)
         )
     }, [formData])
 
@@ -275,7 +275,9 @@ const PostForm = (props) => {
                                     Bounty*
                                 </label>
                                 <input
-                                    type="text"
+                                    type="number"
+                                    min="0.01"
+                                    step="any"
                                     id="bounty"
                                     name="bounty"
                                     value={formData.bounty}
