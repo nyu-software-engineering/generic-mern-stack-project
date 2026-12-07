@@ -51,6 +51,7 @@ export default function Intermediate() {
         return <p>{error ?? "Unable to load article."}</p>;
     }
 
+    const isDejargoned = article.dejargoned?.isDejargoned;
     const dj = article.dejargoned?.intermediate;
     const jargon = article.jargon;
 
@@ -96,7 +97,7 @@ export default function Intermediate() {
                     </p>
                 </div>
 
-                {article.isDejargoned && (
+                {isDejargoned && (
                 <div className="m-4 flex items-center gap-4">
                     <p className="text-md font-medium whitespace-nowrap">
                         Explanation Level
@@ -117,7 +118,7 @@ export default function Intermediate() {
                 </div>
                 )}
 
-                {article.isDejargoned ? (
+                {isDejargoned ? (
                 <section className = "gap-4 m-4 text-black">
                     <div className = "text-left p-2 border border-gray-300 ">
                         <p className = "text-2xl font-bold m-6">

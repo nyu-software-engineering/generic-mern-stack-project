@@ -1,5 +1,4 @@
 import express from "express";
-import { getArticles } from "../articles-data.mjs";
 import Article from "../models/Article.mjs";
 import { dejargonArticle } from "../dejargon-llm.mjs";
 
@@ -18,21 +17,8 @@ function isValidExplanation(level) {
 }
 
 router.post("/:id", async (req, res) => {
-  let listedArticle;
   try {
-    listedArticle = getArticles().find(
-      (item) => String(item.id) === req.params.id
-    );
-  } catch (error) {
-    return res.status(503).json({ error: "Articles are not available" });
-  }
-
-  if (!listedArticle) {
-    return res.status(404).json({ error: "Article not found" });
-  }
-
-  try {
-    const article = await Article.findOne({ title: listedArticle.title });
+    const article = await Article.findOne({ arxivId: req.params.id });
     if (!article) {
       return res.status(404).json({ error: "Article not found" });
     }
