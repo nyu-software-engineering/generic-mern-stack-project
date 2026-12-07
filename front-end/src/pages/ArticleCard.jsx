@@ -21,17 +21,14 @@ const ArticleCard = (props) => {
             arXiv
           </div>
         )}
-        <div className="details">
+        <div className="details min-w-0 flex-1">
           <p className="text-sm text-gray-500">
             {props.details.topic} | {props.details.publication}
           </p>
           <h2 className="font-bold">{props.details.title}</h2>
-
-          <ul className="mt-2 list-disc pl-5 text-sm">
-            {(props.details.keywords ?? []).map((keyword, index) => (
-              <li key={index}>{keyword}</li>
-            ))}
-          </ul>
+          <p className="mt-2 text-sm text-gray-600 line-clamp-3">
+            {props.details.abstract}
+          </p>
         </div>
       </Link>
     </article>
