@@ -24,7 +24,7 @@ for (const h of initialSavedHotels) {
         location: h.location || '',
         date: h.date || '',
         description: h.description || '',
-        imageSrc: h.imageSrc || '',
+        imageSrc: [],
       },
     },
     { upsert: true },

@@ -8,7 +8,7 @@ const savedHotelSchema = new mongoose.Schema({
   location: { type: String, default: '' },
   date: { type: String, default: '' },
   description: { type: String, default: '' },
-  imageSrc: { type: String, default: '' },
+  imageSrc: { type: [String], default: [] },
 });
 
 savedHotelSchema.index({ username: 1, hotelId: 1 }, { unique: true });

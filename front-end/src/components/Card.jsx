@@ -1,11 +1,12 @@
 import "./Card.css";
+import ImageSwipe from "./ImageSwipe";
 
 function Card(props) {
   return (
     <article className="card">
       <div className="image-and-edit">
         <div className="card-image">
-          {props.imageSrc && <img src={props.imageSrc} alt={props.name || ""} />}
+          <ImageSwipe images={props.imageSrc || []} alt={props.name || ""} />
         </div>
         <button className="Saved-EditBtn" onClick={props.Edit}>
           Edit

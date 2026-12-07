@@ -20,7 +20,7 @@ import { validate } from './middleware/validate.js';
 import { sendEmail } from './src/mailer.js';
 
 // use express's builtin body-parser middleware to parse any data included in a request
-app.use(express.json()); // decode JSON-formatted incoming POST data
+app.use(express.json({ limit: '5mb' })); // decode JSON-formatted incoming POST data
 app.use(express.urlencoded({ extended: true })); // decode url-encoded incoming POST data
 app.use(cookieParser()); // parse cookies from incoming requests
 // make 'public' directory publicly readable with static content
@@ -181,7 +181,7 @@ app.post(//add a hotel
   authenticateUser,
   body('id').notEmpty().withMessage('hotel must have an id and name'),
   body('name').isString().trim().notEmpty().withMessage('hotel must have an id and name'),
-  body(['location', 'date', 'description', 'imageSrc']).optional().isString(),
+  body(['location', 'date', 'description']).optional().isString(),
   validate,
   async (req, res) => {
     try {
@@ -200,7 +200,7 @@ app.post(//add a hotel
         location: req.body.location || '',
         date: req.body.date || '',
         description: req.body.description || '',
-        imageSrc: req.body.imageSrc || '',
+        imageSrc: [],
       }).save();
 
       return res.status(200).json(newHotel.toClient());
@@ -232,6 +232,38 @@ app.post(//update one of the hotels
     } catch (err) {
       console.error(err);
       return res.status(500).json({ error: 'did not update saved hotel' });
+    }
+  },
+);
+
+app.post(
+  '/api/saved/:id/images',
+  authenticateUser,
+  body('images').isArray({ min: 1, max: 5 }).withMessage('send 1 to 5 images'),
+  body('images.*')
+    .isString()
+    .matches(/^data:image\/(jpeg|png|webp);base64,/)
+    .withMessage('images must be jpeg, png or webp'),
+  validate,
+  async (req, res) => {
+    try {
+      const hotel = await SavedHotel.findOne({
+        username: req.user.username,
+        hotelId: req.params.id,
+      }).exec();
+      if (!hotel) {
+        return res.status(404).json({ error: 'did not find saved hotel' });
+      }
+      if (hotel.imageSrc.length + req.body.images.length > 5) {
+        return res.status(400).json({ error: 'a hotel can have at most 5 images' });
+      }
+
+      hotel.imageSrc.push(...req.body.images);
+      await hotel.save();
+      return res.json(hotel.toClient());
+    } catch (err) {
+      console.error(err);
+      return res.status(500).json({ error: 'did not save images' });
     }
   },
 );
