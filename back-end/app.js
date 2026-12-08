@@ -232,13 +232,13 @@ app.get('/api/posts/resolved', (req, res) => {
 })
 
 app.post('/api/posts/resolved', (req, res) => {
-    const { title, category, location, date } = req.body
+    const { email, title, category, location, date } = req.body
     if (!title || !category) {
         return res
             .status(400)
             .json({ error: 'Title and category are required' })
     }
-    const post = { title, category, location: location || '', date: date || '' }
+    const post = { email, title, category, location: location || '', date: date || '' }
     resolvedPosts.unshift(post)
     res.status(201).json(post)
 })
