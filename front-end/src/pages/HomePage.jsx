@@ -13,7 +13,7 @@ function HomePage() {
   const [activeItemEdit, setActiveItemEdit] = useState(null);
   const [searchText, setSearchText] = useState(""); //this one is for search feature
   const [search, setSearch] = useState({ query: "", requestId: 0 });
-  const { addSaved, isSaved } = useSaved();
+  const { toggleSaved, isSaved } = useSaved();
 
   function handleSearch(event) {
     event.preventDefault();
@@ -53,9 +53,9 @@ function HomePage() {
     }
   };
 
-  const handleAddSaved = async (item) => {
+  const handleToggleSaved = async (item) => {
     try {
-      await addSaved({
+      await toggleSaved({
         id: item.id,
         name: item.name,
         location: item.location,
@@ -149,7 +149,7 @@ function HomePage() {
       goBack={handleGoBack}
       onSave={handleSave}
       onDelete={handleDelete}
-      onAddSaved={() => handleAddSaved(activeItemEdit)}
+      onToggleSaved={() => handleToggleSaved(activeItemEdit)}
       isSaved={isSaved(activeItemEdit.id)}
     />
   );

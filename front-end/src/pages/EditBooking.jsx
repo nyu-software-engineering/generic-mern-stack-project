@@ -83,10 +83,9 @@ function EditBooking(props) {
         </button>
         <button
           className="EditSaved-Btn"
-          onClick={() => props.onAddSaved()}
-          disabled={props.isSaved}
+          onClick={() => props.onToggleSaved()}
         >
-          {props.isSaved ? "Saved" : "Add to Saved"}
+          {props.isSaved ? "Remove from Saved" : "Add to Saved"}
         </button>
       </div>
     </div>

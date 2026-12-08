@@ -120,7 +120,6 @@ export function SavedContent({ children }) {
         toggleSaved,
         removeSaved,
         updateDescription,
-        useSaved,
         addImages,
         removeImage,
       }}
