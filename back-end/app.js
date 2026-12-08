@@ -3,6 +3,7 @@ import 'dotenv/config';
 import express from 'express'; // ES module import style
 import crypto from 'crypto';
 import bcrypt from 'bcrypt';
+import mongoose from 'mongoose';
 import jwt from 'jsonwebtoken';
 import cookieParser from 'cookie-parser';
 import User from './models/users.js';
@@ -29,14 +30,36 @@ app.use('/static', express.static('public'));
 //NOTE: Above code is taken from SWE sample/example code from https://github.com/nyu-software-engineering/express-js-starter-app/blob/master/app.js
 
 // Authentication middleware to check for JWT token in cookies
-const authenticateUser = (req, res, next) => {
+
+const authenticateUser = async (req, res, next) => {
   const token = req.cookies.token;
+
   if (!token) {
     return res.status(401).json({ error: 'Not authenticated' });
   }
 
   try {
-    req.user = jwt.verify(token, process.env.JWT_SECRET);
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+    if (!decoded.userId) {
+      return res.status(401).json({ error: 'Not authenticated' });
+    }
+
+    const user = await User.findById(decoded.userId);
+
+    if (
+      !user ||
+      (user.tokenVersion ?? 0) !== decoded.tokenVersion
+    ) {
+      return res.status(401).json({ error: 'Not authenticated' });
+    }
+
+    req.user = {
+      userId: user._id.toString(),
+      username: user.username,
+      email: user.email,
+    };
+
     return next();
   } catch (error) {
     return res.status(401).json({ error: 'Not authenticated' });
@@ -113,11 +136,18 @@ app.post('/api/auth/login', async (req, res) => {
       });
     }
 
+    
     const token = jwt.sign(
-      { username: user.username, email: user.email },
-      process.env.JWT_SECRET,
-      { expiresIn: '1d' },
-    );
+      {
+        userId: user._id.toString(),
+        username: user.username,
+        email: user.email,
+        tokenVersion: user.tokenVersion ?? 0,
+      },
+    process.env.JWT_SECRET,
+    { expiresIn: '1d' },
+  );
+
 
     res.cookie('token', token, {
       httpOnly: true,
@@ -290,6 +320,179 @@ app.delete('/api/saved/:id', authenticateUser, async (req, res) => {
 
 
 // ===== PROFILE =====
+
+app.patch(
+  '/api/profile',
+  authenticateUser,
+  body('username')
+    .isString()
+    .trim()
+    .notEmpty()
+    .withMessage('Username is required'),
+  body('email')
+    .isString()
+    .trim()
+    .isEmail()
+    .withMessage('Invalid email address'),
+  body('currentPassword')
+    .isString()
+    .notEmpty()
+    .withMessage('Current password is required'),
+  body('newPassword')
+    .optional({ values: 'falsy' })
+    .isString()
+    .isLength({ min: 8 })
+    .withMessage('New password must be at least 8 characters'),
+  async (req, res, next) => {
+    // Avoid returning password values in validation errors.
+    const { validationResult } = await import('express-validator');
+    const errors = validationResult(req);
+
+    if (!errors.isEmpty()) {
+      return res.status(400).json({
+        error: errors.array()[0].msg,
+      });
+    }
+
+    return next();
+  },
+  async (req, res) => {
+    const session = await mongoose.startSession();
+
+    try {
+      const username = req.body.username.trim().toLowerCase();
+      const email = req.body.email.trim().toLowerCase();
+      const { currentPassword, newPassword } = req.body;
+
+      let updatedUser;
+
+      await session.withTransaction(async () => {
+        const user = await User.findById(req.user.userId)
+          .session(session);
+
+        if (!user) {
+          throw Object.assign(new Error('User not found'), {
+            status: 404,
+          });
+        }
+
+        const passwordMatches = await bcrypt.compare(
+          currentPassword,
+          user.passwordHash,
+        );
+
+        if (!passwordMatches) {
+          throw Object.assign(new Error('Incorrect current password'), {
+            status: 401,
+          });
+        }
+
+        const usernameExists = await User.findOne({
+          username,
+          _id: { $ne: user._id },
+        }).session(session);
+
+        if (usernameExists) {
+          throw Object.assign(new Error('Username is already taken'), {
+            status: 400,
+          });
+        }
+
+        const emailExists = await User.findOne({
+          email,
+          _id: { $ne: user._id },
+        }).session(session);
+
+        if (emailExists) {
+          throw Object.assign(new Error('Email is already in use'), {
+            status: 400,
+          });
+        }
+
+        const oldUsername = user.username;
+
+        if (oldUsername !== username) {
+          await SavedHotel.updateMany(
+            { username: oldUsername },
+            { $set: { username } },
+            { session },
+          );
+
+          await Bookings.updateMany(
+            { username: oldUsername },
+            { $set: { username } },
+            { session },
+          );
+
+          await StayedHotel.updateMany(
+            { username: oldUsername },
+            { $set: { username } },
+            { session },
+          );
+        }
+
+        user.username = username;
+        user.email = email;
+
+        if (newPassword) {
+          user.passwordHash = await bcrypt.hash(newPassword, 10);
+        }
+
+        user.resetToken = undefined;
+        user.resetTokenExpires = undefined;
+        user.tokenVersion = (user.tokenVersion ?? 0) + 1;
+
+        await user.save({ session });
+
+        updatedUser = user;
+      });
+
+      const token = jwt.sign(
+        {
+          userId: updatedUser._id.toString(),
+          username: updatedUser.username,
+          email: updatedUser.email,
+          tokenVersion: updatedUser.tokenVersion,
+        },
+        process.env.JWT_SECRET,
+        { expiresIn: '1d' },
+      );
+
+      res.cookie('token', token, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 24 * 60 * 60 * 1000,
+      });
+
+      return res.json({
+        message: 'Profile updated successfully',
+        user: updatedUser.toClient(),
+      });
+    } catch (error) {
+      if (error.code === 11000) {
+        return res.status(400).json({
+          error: 'Username or email is already taken',
+        });
+      }
+
+      if (error.status) {
+        return res.status(error.status).json({
+          error: error.message,
+        });
+      }
+
+      console.error(error);
+
+      return res.status(500).json({
+        error: 'Could not update profile',
+      });
+    } finally {
+      await session.endSession();
+    }
+  },
+);
+
 app.get('/api/profile/stays', authenticateUser, async (req, res) => {
   try {
     const username = req.user.username;
