@@ -7,6 +7,19 @@ function EditBooking(props) {
   const [checkInTimeDraft, setCheckInTimeDraft] = useState(props.checkInTime || "");
   const [checkOutTimeDraft, setCheckOutTimeDraft] = useState(props.checkOutTime || "");
   const [draft, setDraft] = useState(props.description);
+  const [archiving, setArchiving] = useState(false);
+  const [archiveError, setArchiveError] = useState("");
+
+  const handleArchive = async () => {
+    setArchiving(true);
+    setArchiveError("");
+    try {
+      await props.onArchive();
+    } catch {
+      setArchiveError("Couldn't archive booking. Please try again.");
+      setArchiving(false);
+    }
+  };
 
   return (
     <div className="edit-page-wrapper">
@@ -87,6 +100,10 @@ function EditBooking(props) {
         >
           {props.isSaved ? "Remove from Saved" : "Add to Saved"}
         </button>
+        <button className="EditSaved-Btn" onClick={handleArchive} disabled={archiving}>
+          Archive
+        </button>
+        {archiveError && <p role="alert">{archiveError}</p>}
       </div>
     </div>
   );

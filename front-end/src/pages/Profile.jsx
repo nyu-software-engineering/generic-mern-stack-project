@@ -12,6 +12,8 @@ function Profile() {
     const [stays, setStays] = useState([]);
     const [selectedYear, setSelectedYear] = useState("All");
     const [staysError, setStaysError] = useState("");
+    const [removeError, setRemoveError] = useState("");
+    const [removingStay, setRemovingStay] = useState(null);
 
     // Profile editing
     const [editing, setEditing] = useState(false);
@@ -45,6 +47,20 @@ function Profile() {
             })
             .catch((error) => setStaysError(error.message));
     }, [navigate, loadBookings]);
+
+    async function removeStay(id) {
+        setRemovingStay(id);
+        setRemoveError("");
+        try {
+            const response = await fetch(`/api/profile/stays/${encodeURIComponent(id)}`, { method: "DELETE" });
+            if (!response.ok) throw new Error("Couldn't remove stay. Please try again.");
+            setStays((items) => items.filter((stay) => stay.id !== id));
+        } catch (error) {
+            setRemoveError(error.message);
+        } finally {
+            setRemovingStay(null);
+        }
+    }
 
     function clearPasswords() {
         setCurrentPassword("");
@@ -367,6 +383,7 @@ function Profile() {
                 </div>
 
                 {/* Past Hotel Stays */}
+                {removeError && <p role="alert">{removeError}</p>}
                 {staysError ? (
                     <p className="error">
                         Couldn't load stays: {staysError}
@@ -407,6 +424,9 @@ function Profile() {
                                         {stay.city} · {stay.date}
                                     </span>
                                 </div>
+                                <button type="button" onClick={() => removeStay(stay.id)} disabled={removingStay !== null} aria-label={`Remove ${stay.hotel} from history`}>
+                                    Remove
+                                </button>
                             </li>
                         ))}
                     </ul>

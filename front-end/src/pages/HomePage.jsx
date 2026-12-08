@@ -130,7 +130,6 @@ function HomePage() {
                 location={item.location}
                 description={item.description}
                 Edit={() => handleEdit(item)}
-                onArchive={() => archiveBooking(item.id)}
               />
             ))}
           </>
@@ -150,6 +149,10 @@ function HomePage() {
       goBack={handleGoBack}
       onSave={handleSave}
       onDelete={handleDelete}
+      onArchive={async () => {
+        await archiveBooking(activeItemEdit.id);
+        handleGoBack();
+      }}
       onToggleSaved={() => handleToggleSaved(activeItemEdit)}
       isSaved={isSaved(activeItemEdit.id)}
     />
