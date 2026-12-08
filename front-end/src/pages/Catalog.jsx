@@ -7,10 +7,12 @@ import useFavorites from "../hooks/useFavorites";
 
 const topics = [
   "All",
-  "AI/ML",
-  "Cybersecurity",
-  "Algorithms",
-  "Computer Vision",
+  "Artificial Intelligence",
+  "Human-Computer Interaction",
+  "Software Engineering",
+  "Cybersecurity & Privacy",
+  "Technology & Society",
+  "Other",
 ];
 const numArticles = 10;
 
@@ -28,7 +30,6 @@ const Catalog = () => {
   const [moreError, setMoreError] = useState(null);
   const [searchStats, setSearchStats] = useState(null);
   const [searchOffset, setSearchOffset] = useState(0);
-
   const { favoriteIds, toggle } = useFavorites();
 
   useEffect(() => {
@@ -112,14 +113,87 @@ const Catalog = () => {
           <label htmlFor="search-box" className="block mb-2 font-medium">
             Search articles
           </label>
-          <input
-            type="text"
-            id="search-box"
-            className="w-full border border-gray-300 rounded-lg p-3"
-            placeholder="Title, keyword, or jargon term"
-            value={searchTerm}
-            onChange={handleSearchChange}
-          />
+
+          <div className="flex gap-2">
+            <input
+              type="text"
+              id="search-box"
+              className="flex-1 border border-gray-300 rounded-lg p-3"
+              placeholder="Title, abstract, keyword, or jargon term"
+              value={searchTerm}
+              onChange={handleSearchChange}
+              disabled={searchingMore}
+            />
+
+            <button
+              type="button"
+              className="bg-purple-600 text-white rounded-lg px-4 py-3 disabled:opacity-50"
+              onClick={handleSearchMore}
+              disabled={searchingMore || loading}
+            >
+              {searchingMore ? "Searching..." : "Search more"}
+            </button>
+          </div>
+
+          <div aria-live="polite">
+            {searchingMore && (
+              <div className="flex items-center justify-center gap-3 py-6">
+                <span
+                  aria-hidden="true"
+                  className="h-6 w-6 animate-spin rounded-full border-4 border-purple-200 border-t-purple-600"
+                />
+                <p className="text-sm text-gray-600">
+                  Searching arXiv and retrieving research articles...
+                </p>
+              </div>
+            )}
+
+            {moreError && (
+              <p className="mt-2 text-sm text-red-600">{moreError}</p>
+            )}
+
+            {searchStats && (
+              <div className="mt-3 border border-gray-200 rounded-lg p-3 text-sm">
+                <p className="font-semibold text-gray-700">
+                  arXiv search results
+                </p>
+
+                {searchStats.candidatesFound === 0 ? (
+                  <p className="mt-1 text-gray-500">
+                    No further matching papers returned by arXiv.
+                  </p>
+                ) : (
+                  <div className="mt-2 space-y-1 text-gray-600">
+                    <p>Papers checked: {searchStats.candidatesFound}</p>
+
+                    <p>Newly imported: {searchStats.newlyStored}</p>
+
+                    <p>Already in database: {searchStats.alreadyStored}</p>
+
+                    {searchStats.htmlUnavailable > 0 && (
+                      <p>HTML unavailable: {searchStats.htmlUnavailable}</p>
+                    )}
+
+                    {searchStats.excluded > 0 && (
+                      <p>Unsupported articles: {searchStats.excluded}</p>
+                    )}
+
+                    {searchStats.failed > 0 && (
+                      <p className="text-red-600">
+                        Retrieval failures: {searchStats.failed}
+                      </p>
+                    )}
+
+                    {searchStats.newlyStored === 0 && (
+                      <p className="mt-2">
+                        No new articles imported in this batch.
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         </section>
 
         <section className="mt-4 flex flex-wrap gap-2">
