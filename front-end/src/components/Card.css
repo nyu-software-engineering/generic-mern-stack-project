@@ -24,13 +24,6 @@
   background: #eee;
 }
 
-.card-image img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
 .Saved-EditBtn {
   position: absolute;
   top: 0.5rem;
@@ -80,4 +73,23 @@
 
 .card-description {
   margin: 0;
+}
+
+.card-no-image {
+  aspect-ratio: auto;
+}
+
+.card-no-image .card-info {
+  border-top: none;
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.card-header-btn {
+  position: static;
 }

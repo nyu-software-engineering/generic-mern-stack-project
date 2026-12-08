@@ -11,7 +11,6 @@ const bookingSchema = new mongoose.Schema({
   checkInTime: { type: String, default: '' },
   checkOutTime: { type: String, default: '' },
   description: { type: String, default: '' },
-  imageSrc: { type: String, default: '' },
 });
 
 bookingSchema.index({ username: 1, hotelId: 1 }, { unique: true });
@@ -27,7 +26,6 @@ bookingSchema.methods.toClient = function () {
     checkInTime: this.checkInTime,
     checkOutTime: this.checkOutTime,
     description: this.description,
-    imageSrc: this.imageSrc,
   };
 };
 

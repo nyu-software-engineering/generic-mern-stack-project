@@ -11,11 +11,8 @@ function EditBooking(props) {
   return (
     <div className="edit-page-wrapper">
       <div id="edit-card-container">
-        <article className="edit-card">
-          <div className="edit-image-and-edit">
-            <div className="edit-card-image">
-            {props.imageSrc && <img src={props.imageSrc} alt={props.name || ""} />}
-            </div>
+        <article className="edit-card edit-booking-card">
+          <div className="edit-booking-header">
             <button id="EditSaved-BackBtn" onClick={props.goBack}>
               Back
             </button>

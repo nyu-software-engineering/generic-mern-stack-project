@@ -45,7 +45,6 @@ for (const b of initialBookings) {
         checkInTime: b.checkInTime || '',
         checkOutTime: b.checkOutTime || '',
         description: b.description || '',
-        imageSrc: b.imageSrc || '',
       },
     },
     { upsert: true },
