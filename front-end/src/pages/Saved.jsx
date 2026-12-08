@@ -3,13 +3,14 @@ import "./Saved.css";
 import { useState } from "react";
 import { useSaved } from "../shared_content/SavedContent";
 import Card from "../components/Card";
+import { useCurBookings } from "../shared_content/SavedCurrentBookings";
 
 function Saved() {
   {
     /* use the useState to load up the saved array from db when we get a db */
   }
-  const { savedItems, loading, error, removeSaved, updateDescription } =
-    useSaved();
+  const { savedItems, loading, error, removeSaved, updateDescription } = useSaved();
+  const { toggleBookingSaved, isBookingSaved } = useCurBookings();
 
   const [filterText, setFilterText] = useState("");
   const visibleItems = savedItems.filter((item) =>
@@ -55,6 +56,15 @@ function Saved() {
     } catch (err) {
       alert(err.message);
     }
+  };
+
+  const handleBook = async (item) => {
+    await toggleBookingSaved({
+      id: item.id,
+      name: item.name,
+      location: item.location,
+      description: item.description,
+    });
   };
 
   if (currentView === "noEdit") {
@@ -117,6 +127,8 @@ function Saved() {
         goBack={handleGoBack}
         onSave={handleSave}
         onDelete={handleDelete}
+        onBook={() => handleBook(activeItemEdit)}
+        isBooked={isBookingSaved(activeItemEdit.id)}
       />
     );
 }

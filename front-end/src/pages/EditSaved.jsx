@@ -97,6 +97,12 @@ function EditSaved(props) {
         >
           Save Changes
         </button>
+        <button
+          className="EditSaved-Btn"
+          onClick={() => props.onBook()}
+        >
+          {props.isBooked ? "Remove from Bookings" : "Book Hotel"}
+        </button>
       </div>
     </div>
   );
