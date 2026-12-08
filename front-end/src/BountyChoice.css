@@ -112,3 +112,9 @@
 #cancel:hover {
     cursor: pointer;
 }
+
+.qrCodeCam {
+    width: 90vw;
+    max-width: 500px;
+    aspect-ratio: 1 / 1;
+}

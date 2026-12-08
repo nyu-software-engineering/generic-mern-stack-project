@@ -9,12 +9,13 @@ const Camera = props => {
     }
 
     return (
-        <Scanner
-            onScan={qrcode => {
-                handleScan(qrcode)
-                console.log('QRCode:', qrcode?.[0]?.rawValue)
-            }}
-        />
+        <div className='qrCodeCam'>
+            <Scanner
+                onScan={qrcode => {
+                    handleScan(qrcode)
+                }}
+            />
+        </div>
     )
 }
 

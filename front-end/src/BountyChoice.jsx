@@ -1,5 +1,5 @@
 import './BountyChoice.css'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { useState, useEffect } from 'react'
 import Confirmation from './Confirmation'
 import Camera from './Camera'
@@ -106,7 +106,7 @@ const BountyChoice = (props) => {
                         <p className="text">
                             Among the people you have messaged, you may select
                             who will receive the bounty you have set. Selecting
-                            them will notify them immediately.{' '}
+                            them will notify them immediately.
                         </p>
                     )}
                     {!isSubmitted && !showCamera && (

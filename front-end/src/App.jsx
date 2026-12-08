@@ -253,20 +253,6 @@ function App() {
                             />
                         }
                     />
-                    {/* <Route
-                        path="/resolve-post/:id/payment"
-                        element={
-                            <Camera
-                                currentUser={currentUser}
-                                conversations={conversations}
-                                fetchConversations={fetchConversations}
-                                fetchPosts={fetchPosts}
-                                postsData={postsData}
-                                setPostsData={setPostsData}
-                                curr={curr}
-                            />
-                        }
-                    /> */}
                     <Route
                         path="/notifications"
                         element={
