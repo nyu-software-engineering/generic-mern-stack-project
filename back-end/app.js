@@ -659,6 +659,31 @@ app.post(//update a bookings notes, date, time
   },
 );
 
+app.post('/api/bookings/:id/archive', authenticateUser, async (req, res) => {
+  try {
+    const booking = await Bookings.findOne({ username: req.user.username, hotelId: req.params.id }).exec();
+    if (!booking) return res.status(404).json({ error: 'did not find booking' });
+
+    await StayedHotel.updateOne(
+      { bookingId: booking._id },
+      { $setOnInsert: {
+        bookingId: booking._id,
+        username: booking.username,
+        hotelId: booking.hotelId,
+        name: booking.name,
+        location: booking.location,
+        date: booking.checkOut || new Date().toISOString().slice(0, 10),
+      } },
+      { upsert: true },
+    ).exec();
+    await Bookings.deleteOne({ _id: booking._id }).exec();
+    return res.json({ id: booking.hotelId });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: 'could not archive booking' });
+  }
+});
+
 app.delete('/api/bookings/:id', authenticateUser, async (req, res) => {
   //remove a booking
   try {

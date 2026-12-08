@@ -61,6 +61,12 @@ export function SavedCurrentBooking({ children }) {
     );
   };
 
+  const archiveBooking = async (id) => {
+    const res = await fetch(`/api/bookings/${encodeURIComponent(id)}/archive`, { method: "POST" });
+    if (!res.ok) throw new Error("Couldn't archive booking");
+    setCurBookings((bookings) => bookings.filter((item) => !sameId(item.id, id)));
+  };
+
   const toggleBookingSaved = async (hotel) => {
     {
       /*ran when the save/book buttons in hotel details is ran*/
@@ -104,6 +110,7 @@ export function SavedCurrentBooking({ children }) {
         loadBookings,
         addBooking,
         deleteBooking,
+        archiveBooking,
         toggleBookingSaved,
         isBookingSaved,
         updateBooking,
