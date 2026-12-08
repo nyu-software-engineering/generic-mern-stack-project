@@ -573,6 +573,23 @@ app.get('/api/profile/stays', authenticateUser, async (req, res) => {
     return res.status(500).json({ error: 'stays did not load' });
   }
 });
+
+app.delete('/api/profile/stays/:id', authenticateUser, async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(404).json({ error: 'stay not found' });
+    }
+    const stay = await StayedHotel.findOneAndDelete({
+      _id: req.params.id,
+      username: req.user.username,
+    }).exec();
+    if (!stay) return res.status(404).json({ error: 'stay not found' });
+    return res.json({ id: stay._id.toString() });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: 'could not remove stay' });
+  }
+});
 // ===== PROFILE END =====
 
 

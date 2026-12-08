@@ -122,6 +122,30 @@ describe('Profile API', () => {
     });
   });
 
+  it('removes a selected stay from the history', async () => {
+    const stays = await agent.get('/api/profile/stays');
+    const stay = stays.body.find((item) => item.hotelId === 'profile-test-1');
+    const response = await agent.delete(`/api/profile/stays/${stay.id}`);
+    expect(response.status).to.equal(200);
+    const remaining = await agent.get('/api/profile/stays');
+    expect(remaining.body.map((item) => item.id)).to.not.include(stay.id);
+  });
+
+  it('does not delete another user’s stay or allow unauthenticated deletion', async () => {
+    const booking = await Bookings.findOne({ hotelId: 'profile-test-4' });
+    const stay = await StayedHotel.create({
+      bookingId: booking._id,
+      username: 'profile-test-other',
+      hotelId: booking.hotelId,
+      name: booking.name,
+      date: '2020-01-10',
+    });
+    const path = `/api/profile/stays/${stay._id}`;
+    expect((await request.execute(app).delete(path)).status).to.equal(401);
+    expect((await agent.delete(path)).status).to.equal(404);
+    expect(await StayedHotel.exists({ _id: stay._id })).to.not.be.null;
+  });
+
   it('returns the correct stay structure', async () => {
     const response = await agent.get('/api/profile/stays');
 
