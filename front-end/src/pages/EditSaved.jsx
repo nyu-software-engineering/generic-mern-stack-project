@@ -7,21 +7,26 @@ import ImageSwipe from "../components/ImageSwipe";
 function EditSaved(props) {
   const [draft, setDraft] = useState(props.description);
   const [uploadError, setUploadError] = useState("");
-  const { savedItems, addImages } = useSaved();
+  const { savedItems } = useSaved();
 
   const current = savedItems.find((item) => String(item.id) === String(props.id));
-  const images = current?.imageSrc || [];
+  const [images, setImages] = useState(current?.imageSrc || []);
 
   const handleUpload = async (e) => {
     setUploadError("");
     try {
-      const files = [...e.target.files].slice(0, 5);
+      const room = 5 - images.length;
+      const files = [...e.target.files].slice(0, room);
       const newImages = await Promise.all(files.map((file) => compressImage(file)));
-      await addImages(props.id, newImages);
+      setImages((prev) => [...prev, ...newImages].slice(0, 5));
     } catch (err) {
-      setUploadError(err.message);
+      setUploadError("Couldn't read one of the photos");
     }
     e.target.value = "";
+  };
+
+  const handleRemove = (index) => {
+    setImages((prev) => prev.filter((_, i) => i !== index));
   };
 
   return (
@@ -59,6 +64,22 @@ function EditSaved(props) {
               />
             </label>
             {uploadError && <p className="error">{uploadError}</p>}
+            {images.length > 0 && (
+              <div className="edit-photo-list">
+                {images.map((src, i) => (
+                  <div className="edit-photo" key={i}>
+                    <img src={src} alt={`Photo ${i + 1}`} />
+                    <button
+                      type="button"
+                      className="edit-photo-remove"
+                      onClick={() => handleRemove(i)}
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </article>
       </div>
@@ -72,7 +93,7 @@ function EditSaved(props) {
         </button>
         <button
           className="EditSaved-Btn"
-          onClick={() => props.onSave(props.id, draft)}
+          onClick={() => props.onSave(props.id, draft, images)}
         >
           Save Changes
         </button>
