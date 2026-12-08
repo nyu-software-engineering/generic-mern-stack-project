@@ -64,8 +64,43 @@ const Catalog = () => {
   const handleSearchChange = (e) => {
     setSearchTerm(e.target.value);
     setPage(1);
+    setSearchOffset(0);
+    setMoreError(null);
+    setSearchStats(null);
   };
+  const handleSearchMore = async () => {
+    setSearchingMore(true);
+    setMoreError(null);
+    setSearchStats(null);
 
+    const limit = 3;
+
+    try {
+     const { articles: newArticles, searchStats: stats } =
+        await fetchMoreArticles(searchTerm, searchOffset, limit);
+
+      setArticles((previousArticles) => {
+        const existingIds = new Set(
+          previousArticles.map((article) => article.id)
+        );
+
+        const uniqueArticles = newArticles.filter(
+          (article) => !existingIds.has(article.id)
+        );
+
+        return [...previousArticles, ...uniqueArticles];
+      });
+
+      setSearchOffset((previous) => previous + stats.candidatesFound);
+
+      setSearchStats(stats);
+    } catch (err) {
+      setMoreError("Unable to complete the arXiv search. Please try again.");
+    } finally {
+      setSearchingMore(false);
+    }
+  };
+  
   const handleTopicClick = (newTopic) => {
     setSearchParams(newTopic === "All" ? {} : { topic: newTopic });
   };
