@@ -3,6 +3,8 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import BackButton from "./Back_Button";
 import DOMPurify from "dompurify";
 import { getArticle } from "../services/articleCache";
+import useFavorites from "../hooks/useFavorites";
+import FavoriteButton from "./Favorite_Button";
 import "../styles/Article.css";
 
 const sanitizeOptions = {
@@ -177,6 +179,7 @@ export default function Article() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [activeWord, setActiveWord] = useState(null);
+  const { favoriteIds, toggle } = useFavorites();
 
   useEffect(() => {
     let cancelled = false;
@@ -322,7 +325,13 @@ export default function Article() {
         </div>
 
         <div className="mb-2">
-          <p className="mb-2 text-3xl text-left font-bold">{article.title}</p>
+          <div className="flex items-start justify-between gap-4">
+            <p className="mb-2 text-3xl text-left font-bold">{article.title}</p>
+            <FavoriteButton
+              isFavorite={favoriteIds.has(String(article.id))}
+              onToggle={() => toggle(article.id)}
+            />
+          </div>
         </div>
         <div className="mb-4">
           <p className="text-base text-left">Authored by {authorList}</p>
