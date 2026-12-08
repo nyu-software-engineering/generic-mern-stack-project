@@ -36,9 +36,9 @@ function Saved() {
   {
     /*modify for data base later*/
   }
-  const handleSave = async (id, newDescription) => {
+  const handleSave = async (id, newDescription, newImages) => {
     try {
-      await updateDescription(id, newDescription);
+      await updateDescription(id, newDescription, newImages);
       handleGoBack();
     } catch (err) {
       console.error(err.message);

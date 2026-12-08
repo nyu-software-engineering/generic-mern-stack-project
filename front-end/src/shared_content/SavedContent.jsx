@@ -73,11 +73,11 @@ export function SavedContent({ children }) {
     }
   };
 
-  const updateDescription = async (id, newDescription) => {
+  const updateDescription = async (id, newDescription, newImages) => {
     const res = await fetch(`/api/saved/${id}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ description: newDescription }),
+      body: JSON.stringify({ description: newDescription, imageSrc: newImages }),
     });
     if (!res.ok) throw new Error("Couldn't save changes");
     const updated = await res.json();
@@ -98,6 +98,17 @@ export function SavedContent({ children }) {
       savedList.map((item) => (sameId(item.id, id) ? updated : item)),
     );
   };
+  
+  const removeImage = async (id, index) => {
+    const res = await fetch(`/api/saved/${id}/images/${index}`, {
+      method: "DELETE",
+    });
+    if (!res.ok) throw new Error("Couldn't remove image");
+    const updated = await res.json();
+    setSavedItems((savedList) =>
+      savedList.map((item) => (sameId(item.id, id) ? updated : item)),
+    );
+  };
 
   return (
     <SavedContext.Provider
@@ -110,6 +121,7 @@ export function SavedContent({ children }) {
         removeSaved,
         updateDescription,
         addImages,
+        removeImage,
       }}
     >
       {children}

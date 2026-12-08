@@ -14,7 +14,7 @@ import StayedHotel from './models/stayedHotels.js';
 import hotelList from './mockData/hotelList.js';
 import { getGoogleHotel, googleHotelPrefix, hotelSearchLimit, searchGoogleHotels } from './src/googlePlaces.js';
 
-import { body } from 'express-validator';
+import { body, param } from 'express-validator';
 import SavedHotel from './models/savedHotels.js';
 import Bookings from './models/currentBookings.js';
 import { validate } from './middleware/validate.js';
@@ -244,7 +244,12 @@ app.post(//add a hotel
 app.post(//update one of the hotels
   '/api/saved/:id',
   authenticateUser,
-  body('description').isString().withMessage('description must be string type'),
+  body('description').isString().withMessage('description must be string type'),  
+  body('imageSrc').optional().isArray({ max: 5 }).withMessage('a hotel can have at most 5 images'),
+  body('imageSrc.*')
+    .isString()
+    .matches(/^data:image\/(jpeg|png|webp);base64,/)
+    .withMessage('images must be jpeg, png or webp'),
   validate,
   async (req, res) => {
     try {
@@ -257,6 +262,9 @@ app.post(//update one of the hotels
       }
 
       hotel.description = req.body.description;
+      if (req.body.imageSrc) {
+        hotel.imageSrc = req.body.imageSrc;
+      }
       await hotel.save();
       return res.json(hotel.toClient());
     } catch (err) {
@@ -294,6 +302,36 @@ app.post(
     } catch (err) {
       console.error(err);
       return res.status(500).json({ error: 'did not save images' });
+    }
+  },
+);
+
+app.delete(
+  '/api/saved/:id/images/:index',
+  authenticateUser,
+  param('index').isInt({ min: 0 }).withMessage('index must be a whole number'),
+  validate,
+  async (req, res) => {
+    try {
+      const hotel = await SavedHotel.findOne({
+        username: req.user.username,
+        hotelId: req.params.id,
+      }).exec();
+      if (!hotel) {
+        return res.status(404).json({ error: 'did not find saved hotel' });
+      }
+
+      const index = Number(req.params.index);
+      if (index >= hotel.imageSrc.length) {
+        return res.status(404).json({ error: 'image not found' });
+      }
+
+      hotel.imageSrc.splice(index, 1);
+      await hotel.save();
+      return res.json(hotel.toClient());
+    } catch (err) {
+      console.error(err);
+      return res.status(500).json({ error: 'did not remove image' });
     }
   },
 );
