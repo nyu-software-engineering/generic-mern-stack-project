@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import FavoriteButton from "../components/FavoriteButton";
+import FavoriteButton from "./Favorite_Button";
 
 const ArticleCard = (props) => {
   const imgSrc = props.details.thumbnailUrl;

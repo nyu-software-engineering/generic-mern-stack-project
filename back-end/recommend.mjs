@@ -1,8 +1,6 @@
 import Article from "./models/Article.mjs";
 
 export async function recommendArticle(favorites) {
-  if (favorites.length === 0) return null;
-
   const favoriteIds = favorites.map((f) => f._id);
 
   const candidates = await Article.find({ _id: { $nin: favoriteIds } });

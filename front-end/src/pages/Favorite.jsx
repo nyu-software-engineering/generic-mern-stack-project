@@ -17,7 +17,7 @@ export default function Favorite() {
     let cancelled = false;
 
     axios
-      .get("/api/favorites")
+      .get("/api/favorites", authConfig())
       .then((response) => {
         if (!cancelled) {
           setFavorites(response.data.data);

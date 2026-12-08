@@ -1,12 +1,13 @@
 import { Router } from "express";
-import { getArticles } from "../articles-data.mjs";
 import Article from "../models/Article.mjs";
 import User from "../models/User.mjs";
 import { recommendArticle } from "../recommend.mjs";
 import { param, validationResult } from "express-validator";
+import authenticateToken from "../middleware/authenticateToken.mjs";
 
 
 const router = Router();
+router.use(authenticateToken);
 
 const loadFavorites = async (userId) => {
   const user = await User.findById(userId).populate("favorites");
@@ -15,8 +16,8 @@ const loadFavorites = async (userId) => {
 
 const validateArticleId = [
   param("articleId")
-    .isMongoId()
-    .withMessage("Invalid article id"),
+    .matches(/^\d{4}\.\d{4,5}$/)
+    .withMessage("Invalid arXiv article id"),
   (req, res, next) => {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
@@ -26,21 +27,44 @@ const validateArticleId = [
   },
 ];
 
-router.get("/recommended", async (req, res) => {
-  const favorites = await loadFavorites(req.user.id);
-  const article = await recommendArticle(favorites);
-
-  if (!article) {
-    return res.status(404).json({ error: "No recommendation available" });
+router.get("/", async (req, res) => {
+  try {
+    const favorites = await loadFavorites(req.user.id);
+    return res.json({
+      data: favorites.map((article) => ({
+        ...article.toObject(),
+        id: article.arxivId,
+        isFavorite: true,
+      })),
+    });
+  } catch (error) {
+    console.error("Failed to load favorites:", error);
+    return res.status(500).json({ error: "Unable to load favorites" });
   }
+});
 
-  res.json({ data: { ...article.toObject(), isFavorite: false } });
+router.get("/recommended", async (req, res) => {
+  try {
+    const favorites = await loadFavorites(req.user.id);
+    const article = await recommendArticle(favorites);
+
+    if (!article) {
+      return res.status(404).json({ error: "No recommendation available" });
+    }
+
+    return res.json({
+      data: { ...article.toObject(), id: article.arxivId, isFavorite: false },
+    });
+  } catch (error) {
+    console.error("Failed to get recommendation:", error);
+    return res.status(500).json({ error: "Unable to get recommendation" });
+  }
 });
 
 router.post("/:articleId", validateArticleId, async (req, res) => {
   const { articleId } = req.params;
 
-  const article = await Article.findById(articleId);
+  const article = await Article.findOne({ arxivId: articleId });
   if (!article) return res.status(404).json({ error: "Article not found" });
 
   const user = await User.findById(req.user.id);
@@ -54,9 +78,12 @@ router.post("/:articleId", validateArticleId, async (req, res) => {
 });
 
 router.delete("/:articleId", validateArticleId, async (req, res) => {
+  const article = await Article.findOne({ arxivId: req.params.articleId });
+  if (!article) return res.status(404).json({ error: "Favourite not found" });
+
   const user = await User.findById(req.user.id);
   const before = user.favorites.length;
-  user.favorites.pull(req.params.articleId);
+  user.favorites.pull(article._id);
 
   if (user.favorites.length === before) {
     return res.status(404).json({ error: "Favourite not found" });
