@@ -288,41 +288,43 @@ app.delete('/api/saved/:id', authenticateUser, async (req, res) => {
 });
 // ===== SAVED HOTELS END =====
 
+// moves booking to stayed hotels and deletes it from bookings
+async function moveCompletedBookingToStayed(username) {
+  const today = new Date().toISOString().slice(0, 10);
+
+  const completedBookings = await Bookings.find({
+    username,
+    checkOut: { $regex: /^\d{4}-\d{2}-\d{2}$/, $lt: today },
+  }).exec();
+
+  for (const booking of completedBookings) {
+    await StayedHotel.updateOne(
+      { bookingId: booking._id },
+      {
+        $setOnInsert: {
+          bookingId: booking._id,
+          username,
+          hotelId: booking.hotelId,
+          name: booking.name,
+          location: booking.location,
+          date: booking.checkOut,
+        },
+      },
+      { upsert: true },
+    ).exec();
+  }
+  await Bookings.deleteMany({
+  _id: { $in: completedBookings.map((b) => b._id) },
+  }).exec();
+}
 
 // ===== PROFILE =====
 app.get('/api/profile/stays', authenticateUser, async (req, res) => {
   try {
     const username = req.user.username;
-    const today = new Date().toISOString().slice(0, 10);
+    await moveCompletedBookingToStayed(username);
 
-    const completedBookings = await Bookings.find({
-      username,
-      checkOut: {
-        $regex: /^\d{4}-\d{2}-\d{2}$/,
-        $lt: today,
-      },
-    }).exec();
-
-    for (const booking of completedBookings) {
-      await StayedHotel.updateOne(
-        { bookingId: booking._id },
-        {
-          $setOnInsert: {
-            bookingId: booking._id,
-            username,
-            hotelId: booking.hotelId,
-            name: booking.name,
-            location: booking.location,
-            date: booking.checkOut,
-          },
-        },
-        { upsert: true },
-      ).exec();
-    }
-
-    const stays = await StayedHotel.find({ username })
-      .sort({ date: -1 })
-      .exec();
+    const stays = await StayedHotel.find({ username }).sort({ date: -1 }).exec();
 
     return res.json(stays.map((stay) => stay.toClient()));
   } catch (err) {
@@ -336,6 +338,7 @@ app.get('/api/profile/stays', authenticateUser, async (req, res) => {
 // ===== CURRENT BOOKINGS START =====
 app.get('/api/bookings', authenticateUser, async (req, res) => {//get all bookings
   try {
+    await moveCompletedBookingToStayed(req.user.username);
     const bookings = await Bookings.find({ username: req.user.username }).exec();
     return res.json(bookings.map((b) => b.toClient()));
   } catch (err) {
