@@ -1,5 +1,6 @@
 import { useState } from "react";
 import EditBooking from "./EditBooking";
+import { useSaved } from "../shared_content/SavedContent";
 import "./Home&ResultsPage.css";
 import { HotelSearchResults } from "./ResultsPage";
 import { useCurBookings } from "../shared_content/SavedCurrentBookings";
@@ -12,6 +13,7 @@ function HomePage() {
   const [activeItemEdit, setActiveItemEdit] = useState(null);
   const [searchText, setSearchText] = useState(""); //this one is for search feature
   const [search, setSearch] = useState({ query: "", requestId: 0 });
+  const { addSaved, isSaved } = useSaved();
 
   function handleSearch(event) {
     event.preventDefault();
@@ -51,15 +53,24 @@ function HomePage() {
     }
   };
 
+  const handleAddSaved = async (item) => {
+    try {
+      await addSaved({
+        id: item.id,
+        name: item.name,
+        location: item.location,
+        description: item.description,
+      });
+    } catch (err) {
+      console.error(err.message);
+    } 
+  };
+
   return currentView === "noEdit" ? (
     <main className="homepage home-with-search">
       <header className="home-header">
         <img src="https://picsum.photos/340/180" className="logo" />
       </header>
-
-
-
-   
       <form className="home-search" onSubmit={handleSearch}>
       <label className="home-search-label" htmlFor="home-search-input">
         Search
@@ -138,6 +149,8 @@ function HomePage() {
       goBack={handleGoBack}
       onSave={handleSave}
       onDelete={handleDelete}
+      onAddSaved={() => handleAddSaved(activeItemEdit)}
+      isSaved={isSaved(activeItemEdit.id)}
     />
   );
 }
