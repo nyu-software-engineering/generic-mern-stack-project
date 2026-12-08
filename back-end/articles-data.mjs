@@ -42,7 +42,12 @@ async function fetchArticles() {
 }
 
 export async function getArticlesFromDB() {
-  const articles = await Article.find().select("-body -bodyHTML").lean();
+  const articles = await Article.find({
+    arxivId: /^\d{4}\.\d{4,5}$/,
+  })
+    .select("-body -bodyHTML")
+    .lean();
+
   return articles.map((article) => ({
     ...article,
     id: article.arxivId,
