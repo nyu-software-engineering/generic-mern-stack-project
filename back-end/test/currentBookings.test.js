@@ -241,4 +241,23 @@ describe('Current bookings routes', () => {
         });
     });
   });
+
+  describe('completed bookings are moved to stayed', () => {
+    it('removes a past booking from /api/bookings and adds it to /api/profile/stays', async () => {
+      await agent
+        .post('/api/bookings')
+        .send({ id: 'PAST-BOOKING', name: 'Past Hotel', location: 'NYC' });
+      await agent
+        .post('/api/bookings/PAST-BOOKING')
+        .send({ description: 'Past stay', checkIn: '2020-01-01', checkOut: '2020-01-05' });
+
+      const bookingsResponse = await agent.get('/api/bookings');
+      expect(bookingsResponse).to.have.status(200);
+      expect(bookingsResponse.body.map((b) => b.id)).to.not.include('PAST-BOOKING');
+
+      const staysRes = await agent.get('/api/profile/stays');
+      expect(staysRes).to.have.status(200);
+      expect(staysRes.body.some((s) => s.hotelId === 'PAST-BOOKING')).to.equal(true);
+    });
+  });
 });
