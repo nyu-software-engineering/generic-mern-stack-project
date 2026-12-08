@@ -242,6 +242,41 @@ describe('Current bookings routes', () => {
     });
   });
 
+  describe('POST /api/bookings/:id/archive', () => {
+    it('archives bookings with future or missing checkout dates', async () => {
+      for (const [id, checkOut] of [['ARCHIVE-FUTURE', '2099-12-31'], ['ARCHIVE-NO-DATE', '']]) {
+        await agent.post('/api/bookings').send({ id, name: 'Archive Hotel', checkOut });
+        const response = await agent.post(`/api/bookings/${id}/archive`);
+        expect(response).to.have.status(200);
+      }
+
+      const bookings = await agent.get('/api/bookings');
+      expect(bookings.body.map((booking) => booking.id)).to.not.include('ARCHIVE-FUTURE');
+      expect(bookings.body.map((booking) => booking.id)).to.not.include('ARCHIVE-NO-DATE');
+
+      const stays = await agent.get('/api/profile/stays');
+      expect(stays.body.find((stay) => stay.hotelId === 'ARCHIVE-FUTURE').date).to.equal('2099-12-31');
+      expect(stays.body.find((stay) => stay.hotelId === 'ARCHIVE-NO-DATE').date).to.equal(new Date().toISOString().slice(0, 10));
+    });
+
+    it('does not archive another user’s booking', async () => {
+      await agent.post('/api/bookings').send({ id: 'ARCHIVE-PRIVATE', name: 'Private Hotel' });
+      const otherUser = request.agent(app);
+      await otherUser.post('/api/auth/login').send({ email: '123@gmail.com', password: '123' });
+      const response = await otherUser.post('/api/bookings/ARCHIVE-PRIVATE/archive');
+      expect(response).to.have.status(404);
+      const bookings = await agent.get('/api/bookings');
+      expect(bookings.body.map((booking) => booking.id)).to.include('ARCHIVE-PRIVATE');
+      otherUser.close();
+      await agent.delete('/api/bookings/ARCHIVE-PRIVATE');
+    });
+
+    it('requires authentication', async () => {
+      const response = await request.execute(app).post('/api/bookings/ARCHIVE-PRIVATE/archive');
+      expect(response).to.have.status(401);
+    });
+  });
+
   describe('completed bookings are moved to stayed', () => {
     it('removes a past booking from /api/bookings and adds it to /api/profile/stays', async () => {
       await agent

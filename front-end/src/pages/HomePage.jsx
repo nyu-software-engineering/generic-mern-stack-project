@@ -7,7 +7,7 @@ import { useCurBookings } from "../shared_content/SavedCurrentBookings";
 import BookingCard from "../components/BookingCard";
 
 function HomePage() {
-  const { curBookings, loading, error, deleteBooking, updateBooking } =
+  const { curBookings, loading, error, deleteBooking, archiveBooking, updateBooking } =
     useCurBookings();
   const [currentView, setCurrentView] = useState("noEdit");
   const [activeItemEdit, setActiveItemEdit] = useState(null);
@@ -130,6 +130,7 @@ function HomePage() {
                 location={item.location}
                 description={item.description}
                 Edit={() => handleEdit(item)}
+                onArchive={() => archiveBooking(item.id)}
               />
             ))}
           </>

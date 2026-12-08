@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 
 const curBookingContext = createContext(null);
 
@@ -12,8 +12,7 @@ export function SavedCurrentBooking({ children }) {
 
   const sameId = (a, b) => String(a) === String(b);
 
-  useEffect(() => {
-    const loadBookings = async () => {
+  const loadBookings = useCallback(async () => {
       try {
         const res = await fetch("/api/bookings");
         if (res.status === 401) {
@@ -30,10 +29,11 @@ export function SavedCurrentBooking({ children }) {
       } finally {
         setLoading(false);
       }
-    };
+    }, []);
 
+  useEffect(() => {
     loadBookings();
-  }, []);
+  }, [loadBookings]);
 
   const isBookingSaved = (id) =>
     curBookings.some((item) => sameId(item.id, id));
@@ -59,6 +59,12 @@ export function SavedCurrentBooking({ children }) {
     setCurBookings((savedList) => //maybe make this re fetch after every data base update instead of updating? many pros and cons
       savedList.filter((item) => !sameId(item.id, id)),
     );
+  };
+
+  const archiveBooking = async (id) => {
+    const res = await fetch(`/api/bookings/${encodeURIComponent(id)}/archive`, { method: "POST" });
+    if (!res.ok) throw new Error("Couldn't archive booking");
+    setCurBookings((bookings) => bookings.filter((item) => !sameId(item.id, id)));
   };
 
   const toggleBookingSaved = async (hotel) => {
@@ -101,8 +107,10 @@ export function SavedCurrentBooking({ children }) {
         curBookings,
         loading,
         error,
+        loadBookings,
         addBooking,
         deleteBooking,
+        archiveBooking,
         toggleBookingSaved,
         isBookingSaved,
         updateBooking,

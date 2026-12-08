@@ -1,10 +1,12 @@
 
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useCurBookings } from "../shared_content/SavedCurrentBookings";
 import "./Profile.css";
 
 function Profile() {
     const navigate = useNavigate();
+    const { loadBookings } = useCurBookings();
 
     const [user, setUser] = useState(null);
     const [stays, setStays] = useState([]);
@@ -37,9 +39,12 @@ function Profile() {
                 }
                 return res.json();
             })
-            .then((data) => setStays(data))
+            .then((data) => {
+                setStays(data);
+                loadBookings();
+            })
             .catch((error) => setStaysError(error.message));
-    }, [navigate]);
+    }, [navigate, loadBookings]);
 
     function clearPasswords() {
         setCurrentPassword("");

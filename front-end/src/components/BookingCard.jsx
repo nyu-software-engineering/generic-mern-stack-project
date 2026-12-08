@@ -1,3 +1,4 @@
+import { useState } from "react";
 import "./Card.css";
 
 const formatDate = (dateString) => {
@@ -20,14 +21,29 @@ const formatTime = (timeString) => {
 };
 
 function BookingCard(props) {
+  const [archiving, setArchiving] = useState(false);
+  const [archiveError, setArchiveError] = useState("");
+
+  const handleArchive = async () => {
+    setArchiving(true);
+    setArchiveError("");
+    try {
+      await props.onArchive();
+    } catch {
+      setArchiveError("Couldn't archive booking. Please try again.");
+      setArchiving(false);
+    }
+  };
+
   return (
     <article className="card card-no-image">
       <div className="card-info">
         <div className="card-header">
           <h3 className="card-name">{props.name}</h3>
-          <button className="Saved-EditBtn card-header-btn" onClick={props.Edit}>
-            Edit
-          </button>
+          <div>
+            <button className="Saved-EditBtn card-header-btn" onClick={props.Edit}>Edit</button>
+            <button className="Saved-EditBtn card-header-btn" onClick={handleArchive} disabled={archiving}>Archive</button>
+          </div>
         </div>
         <div className="card-meta">
           {props.location && <span>{props.location}</span>}
@@ -35,6 +51,7 @@ function BookingCard(props) {
         <div><strong>Check in:</strong> {formatDate(props.checkIn) || "Not set"} {formatTime(props.checkInTime)}</div>
         <div><strong>Check out:</strong> {formatDate(props.checkOut) || "Not set"} {formatTime(props.checkOutTime)}</div>
         {props.description && <p className="card-description">{props.description}</p>}
+        {archiveError && <p role="alert">{archiveError}</p>}
       </div>
     </article>
   );
