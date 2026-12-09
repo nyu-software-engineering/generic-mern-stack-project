@@ -3,9 +3,10 @@
  * Owner: Bertin (#78)
  */
 import { Router } from 'express'
-import { db, todayString } from '../data/store.js'
 import { httpError } from '../middleware/errors.js'
+import { Application } from '../models/index.js'
 import { buildCsv, buildPdf } from '../utils/exportFile.js'
+import { todayString } from '../utils/ids.js'
 
 const router = Router()
 
@@ -15,14 +16,16 @@ const router = Router()
  * 200 -> the file itself, as a download. The X-Export-Count header says how many applications it has.
  * 400 format isn't csv or pdf.
  */
-router.get('/', (req, res) => {
+router.get('/', async (req, res) => {
   const format = req.query.format || 'csv'
   if (format !== 'csv' && format !== 'pdf') throw httpError(400, 'Format must be csv or pdf')
 
-  // Archived applications are left out unless they were asked for
-  const includeArchived = req.query.includeArchived === 'true'
-  const applications = db.applications.filter((application) => includeArchived || !application.archived)
-
+  // Only this user's applications; archived ones are left out unless they were asked for
+  const filter = { user: req.user.id }
+  if (req.query.includeArchived !== 'true') filter.archived = false
+  // Newest first, by date applied ("YYYY-MM-DD" dates sort correctly as text).
+  // .lean() gives plain objects instead of mongoose documents: enough here, since we only read them.
+  const applications = await Application.find(filter).sort({ dateApplied: -1 }).lean()
   // res.attachment() tells the browser to download the file with this name
   res.attachment(`applytrack-applications-${todayString()}.${format}`)
   res.set('X-Export-Count', String(applications.length))

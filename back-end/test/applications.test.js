@@ -5,11 +5,20 @@
 import { expect, use } from 'chai'
 import chaiHttp, { request } from 'chai-http'
 import app from '../app.js'
-import { db, todayString } from '../data/store.js'
-import { Application } from '../models/index.js'
+import { todayString } from '../utils/ids.js'
+import { Application, Event } from '../models/index.js'
 import { authHeader, DEMO_USER_ID } from './helpers.js'
 
 use(chaiHttp)
+
+/** Signs up a second account and returns the header that logs requests in as it */
+async function otherAccountHeader() {
+  const res = await request
+    .execute(app)
+    .post('/api/auth/signup')
+    .send({ fullName: 'Sam Lee', email: 'sam.lee@example.com', password: 'password123' })
+  return { Authorization: `Bearer ${res.body.token}` }
+}
 
 describe('POST /api/applications', () => {
   // The basic case: sending a company and position creates an application with a new id
@@ -67,11 +76,11 @@ describe('POST /api/applications', () => {
 
   // A missing required field is rejected with a clear message, and nothing is saved
   it('responds 400 when the company is missing', async () => {
-    const count = db.applications.length
+    const count = await Application.countDocuments()
     const res = await request.execute(app).post('/api/applications').set(authHeader()).send({ position: 'Intern' })
     expect(res).to.have.status(400)
     expect(res.body.error).to.equal('Company is required')
-    expect(db.applications).to.have.length(count) // nothing was saved
+    expect(await Application.countDocuments()).to.equal(count) // nothing was saved
   })
 
   // Only spaces counts as empty, so it's rejected too
@@ -214,15 +223,6 @@ describe('GET /api/applications/duplicate', () => {
 })
 
 describe('new applications belong to the logged-in account', () => {
-  /** Signs up a second account and returns the header that logs requests in as it */
-  async function otherAccountHeader() {
-    const res = await request
-      .execute(app)
-      .post('/api/auth/signup')
-      .send({ fullName: 'Sam Lee', email: 'sam.lee@example.com', password: 'password123' })
-    return { Authorization: `Bearer ${res.body.token}` }
-  }
-
   // A new application shows up in the dashboard list, which reads from MongoDB too
   it('appears in your list of applications', async () => {
     const created = await request
@@ -265,7 +265,7 @@ describe('PATCH /api/applications/:id', () => {
     expect(res).to.have.status(200)
     expect(res.body.location).to.equal('Remote')
     expect(res.body.notes).to.equal('Updated notes')
-    expect(db.applications.find((item) => item.id === 'app-1').location).to.equal('Remote') // really saved
+    expect((await Application.findById('app-1')).location).to.equal('Remote') // really saved
   })
 
   // Fields that weren't sent stay the same
@@ -277,7 +277,7 @@ describe('PATCH /api/applications/:id', () => {
 
   // Changing the status adds it to the status history, so the timeline shows when it changed
   it('adds a new status to the status history', async () => {
-    const before = db.applications.find((item) => item.id === 'app-1').statusHistory.length
+    const before = (await Application.findById('app-1')).statusHistory.length
     const res = await request.execute(app).patch('/api/applications/app-1').set(authHeader()).send({ status: 'offer' })
     expect(res.body.status).to.equal('offer')
     expect(res.body.statusHistory).to.have.length(before + 1)
@@ -286,10 +286,10 @@ describe('PATCH /api/applications/:id', () => {
 
   // Saving the form without changing the status shouldn't add a duplicate history entry
   it('does not add to the status history when the status is the same', async () => {
-    const application = db.applications.find((item) => item.id === 'app-1')
+    const application = await Application.findById('app-1')
     const before = application.statusHistory.length
     await request.execute(app).patch('/api/applications/app-1').set(authHeader()).send({ status: application.status })
-    expect(application.statusHistory).to.have.length(before)
+    expect((await Application.findById('app-1')).statusHistory).to.have.length(before)
   })
 
   // Editing an application that doesn't exist gives a clear 404
@@ -304,7 +304,7 @@ describe('PATCH /api/applications/:id', () => {
     const res = await request.execute(app).patch('/api/applications/app-1').set(authHeader()).send({ company: '  ' })
     expect(res).to.have.status(400)
     expect(res.body.error).to.equal('Company is required')
-    expect(db.applications.find((item) => item.id === 'app-1').company).to.equal('Stripe')
+    expect((await Application.findById('app-1')).company).to.equal('Stripe')
   })
 
   // The id and status history are managed by the server, so the request can't overwrite them
@@ -319,13 +319,86 @@ describe('PATCH /api/applications/:id', () => {
   })
 })
 
+
+describe('PATCH /api/applications/:id checks the data with express-validator', () => {
+  /** Sends the given changes for app-1 (Stripe) */
+  function edit(changes) {
+    return request.execute(app).patch('/api/applications/app-1').set(authHeader()).send(changes)
+  }
+
+  // A wrong value gets a 400 with a message the form can show, and nothing is changed
+  it('responds 400 for a status that is not allowed, and changes nothing', async () => {
+    const res = await edit({ status: 'hired', notes: 'Changed' })
+    const saved = await Application.findById('app-1')
+    expect(res).to.have.status(400)
+    expect(res.body.error).to.equal('Choose a valid status')
+    expect(saved.status).to.equal('interview')
+    expect(saved.notes).to.not.equal('Changed')
+  })
+
+  // Recruiter emails and the job link must look right when they're typed (#49)
+  it('responds 400 for a bad recruiter email or job posting link', async () => {
+    const email = await edit({ recruiters: [{ name: 'Maya Chen', email: 'maya-at-stripe', phone: '' }] })
+    const link = await edit({ jobPostingUrl: 'stripe jobs page' })
+    expect(email.body.error).to.equal('Enter a valid recruiter email')
+    expect(link.body.error).to.equal('Enter a valid job posting link')
+  })
+
+  // An object instead of text (like { "$gt": "" }) is refused
+  it('responds 400 when the position is not text', async () => {
+    const res = await edit({ position: { $gt: '' } })
+    expect(res).to.have.status(400)
+    expect(res.body.error).to.equal('Position is required')
+  })
+})
+
+describe("another account can't edit your application", () => {
+  // They get 404, as if it didn't exist, and the application is unchanged
+  it('responds 404 and changes nothing', async () => {
+    const res = await request
+      .execute(app)
+      .patch('/api/applications/app-1')
+      .set(await otherAccountHeader())
+      .send({ company: 'Hacked' })
+    expect(res).to.have.status(404)
+    expect((await Application.findById('app-1')).company).to.equal('Stripe')
+  })
+})
+
+describe('PATCH /api/applications/:id saves recruiters and the resume', () => {
+  // New recruiter contacts replace the old ones (#49)
+  it('saves the new recruiter contacts', async () => {
+    const recruiters = [{ name: 'Sam Lee', email: 'sam@stripe.example', phone: '555 0100' }]
+    await request.execute(app).patch('/api/applications/app-1').set(authHeader()).send({ recruiters })
+    const saved = await Application.findById('app-1')
+    expect(saved.toJSON().recruiters).to.deep.equal(recruiters)
+  })
+
+  // A newly uploaded resume is saved on the application (#54)
+  it('saves a new resume', async () => {
+    const resume = {
+      fileName: 'new-resume.pdf',
+      url: '/static/uploads/resumes/resume-9f8e7d6c.pdf',
+      uploadedAt: '2026-12-01',
+    }
+    await request.execute(app).patch('/api/applications/app-1').set(authHeader()).send({ resume })
+    expect((await Application.findById('app-1')).resume).to.deep.equal(resume)
+  })
+
+  // Removing the resume in the form sends null, which clears it
+  it('removes the resume when it is set to null', async () => {
+    await request.execute(app).patch('/api/applications/app-1').set(authHeader()).send({ resume: null })
+    expect((await Application.findById('app-1')).resume).to.equal(null)
+  })
+})
+
 describe('DELETE /api/applications/:id', () => {
-  // Deleting answers { ok: true } and the application is really gone
+  // Deleting answers { ok: true } and the application is really gone from the database
   it('deletes the application and responds with ok', async () => {
     const res = await request.execute(app).delete('/api/applications/app-1').set(authHeader())
     expect(res).to.have.status(200)
     expect(res.body).to.deep.equal({ ok: true })
-    expect(db.applications.find((item) => item.id === 'app-1')).to.equal(undefined)
+    expect(await Application.findById('app-1')).to.equal(null)
   })
 
   // After deleting, loading the same application gives "not found"
@@ -337,27 +410,35 @@ describe('DELETE /api/applications/:id', () => {
 
   // Deleting an application that doesn't exist gives a clear 404, and nothing is removed
   it('responds 404 when the application does not exist', async () => {
-    const count = db.applications.length
+    const count = await Application.countDocuments()
     const res = await request.execute(app).delete('/api/applications/app-xyz').set(authHeader())
     expect(res).to.have.status(404)
     expect(res.body.error).to.equal('Application not found')
-    expect(db.applications).to.have.length(count)
+    expect(await Application.countDocuments()).to.equal(count)
   })
 
   // The application's events are deleted with it (app-1 has event-2 in the starting data)
   it('also deletes the events of that application', async () => {
-    expect(db.events.some((event) => event.applicationId === 'app-1')).to.equal(true)
+    expect(await Event.countDocuments({ applicationId: 'app-1' })).to.be.above(0)
     await request.execute(app).delete('/api/applications/app-1').set(authHeader())
-    expect(db.events.some((event) => event.applicationId === 'app-1')).to.equal(false)
+    expect(await Event.countDocuments({ applicationId: 'app-1' })).to.equal(0)
   })
 
   // Only the chosen application and its events are deleted; everything else stays
   it('keeps the other applications and their events', async () => {
-    const applicationCount = db.applications.length
-    const otherEvents = db.events.filter((event) => event.applicationId !== 'app-1').length
+    const applicationCount = await Application.countDocuments()
+    const otherEvents = await Event.countDocuments({ applicationId: { $ne: 'app-1' } })
     await request.execute(app).delete('/api/applications/app-1').set(authHeader())
-    expect(db.applications).to.have.length(applicationCount - 1)
-    expect(db.applications.find((item) => item.id === 'app-2')).to.not.equal(undefined)
-    expect(db.events).to.have.length(otherEvents)
+    expect(await Application.countDocuments()).to.equal(applicationCount - 1)
+    expect(await Application.findById('app-2')).to.not.equal(null)
+    expect(await Event.countDocuments()).to.equal(otherEvents)
+  })
+
+  // Someone else can't delete your application: they get 404, and it and its events stay
+  it("responds 404 for another account's application and deletes nothing", async () => {
+    const res = await request.execute(app).delete('/api/applications/app-1').set(await otherAccountHeader())
+    expect(res).to.have.status(404)
+    expect(await Application.findById('app-1')).to.not.equal(null)
+    expect(await Event.countDocuments({ applicationId: 'app-1' })).to.be.above(0)
   })
 })

@@ -4,7 +4,6 @@
  */
 import { Router } from 'express'
 import { body } from 'express-validator'
-import { db } from '../data/store.js'
 import { httpError } from '../middleware/errors.js'
 import { validate } from '../middleware/validate.js'
 import { Application, Event, PasswordReset, User } from '../models/index.js'
@@ -84,8 +83,12 @@ router.patch(
  */
 router.delete('/me', async (req, res) => {
   const user = req.user.id
-  // Events still live in data/store.js; add Event.deleteMany({ user }) here when they move to MongoDB.
-  await Promise.all([User.deleteOne({ _id: user }), Application.deleteMany({ user }), PasswordReset.deleteMany({ user })])
+  await Promise.all([
+    User.deleteOne({ _id: user }),
+    Application.deleteMany({ user }), // their interview rounds and offers are inside the applications
+    Event.deleteMany({ user }),
+    PasswordReset.deleteMany({ user }),
+  ])
   res.json({ ok: true })
 })
 

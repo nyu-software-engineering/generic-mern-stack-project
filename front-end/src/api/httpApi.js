@@ -212,6 +212,12 @@ export const httpApi = {
   updateApplication: (id, changes) => request('PATCH', `/applications/${id}`, changes),
   deleteApplication: (id) => request('DELETE', `/applications/${id}`),
 
+  // interview rounds (Bertin: #15)
+  addInterviewRound: (applicationId, round) => request('POST', `/applications/${applicationId}/rounds`, round),
+  updateInterviewRound: (applicationId, roundId, changes) =>
+    request('PATCH', `/applications/${applicationId}/rounds/${roundId}`, changes),
+  deleteInterviewRound: (applicationId, roundId) =>
+    request('DELETE', `/applications/${applicationId}/rounds/${roundId}`),
   // resume upload
   uploadResume,
 

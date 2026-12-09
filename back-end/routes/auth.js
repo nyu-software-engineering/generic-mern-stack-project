@@ -8,6 +8,7 @@ import { body } from 'express-validator'
 import { httpError } from '../middleware/errors.js'
 import { getTokenFromRequest } from '../middleware/requireAuth.js'
 import { validate } from '../middleware/validate.js'
+import { sendEmail } from '../utils/email.js'
 import { PasswordReset, User } from '../models/index.js'
 import { createToken, findUserByEmail, hashPassword, logOutToken, normalizeEmail, passwordMatches } from '../utils/auth.js'
 import { isValidEmail, MIN_PASSWORD_LENGTH } from '../utils/validation.js'
@@ -94,12 +95,28 @@ router.post('/logout', async (req, res) => {
   res.json({ ok: true })
 })
 
+/** The email with the reset link (#61). Sent with utils/email.js, which only pretends to send when the team Gmail isn't set up in .env. */
+export function sendResetEmail(user, resetUrl) {
+  return sendEmail({
+    to: user.email,
+    subject: 'Reset your ApplyTrack password',
+    text: [
+      `Hi ${user.fullName},`,
+      '',
+      'Someone asked to reset the password for your ApplyTrack account. To choose a new password, open this link:',
+      resetUrl,
+      '',
+      'The link works once, for 1 hour. If you did not ask for this, you can ignore this email; your password stays the same.',
+    ].join('\n'),
+  })
+}
+
 /**
  * POST /api/auth/forgot-password  (#61, front-end: requestPasswordReset)
  * Body: { email }
- * Creates a one-time reset link that works for RESET_LINK_LIFETIME_MS.
- * No email service yet, so the link is printed in the server's terminal. Outside production the
- * response also includes it as `resetUrl`, so the "Open reset link (demo)" button can use it.
+ * Creates a one-time reset link that works for RESET_LINK_LIFETIME_MS and emails it to the account.
+ * Outside production the link is also printed in the server's terminal and included in the response
+ * as `resetUrl`, so the "Open reset link (demo)" button works without checking an inbox.
  * 200 -> { ok: true } whether or not the email has an account (don't reveal which emails exist).
  */
 router.post('/forgot-password', validate(validEmail()), async (req, res) => {
@@ -112,7 +129,13 @@ router.post('/forgot-password', validate(validEmail()), async (req, res) => {
   await PasswordReset.create({ token, user: user.id, expiresAt: new Date(Date.now() + RESET_LINK_LIFETIME_MS) })
 
   const resetUrl = `${process.env.FRONT_END_URL || 'http://localhost:5173'}/reset-password?token=${token}`
-  if (process.env.NODE_ENV !== 'test') console.log(`Password reset link for ${user.email}: ${resetUrl}`)
+  try {
+    await sendResetEmail(user, resetUrl)
+  } catch (error) {
+    // Still respond ok: an error here would tell anyone that this email has an account.
+    console.error(`Couldn't email the password reset link to ${user.email}: ${error.message}`)
+  }
+  if (!['test', 'production'].includes(process.env.NODE_ENV)) console.log(`Password reset link for ${user.email}: ${resetUrl}`)
 
   res.json(process.env.NODE_ENV === 'production' ? { ok: true } : { ok: true, resetUrl })
 })

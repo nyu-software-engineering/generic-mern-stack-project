@@ -4,7 +4,7 @@
 import { expect, use } from 'chai'
 import chaiHttp, { request } from 'chai-http'
 import app from '../app.js'
-import { Application, User } from '../models/index.js'
+import { Application, Event, User } from '../models/index.js'
 import { authHeader, DEMO_USER_ID } from './helpers.js'
 
 const demoUser = () => User.findById(DEMO_USER_ID)
@@ -106,6 +106,7 @@ describe('DELETE /api/users/me (another account)', () => {
     await api().delete('/api/users/me').set({ Authorization: `Bearer ${signup.body.token}` })
     expect(await demoUser()).to.not.equal(null)
     expect(await Application.countDocuments({ user: DEMO_USER_ID })).to.be.above(0)
+    expect(await Event.countDocuments({ user: DEMO_USER_ID })).to.be.above(0)
   })
 })
 
@@ -116,6 +117,7 @@ describe('DELETE /api/users/me', () => {
     expect(res).to.have.status(200)
     expect(await demoUser()).to.equal(null)
     expect(await Application.countDocuments({ user: DEMO_USER_ID })).to.equal(0) // their applications go too
+    expect(await Event.countDocuments({ user: DEMO_USER_ID })).to.equal(0) // and their events
 
     const afterwards = await api().get('/api/users/me').set(header)
     expect(afterwards).to.have.status(401)
