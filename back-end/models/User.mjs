@@ -24,7 +24,7 @@ const userSchema = new mongoose.Schema(
     resetPasswordExpires: {
       type: Date,
     },
-    savedArticles: [
+    favorites: [
       {
         type: mongoose.Schema.Types.ObjectId,
         ref: "Article",

@@ -2,6 +2,12 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import BackButton from './Back_Button';
 import axios from "axios";
+
+const authConfig = () => {
+  const token = localStorage.getItem("token");
+  return token ? { headers: { Authorization: `Bearer ${token}` } } : {};
+};
+
 export default function Favorite() {
   const [favorites, setFavorites] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -11,7 +17,7 @@ export default function Favorite() {
     let cancelled = false;
 
     axios
-      .get("/api/favorites")
+      .get("/api/favorites", authConfig())
       .then((response) => {
         if (!cancelled) {
           setFavorites(response.data.data);
@@ -19,7 +25,9 @@ export default function Favorite() {
       })
       .catch((error) => {
         if (!cancelled) {
-          setError(error.message);
+          setError(error.response?.status === 401
+              ? "Please log in to see your favourites."
+              : error.message);
         }
       })
       .finally(() => {
@@ -38,8 +46,7 @@ export default function Favorite() {
     setFavorites((current) => current.filter((paper) => paper.id !== id));
 
     try {
-      const response = await axios.delete(`/api/favorites/${id}`);
-      setFavorites(response.data.data);
+      await axios.delete(`/api/favorites/${id}`, authConfig());
     } catch (err) {
       setFavorites(previous);
       setError(err.message);

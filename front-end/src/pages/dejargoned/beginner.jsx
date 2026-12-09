@@ -3,6 +3,8 @@ import axios from "axios";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import BackButton from '../Back_Button';
 import { getArticle, invalidateArticle } from "../../services/articleCache";
+import useFavorites from "../../hooks/useFavorites";
+import FavoriteButton from "../Favorite_Button";
 
 export default function Beginner() {
     const navigate = useNavigate();
@@ -13,6 +15,7 @@ export default function Beginner() {
     const [requestSubmitted, setRequestSubmitted] = useState(false);
     const [requestError, setRequestError] = useState(null);
     const [submitting, setSubmitting] = useState(false);
+    const { favoriteIds, toggle } = useFavorites();
 
     const submitDejargonRequest = async () => {
         setSubmitting(true);
@@ -111,9 +114,15 @@ export default function Beginner() {
                 </div>
                 
                 <div className="mb-2">
-                    <p className = "mb-2 text-3xl text-left font-bold">
-                        { article.title }
-                    </p>
+                    <div className="flex items-start justify-between gap-4">
+                        <p className = "mb-2 text-3xl text-left font-bold">
+                            { article.title }
+                        </p>
+                        <FavoriteButton
+                            isFavorite={favoriteIds.has(String(article.id))}
+                            onToggle={() => toggle(article.id)}
+                        />
+                    </div>
                 </div>
 
                 {isDejargoned && (
@@ -207,4 +216,4 @@ export default function Beginner() {
             </main>
         </div>
     )
-} 
+}

@@ -29,9 +29,12 @@ export default function MainPage() {
   };
   useEffect(() => {
     let cancelled = false;
+    const token = localStorage.getItem("token");
 
     axios
-      .get("/api/favorites/recommended")
+      .get("/api/favorites/recommended", {
+        headers: { Authorization: `Bearer ${token}` },
+      })
       .then((response) => {
         if (!cancelled) {
           setArticle(response.data.data);
@@ -178,13 +181,15 @@ export default function MainPage() {
             <p className="text-gray-600">Loading today's article...</p>
           ) : article ? (
             <article className="overflow-hidden rounded-lg border border-gray-200 md:flex">
-              <div className="flex min-h-48 items-center justify-center bg-purple-50 md:w-1/3">
-                <img
-                  className="h-full w-full object-cover"
-                  src={article.thumbnailUrl}
-                  alt={article.title}
-                />
-              </div>
+              {article.thumbnailUrl && (
+                <div className="flex min-h-48 items-center justify-center bg-purple-50 md:w-1/3">
+                  <img
+                    className="h-full w-full object-cover"
+                    src={article.thumbnailUrl}
+                    alt={article.title}
+                  />
+                </div>
+              )}
 
               <div className="p-6 md:flex-1">
                 <p className="mb-2 text-sm text-gray-500">
@@ -197,7 +202,7 @@ export default function MainPage() {
                 <p className="mb-4 text-gray-600">{article.abstract}</p>
 
                 <Link
-                  to={`/articles/${article.id}`}
+                  to={`/articles/${article.id ?? article.arxivId}`}
                   state={{ article: article }}
                   className="font-semibold text-purple-600 hover:underline"
                 >
