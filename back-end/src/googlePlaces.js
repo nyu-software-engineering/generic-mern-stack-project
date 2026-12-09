@@ -39,23 +39,24 @@ function toHotel(place) {
 }
 
 export async function searchGoogleHotels(apiKey, query) {
-  const { places = [] } = await requestPlaceData(
-    apiKey,
-    'places:searchText',
-    [...placeFields, 'types'].map((field) => `places.${field}`),
-    {
-      textQuery: cityQueries.get(query.toLowerCase()) ?? query,
-      includedType: 'hotel',
-      strictTypeFiltering: true,
-      pageSize: hotelSearchLimit,
-    },
-  );
+  async function search(textQuery) {
+    const { places = [] } = await requestPlaceData(
+      apiKey,
+      'places:searchText',
+      [...placeFields, 'types'].map((field) => `places.${field}`),
+      { textQuery, includedType: 'hotel', strictTypeFiltering: true, pageSize: hotelSearchLimit },
+    );
 
-  return places
-    .filter((place) => place.id && place.displayName?.text &&
-      (place.types?.includes('lodging') || place.types?.includes('hotel')))
-    .slice(0, hotelSearchLimit)
-    .map(toHotel);
+    return places
+      .filter((place) => place.id && place.displayName?.text &&
+        (place.types?.includes('lodging') || place.types?.includes('hotel')))
+      .slice(0, hotelSearchLimit)
+      .map(toHotel);
+  }
+
+  const hotels = await search(cityQueries.get(query.toLowerCase()) ?? query);
+  if (hotels.length > 0 || /^hotels?\s+in\s+/i.test(query)) return hotels;
+  return search(`hotels in ${query}`);
 }
 
 export async function getGoogleHotel(apiKey, placeId) {
