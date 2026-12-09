@@ -60,6 +60,8 @@ const messageSchema = new mongoose.Schema({
 
 const notificationSchema = new mongoose.Schema({
     id: String,
+    email: String,
+    title: String,
     description: String,
     time: String,
     read: Boolean,
