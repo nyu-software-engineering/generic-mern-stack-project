@@ -10,7 +10,9 @@ describe('Google Places hotels', () => {
 
   it('searches for hotels, filters invalid results, and limits the mapped results', async () => {
     let request;
+    let calls = 0;
     globalThis.fetch = async (url, options) => {
+      calls += 1;
       request = { url, ...options };
       return {
         ok: true,
@@ -39,30 +41,49 @@ describe('Google Places hotels', () => {
     expect(request.headers['X-Goog-FieldMask']).to.equal('places.id,places.displayName,places.formattedAddress,places.attributions,places.types');
     expect(JSON.parse(request.body)).to.deep.equal({ textQuery: 'hotels in Paris, France', includedType: 'hotel', strictTypeFiltering: true, pageSize: 5 });
     expect(hotels).to.have.length(5);
+    expect(calls).to.equal(1);
     expect(hotels[0]).to.deep.equal({ id: 'google-one', name: 'Hotel One', location: 'Paris', source: 'google', attributions: [{ provider: 'Example' }] });
     expect(hotels[1]).to.deep.equal({ id: 'google-two', name: 'Hotel Two', location: '', source: 'google', attributions: [] });
   });
 
   it('uses the supplied query and handles an empty search response', async () => {
-    let body;
+    const queries = [];
     globalThis.fetch = async (url, options) => {
-      body = JSON.parse(options.body);
+      queries.push(JSON.parse(options.body).textQuery);
       return { ok: true, json: async () => ({}) };
     };
 
     expect(await searchGoogleHotels('test-key', 'Berlin')).to.deep.equal([]);
-    expect(body.textQuery).to.equal('Berlin');
+    expect(queries).to.deep.equal(['Berlin', 'hotels in Berlin']);
+  });
+
+  it('retries an empty country search and returns the hotels', async () => {
+    const queries = [];
+    globalThis.fetch = async (url, options) => {
+      queries.push(JSON.parse(options.body).textQuery);
+      return { ok: true, json: async () => ({ places: queries.length === 1 ? [] : [{ id: 'madrid', displayName: { text: 'Madrid Hotel' }, types: ['hotel'] }] }) };
+    };
+    const hotels = await searchGoogleHotels('test-key', 'Spain');
+    expect(queries).to.deep.equal(['Spain', 'hotels in Spain']);
+    expect(hotels.map((hotel) => hotel.id)).to.deep.equal(['google-madrid']);
+  });
+
+  it('does not retry an explicit hotel query', async () => {
+    let calls = 0;
+    globalThis.fetch = async () => { calls += 1; return { ok: true, json: async () => ({ places: [] }) }; };
+    expect(await searchGoogleHotels('test-key', 'hotels in Spain')).to.deep.equal([]);
+    expect(calls).to.equal(1);
   });
 
   it('expands the New York city query', async () => {
-    let body;
+    const queries = [];
     globalThis.fetch = async (url, options) => {
-      body = JSON.parse(options.body);
+      queries.push(JSON.parse(options.body).textQuery);
       return { ok: true, json: async () => ({ places: [] }) };
     };
 
     await searchGoogleHotels('test-key', 'NEW YORK');
-    expect(body.textQuery).to.equal('hotels in New York City, USA');
+    expect(queries[0]).to.equal('hotels in New York City, USA');
   });
 
   it('fetches hotel details and returns the Google Maps link', async () => {
