@@ -1,4 +1,4 @@
-
+import mongoose from 'mongoose';
 import { use, expect } from 'chai';
 import { default as chaiHttp, request } from 'chai-http';
 import app from '../app.js';
@@ -402,18 +402,18 @@ describe('Profile Update API', () => {
       name: 'Saved Test Hotel',
     });
 
-    const booking = await Bookings.create({
+    await Bookings.create({
       username: originalUsername,
       hotelId: 'profile-edit-booking',
       name: 'Booked Test Hotel',
-      checkOut: '2020-01-10',
+      checkOut: '2099-01-10',
     });
 
     await StayedHotel.create({
-      bookingId: booking._id,
+      bookingId: new mongoose.Types.ObjectId(),
       username: originalUsername,
-      hotelId: booking.hotelId,
-      name: booking.name,
+      hotelId: 'profile-edit-stay',
+      name: 'Stayed Test Hotel',
       date: '2020-01-10',
     });
 
@@ -453,7 +453,7 @@ describe('Profile Update API', () => {
     const stays = await agent.get('/api/profile/stays');
     expect(stays.status).to.equal(200);
     expect(stays.body.map((hotel) => hotel.hotelId))
-      .to.include('profile-edit-booking');
+      .to.include('profile-edit-stay');
   });
 
   it('invalidates the old session after profile update', async () => {
