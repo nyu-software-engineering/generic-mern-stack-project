@@ -102,10 +102,11 @@ export default function Statistics() {
       <h4>Outcomes</h4>
       <CompoundBar
         entries={[
-          { label: 'Pending', value: pending, color: '#F59E0B' },
-          { label: 'Interviews', value: interviews, color: '#6366F1' },
-          { label: 'Offers', value: offers, color: '#10B981' },
-          { label: 'Rejected', value: rejected, color: '#EF4444' },
+          // Theme grays (styles/theme.css), so the bar matches the rest of the app in light and dark mode
+          { label: 'Pending', value: pending, color: 'var(--color-text-subtle)' },
+          { label: 'Interviews', value: interviews, color: 'var(--color-text-muted)' },
+          { label: 'Offers', value: offers, color: 'var(--color-primary)' },
+          { label: 'Rejected', value: rejected, color: 'var(--color-border-strong)' },
         ]}
       />
     </Page>
