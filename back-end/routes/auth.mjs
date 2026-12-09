@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import User from "../models/User.mjs";
 import authenticateToken from "../middleware/authenticateToken.mjs";
+import { sendPasswordResetEmail } from "../services/email.mjs";
 
 const router = express.Router();
 const SALT_ROUNDS = 10;
@@ -217,6 +218,117 @@ router.put("/users/me/password", authenticateToken, async (req, res) => {
       res.status(500).json({
         success: false,
         message: "Could not change password",
+      });
+    }
+  }
+});
+
+router.post("/forgot-password", async (req, res) => {
+  const body = req.body || {};
+  const email = body.email;
+
+  if (!email) {
+    res.status(400).json({
+      success: false,
+      message: "Email is required",
+    });
+  } else {
+    try {
+      const user = await User.findOne({ email: email });
+
+      if (user) {
+        const resetCode = String(
+          Math.floor(Math.random() * 90000000) + 10000000,
+        );
+
+        user.resetPasswordToken = await bcrypt.hash(resetCode, SALT_ROUNDS);
+        user.resetPasswordExpires = new Date(Date.now() + 60 * 60 * 1000);
+        await user.save();
+
+        const frontEndUrl =
+          process.env.FRONT_END_URL || "http://localhost:5173";
+        await sendPasswordResetEmail(
+          user.email,
+          resetCode,
+          frontEndUrl +
+            "/reset-password?email=" +
+            encodeURIComponent(user.email),
+        );
+      }
+
+      res.json({
+        success: true,
+        message:
+          "If an account uses that email, we've sent it a code to reset the password",
+      });
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({
+        success: false,
+        message: "Something went wrong, please try again",
+      });
+    }
+  }
+});
+
+router.post("/reset-password", async (req, res) => {
+  const body = req.body || {};
+  const email = body.email;
+  const code = body.code;
+  const newPassword = body.newPassword;
+
+  if (!email || !code || !newPassword) {
+    res.status(400).json({
+      success: false,
+      message: "Email, code and new password are required",
+    });
+  } else if (newPassword.length < 8) {
+    res.status(400).json({
+      success: false,
+      message: "New password must have at least 8 characters",
+    });
+  } else {
+    try {
+      const user = await User.findOne({ email: email });
+
+      if (
+        !user ||
+        !user.resetPasswordToken ||
+        user.resetPasswordExpires.getTime() < Date.now()
+      ) {
+        res.status(400).json({
+          success: false,
+          message: "This code is invalid or has expired",
+        });
+      } else {
+        const codeMatches = await bcrypt.compare(
+          String(code),
+          user.resetPasswordToken,
+        );
+
+        if (!codeMatches) {
+          res.status(400).json({
+            success: false,
+            message: "Wrong code",
+          });
+        } else {
+          user.password = await bcrypt.hash(newPassword, SALT_ROUNDS);
+
+          user.resetPasswordToken = undefined;
+          user.resetPasswordExpires = undefined;
+          await user.save();
+
+          res.json({
+            success: true,
+            message: "Password reset successfully",
+          });
+        }
+      }
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({
+        success: false,
+        message: "Could not reset password",
       });
     }
   }
