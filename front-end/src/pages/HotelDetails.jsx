@@ -63,23 +63,6 @@ function HotelDetails() {
     );
   }
 
-  if (hotel.source === "google") {
-    return (
-      <main className="hotel-details-page">
-        <header className="hotel-details-header">
-          <Link to="/" className="hotel-back">← Back</Link>
-          <h1>Hotel Details</h1>
-        </header>
-        <section className="hotel-information">
-          <h2>{hotel.name}</h2>
-          {hotel.location && <p className="hotel-location">{hotel.location}</p>}
-          {hotel.googleMapsUri && <a href={hotel.googleMapsUri}>View on Google Maps</a>}
-          <GoogleMapsAttribution attributions={hotel.attributions} />
-        </section>
-      </main>
-    );
-  }
-
   function handleSave() {
     toggleSaved({
       id: hotel.id,
@@ -102,6 +85,39 @@ function HotelDetails() {
 
   const saved = isSaved(hotel.id);
   const bookingSaved = isBookingSaved(hotel.id);
+
+  if (hotel.source === "google") {
+    return (
+      <main className="hotel-details-page">
+        <header className="hotel-details-header">
+          <Link to="/" className="hotel-back">← Back</Link>
+          <h1>Hotel Details</h1>
+        </header>
+        <section className="hotel-information">
+          <h2>{hotel.name}</h2>
+          {hotel.location && <p className="hotel-location">{hotel.location}</p>}
+          {hotel.googleMapsUri && <a href={hotel.googleMapsUri}>View on Google Maps</a>}
+          <GoogleMapsAttribution attributions={hotel.attributions} />
+          <button
+            className={`hotel-save-button ${saved ? "is-saved" : ""}`}
+            onClick={handleSave}
+            type="button"
+            aria-pressed={saved}
+          >
+            {saved ? "✓ Saved — Click to Remove" : "♡ Save Hotel"}
+          </button>
+
+          <button
+            className={`hotel-save-button ${bookingSaved ? "is-booked" : ""}`}
+            onClick={handleBookingSave}
+            type="button"
+          >
+            {bookingSaved ? "✓ Booked — Click to Remove" : "♡ Book Hotel"}
+          </button>
+        </section>
+      </main>
+    );
+  }
 
   return (
     <main className="hotel-details-page">
