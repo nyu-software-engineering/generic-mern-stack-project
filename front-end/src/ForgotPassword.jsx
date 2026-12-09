@@ -104,7 +104,7 @@ const ForgotPassword = (props) => {
                         <button className="submit" type="submit">
                             Change Password
                         </button>
-                        <button type="button" onClick={cancel}>
+                        <button className="link" type="button" onClick={cancel}>
                             Cancel
                         </button>
                     </>
