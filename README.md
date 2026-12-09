@@ -39,8 +39,8 @@ cd back-end
 ```
 
 For backend deployment, you need to set up your .env file:
-1. Duplicate the `.env.example` file located in the `back-end` folder, and rename it to `.env`.
-2. Set up your Mockaroo account. For graders, skip this to (3).
+1. Duplicate the `.env.example` file located in the `back-end` folder, and rename it to `.env`. For graders, please skip all below and use the `.env` file we provide in our team channel.
+2. Set up your Mockaroo account.
     - Create a Mockaroo account if you haven't already.
     - Open [our shared schema](https://mockaroo.com/befa3120) and clone/save it to your account.
     - Create a Mock API endpoint called jargonot_research_articles and add this:
@@ -49,12 +49,13 @@ For backend deployment, you need to set up your .env file:
     generate 20
     ```
     - You can check your `MOCKAROO_API_KEY` and `MOCKAROO_API_URL` on your API page.
-3. Fill in the fields of the `.env` file according to your Mockaroo info. We have already set up an account for graders:
-```
-MOCKAROO_API_KEY=b6cb4c50
-MOCKAROO_API_URL=https://my.api.mockaroo.com/jargonot_research_articles.json
-PORT=3001
-```
+3. Connect to our MongoDB database for `MONGODB_URI`. For security, please contact our team directly for more details.
+4. Log in to [OpenAI API Platform](https://platform.openai.com/api-keys). Click on "Create new secret key" to generate a new API key, and paste it as `OPENAI_API_KEY`.
+5. Open a terminal. Execute:
+    ```
+    node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+    ```
+    to generate a JWT secret key. Paste it into `JWT_SECRET`.
 
 Use npm to install packages and start connection:
 ```
