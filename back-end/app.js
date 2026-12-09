@@ -16,6 +16,7 @@ const posts = mongoose.model('post')
 const conversations = mongoose.model('conversation')
 const resolvedPosts = mongoose.model('resolvedPost')
 const messages = mongoose.model('message')
+const notifications = mongoose.model('notification')
 
 app.use(express.json())
 app.use(express.urlencoded({ extended: true }))
@@ -351,10 +352,6 @@ app.post('/api/profile', upload.single('image'), async (req, res) => {
     return res.json(profile);
 });
 
-let notifications = JSON.parse(
-    fs.readFileSync(mockDataPath, 'utf8')
-).notifications
-
 export const resetNotifications = () => {
     notifications = [
         {
@@ -381,25 +378,22 @@ export const resetNotifications = () => {
     updateMockData('notifications', notifications)
 }
 
-app.get('/api/notifications', (req, res) => {
-    res.json(notifications)
+app.get('/api/notifications', requireAuth, async (req, res) => {
+    res.json(await notifications.find({ email: req.user.email }).sort({ _id: -1 }))
 })
 
-app.patch('/api/notifications/read-all', (req, res) => {
-    notifications.forEach((n) => {
-        n.read = true
-    })
-    res.json(notifications)
+app.patch('/api/notifications/read-all', requireAuth, async (req, res) => {
+    await notifications.updateMany({ email: req.user.email }, { read: true })
+    res.json(await notifications.find({ email: req.user.email }).sort({ _id: -1 }))
 })
 
-app.patch('/api/notifications/:id/read', (req, res) => {
-    const notification = notifications.find(
-        (n) => String(n.id) === req.params.id
-    )
+app.patch('/api/notifications/:id/read', requireAuth, async (req, res) => {
+    const notification = await notifications.findOne({ id: req.params.id, email: req.user.email })
     if (!notification) {
         return res.status(404).json({ error: 'Notification not found' })
     }
     notification.read = true
+    await notification.save()
     res.json(notification)
 })
 
@@ -455,7 +449,7 @@ export const resetConversations = () => {
     updateMockData('conversations', conversations)
 }
 
-app.get('/api/conversations', async (req, res) => {
+app.get('/api/conversations', requireAuth, async (req, res) => {
     //conversations = JSON.parse(fs.readFileSync(mockDataPath, 'utf8')).conversations;
     const ownedConversations = await conversations.find({owners: { $in: [currentUser.email]}})
     //const ownedConversations = conversations.filter(
@@ -567,19 +561,21 @@ app.post(
         convo.messages.push(message)
         convo.read = message.sender === currentUser.email
 
-        if (message.sender !== currentUser.email) {
-            notifications.unshift({
+        const senderIndex = convo.owners.indexOf(message.sender)
+        const recipientEmail = convo.owners.find((e) => e && e !== message.sender)
+
+        if (recipientEmail) {
+            await notifications.create({
                 id: crypto.randomUUID(),
-                title: `New message • ${convo.username}`,
+                email: recipientEmail,
+                title: `New message • ${convo.username[senderIndex] ?? ''}`,
                 description: `About ${convo.item}: ${message.text}`,
-                time: `Today · ${message.time}`,
-                createdAt: message.createdAt,
+                time: new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }),
                 read: false,
                 link: 'Open Conversation',
                 path: `/messages/${convo.id}`,
-                pfp: convo.pfp,
+                pfp: convo.pfp[senderIndex] ?? '',
             })
-            updateMockData('notifications', notifications)
         }
         conversations.replaceOne({id: req.params.id}, convo)
         //conversations[index] = convo
