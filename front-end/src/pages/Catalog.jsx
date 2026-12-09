@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { fetchArticles, searchArticles, fetchMoreArticles } from "./mock_data";
+import { fetchArticles, fetchMoreArticles, searchArticles } from "./mock_data";
 import ArticleCard from "./ArticleCard";
 import BackButton from "./Back_Button";
+import useFavorites from "../hooks/useFavorites";
 
 const topics = [
   "All",
@@ -29,6 +30,8 @@ const Catalog = () => {
   const [moreError, setMoreError] = useState(null);
   const [searchStats, setSearchStats] = useState(null);
   const [searchOffset, setSearchOffset] = useState(0);
+  const { favoriteIds, toggle } = useFavorites();
+
   useEffect(() => {
     setPage(1);
   }, [topic]);
@@ -46,7 +49,7 @@ const Catalog = () => {
       .catch(() => {
         if (cancelled) return;
 
-        setError("Unable to load stored articles. Please try again.");
+        setError("Unable to load articles. Please try again.");
       })
       .finally(() => {
         if (!cancelled) {
@@ -73,7 +76,7 @@ const Catalog = () => {
     const limit = 3;
 
     try {
-      const { articles: newArticles, searchStats: stats } =
+     const { articles: newArticles, searchStats: stats } =
         await fetchMoreArticles(searchTerm, searchOffset, limit);
 
       setArticles((previousArticles) => {
@@ -97,16 +100,9 @@ const Catalog = () => {
       setSearchingMore(false);
     }
   };
+  
   const handleTopicClick = (newTopic) => {
-    const params = new URLSearchParams(searchParams);
-
-    if (newTopic === "All") {
-      params.delete("topic");
-    } else {
-      params.set("topic", newTopic);
-    }
-
-    setSearchParams(params);
+    setSearchParams(newTopic === "All" ? {} : { topic: newTopic });
   };
 
   const handlePageClick = (newPage) => {
@@ -116,25 +112,17 @@ const Catalog = () => {
 
   const results = searchArticles(articles, searchTerm, topic);
 
-  const pageCount = Math.max(1, Math.ceil(results.length / numArticles));
+  const pageCount = Math.ceil(results.length / numArticles);
   const firstIndex = (page - 1) * numArticles;
   const articlesOnPage = results.slice(firstIndex, firstIndex + numArticles);
 
   let message = "";
-
   if (loading) {
-    message = "Loading articles from our database...";
+    message = "Loading articles...";
   } else if (error) {
     message = error;
-  } else if (results.length === 0) {
-    message =
-      topic === "All"
-        ? "No matching articles in our catalog. Search more to explore arXiv."
-        : `No matching articles in the ${topic} category.`;
-  } else {
-    message = `${results.length} ${
-      results.length === 1 ? "article" : "articles"
-    } found in our catalog.`;
+  } else if (results.length == 0) {
+    message = "No articles found.";
   }
 
   return (
@@ -266,7 +254,11 @@ const Catalog = () => {
 
         <section className="mt-6">
           {articlesOnPage.map((article) => (
-            <ArticleCard key={article.id} details={article} />
+            <ArticleCard key={article.id} 
+            details={article}
+            isFavorite={favoriteIds.has(String(article.id))}
+            onToggleFavorite={toggle}
+            />
           ))}
         </section>
 
