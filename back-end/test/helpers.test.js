@@ -10,7 +10,12 @@ import {
     logout,
 } from './helpers.js'
 
-const mockDataPath = path.join(import.meta.dirname, '..', 'mock', 'mockData.json')
+const mockDataPath = path.join(
+    import.meta.dirname,
+    '..',
+    'mock',
+    'mockData.json'
+)
 const tt = JSON.parse(fs.readFileSync(mockDataPath, 'utf8')).users.find(
     (u) => u.email === 'tt@gmail.com'
 )

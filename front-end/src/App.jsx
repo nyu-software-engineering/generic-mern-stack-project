@@ -95,7 +95,7 @@ function App() {
                 postId: post.id,
                 email: post.email,
                 username: [post.username, currentUser.name],
-                pfp: [post.pfp, currentUser.picture], 
+                pfp: [post.pfp, currentUser.picture],
                 item: post.title,
                 location: post.location,
                 includeBounty: post.includeBounty,
@@ -265,10 +265,10 @@ function App() {
                     <Route
                         path="/messages"
                         element={
-                            <Messages 
-                                currentUser={currentUser} 
+                            <Messages
+                                currentUser={currentUser}
                                 setCurrentUser={setCurrentUser}
-                                conversations={conversations} 
+                                conversations={conversations}
                             />
                         }
                     />
@@ -316,7 +316,9 @@ function App() {
                     />
                     <Route
                         path="/forgotpassword"
-                        element={<ForgotPassword setIsLoggedIn={setIsLoggedIn} />}
+                        element={
+                            <ForgotPassword setIsLoggedIn={setIsLoggedIn} />
+                        }
                     />
                 </Routes>
             </Router>

@@ -5,8 +5,8 @@ import multer from 'multer'
 import bcrypt from 'bcrypt'
 import jwt from 'jsonwebtoken'
 import cookieParser from 'cookie-parser'
-import mongoose from "mongoose";
-import './db.js';
+import mongoose from 'mongoose'
+import './db.js'
 
 const app = express()
 const mockDataPath = path.join(import.meta.dirname, 'mock', 'mockData.json')
@@ -179,13 +179,13 @@ app.post('/api/posts/edit', upload.single('image'), async (req, res) => {
             .status(400)
             .json({ error: 'If including bounty, bounty is required' })
     }
-    const existing = await posts.findOne({id: id})
+    const existing = await posts.findOne({ id: id })
     if (existing.length == 0) {
         return res
             .status(400)
             .json({ error: 'Trying to edit a non existing post' })
     }
-    const targetPost = await posts.findOne({id: id})
+    const targetPost = await posts.findOne({ id: id })
     const editedPost = {
         id: targetPost.id,
         email,
@@ -201,7 +201,7 @@ app.post('/api/posts/edit', upload.single('image'), async (req, res) => {
         includeBounty,
         bounty,
     }
-    await posts.findOneAndReplace({id: id}, editedPost)
+    await posts.findOneAndReplace({ id: id }, editedPost)
     //posts[posts.indexOf(targetPost)] = editedPost
     // console.log(posts)
     //updateMockData('posts', posts)
@@ -212,13 +212,13 @@ app.post('/api/posts/edit', upload.single('image'), async (req, res) => {
 // delete for edit posts
 app.delete('/api/posts/:id', async (req, res) => {
     const id = req.params.id
-    const existing = await posts.find({id: id})
+    const existing = await posts.find({ id: id })
     //const index = posts.findIndex((post) => post.id === id)
 
     if (existing.length == 0) {
         return res.status(404).json({ error: 'Post id not found' })
     }
-    posts.deleteOne({id: id})
+    posts.deleteOne({ id: id })
     //updateMockData('posts', posts)
     res.status(200).json({ message: 'success delete' })
 })
@@ -265,7 +265,6 @@ app.post('/api/profile/logout', upload.single('image'), (req, res) => {
 
 //const users = JSON.parse(fs.readFileSync(mockDataPath, 'utf8')).users
 
-
 // JWT login: the token is saved in an httpOnly cookie so the browser sends it on every request
 const JWT_SECRET = process.env.JWT_SECRET || 'dev-only-secret-change-me'
 
@@ -288,7 +287,7 @@ export const requireAuth = async (req, res, next) => {
     }
     try {
         const { email } = jwt.verify(token, JWT_SECRET)
-        const user = await users.findOne({email: email})
+        const user = await users.findOne({ email: email })
         if (!user) {
             return res.status(401).json({ error: 'You need to be logged in.' })
         }
@@ -324,13 +323,16 @@ app.post('/api/profile', upload.single('image'), async (req, res) => {
             : temp.profile.picture,
         email: temp.email,
     }
-    profile.replaceOne({email: currentUser.email}, tempProfile)
+    profile.replaceOne({ email: currentUser.email }, tempProfile)
     //users[currentUser] = temp;
     //updateMockData("users", users);
     //updateMockData('profile', temp.profile);
     //posts = JSON.parse(fs.readFileSync(mockDataPath, 'utf8')).posts;
     //posts.
-    ;(await posts.find({email: currentUser.email})).forEach((post) => {post.username = currentUser.profile.name; post.pfp = currentUser.profile.picture})
+    ;(await posts.find({ email: currentUser.email })).forEach((post) => {
+        post.username = currentUser.profile.name
+        post.pfp = currentUser.profile.picture
+    })
     //posts.forEach(post => {
     //    if (post.email === users[currentUser].email) {
     //        post.username = users[currentUser].profile.name;
@@ -349,8 +351,8 @@ app.post('/api/profile', upload.single('image'), async (req, res) => {
         return convo;
     }))
     */
-    return res.json(profile);
-});
+    return res.json(profile)
+})
 
 export const resetNotifications = () => {
     notifications = [
@@ -379,16 +381,23 @@ export const resetNotifications = () => {
 }
 
 app.get('/api/notifications', requireAuth, async (req, res) => {
-    res.json(await notifications.find({ email: req.user.email }).sort({ _id: -1 }))
+    res.json(
+        await notifications.find({ email: req.user.email }).sort({ _id: -1 })
+    )
 })
 
 app.patch('/api/notifications/read-all', requireAuth, async (req, res) => {
     await notifications.updateMany({ email: req.user.email }, { read: true })
-    res.json(await notifications.find({ email: req.user.email }).sort({ _id: -1 }))
+    res.json(
+        await notifications.find({ email: req.user.email }).sort({ _id: -1 })
+    )
 })
 
 app.patch('/api/notifications/:id/read', requireAuth, async (req, res) => {
-    const notification = await notifications.findOne({ id: req.params.id, email: req.user.email })
+    const notification = await notifications.findOne({
+        id: req.params.id,
+        email: req.user.email,
+    })
     if (!notification) {
         return res.status(404).json({ error: 'Notification not found' })
     }
@@ -408,7 +417,10 @@ export const resetConversations = () => {
             postId: 0,
             email: 'test0@gmail.com',
             username: ['Alice A.', 'Tester'],
-            pfp: ['https://picsum.photos/200?random=1', 'https://picsum.photos/200?random=0'],
+            pfp: [
+                'https://picsum.photos/200?random=1',
+                'https://picsum.photos/200?random=0',
+            ],
             item: 'Lost Wallet',
             location: 'Warren Weaver Hall, Rm. 109',
             includeBounty: false,
@@ -429,7 +441,10 @@ export const resetConversations = () => {
             postId: 1,
             email: 'test2@gmail.com',
             username: ['Bob B.', 'Tester'],
-            pfp: ['https://picsum.photos/200?random=3', 'https://picsum.photos/200?random=0'],
+            pfp: [
+                'https://picsum.photos/200?random=3',
+                'https://picsum.photos/200?random=0',
+            ],
             item: 'Lost Keys',
             location: 'Bobst Library',
             includeBounty: false,
@@ -451,25 +466,27 @@ export const resetConversations = () => {
 
 app.get('/api/conversations', requireAuth, async (req, res) => {
     //conversations = JSON.parse(fs.readFileSync(mockDataPath, 'utf8')).conversations;
-    const ownedConversations = await conversations.find({owners: { $in: [currentUser.email]}})
-    console.log("HELP")
+    const ownedConversations = await conversations.find({
+        owners: { $in: [currentUser.email] },
+    })
+    console.log('HELP')
     const tempConvos = ownedConversations
-    if(ownedConversations.length != 0){
-        for(const i in ownedConversations){
+    if (ownedConversations.length != 0) {
+        for (const i in ownedConversations) {
             const c = ownedConversations[i]
             const temp = []
-            if(c.messages){
-                for(const item in c.messages){
-                    temp.push(await messages.findOne(({_id: c.messages[item]})))
+            if (c.messages) {
+                for (const item in c.messages) {
+                    temp.push(await messages.findOne({ _id: c.messages[item] }))
                 }
             }
             console.log(temp)
-            console.log("WHY NOT")
+            console.log('WHY NOT')
             tempConvos[i].messages = temp
         }
     }
     console.log(tempConvos)
-    console.log("HERE")
+    console.log('HERE')
     //const ownedConversations = conversations.filter(
     //    (c) =>
     //        currentUser && (c.owners ?? []).includes(String(currentUser.email))
@@ -478,7 +495,7 @@ app.get('/api/conversations', requireAuth, async (req, res) => {
 })
 
 app.get('/api/conversations/:id', async (req, res) => {
-    const convo = await conversations.find({id: req.params.id})
+    const convo = await conversations.find({ id: req.params.id })
     //const convo = conversations.find((c) => String(c.id) === req.params.id)
     if (!convo) {
         return res.status(404).json({ error: 'Conversation not found' })
@@ -501,9 +518,12 @@ app.post('/api/conversations', async (req, res) => {
     if (postId === undefined || postId === null || postId === '') {
         return res.status(400).json({ error: 'Post id is required' })
     }
-    const existing = await conversations.findOne({id: postId, owners: { $in: [currentUser.email]}})
+    const existing = await conversations.findOne({
+        id: postId,
+        owners: { $in: [currentUser.email] },
+    })
     //temp fix
-    const post = await posts.findOne({id: postId})
+    const post = await posts.findOne({ id: postId })
     //const existing = conversations.find(
     //    (c) =>
     //        String(c.postId) === String(postId) &&
@@ -534,22 +554,22 @@ app.post('/api/conversations', async (req, res) => {
 
 app.patch('/api/conversations/:id/read', async (req, res) => {
     //const convo = conversations.find((c) => String(c.id) === req.params.id)
-    const convo = await conversations.find({id: req.params.id})
+    const convo = await conversations.find({ id: req.params.id })
     if (!convo) {
         return res.status(404).json({ error: 'Conversation not found' })
     }
     const tempConvo = ownedConversations
-    if(ownedConversations.length != 0){
-        for(const i in ownedConversations){
+    if (ownedConversations.length != 0) {
+        for (const i in ownedConversations) {
             const c = ownedConversations[i]
             const temp = []
-            if(c.messages){
-                for(const item in c.messages){
-                    temp.push(await messages.findOne(({_id: c.messages[item]})))
+            if (c.messages) {
+                for (const item in c.messages) {
+                    temp.push(await messages.findOne({ _id: c.messages[item] }))
                 }
             }
             console.log(temp)
-            console.log("WHY NOT")
+            console.log('WHY NOT')
             tempConvo[i].messages = temp
         }
     }
@@ -565,8 +585,8 @@ app.patch('/api/conversations/:id/read', async (req, res) => {
 app.post(
     '/api/conversations/:id/messages',
     upload.single('image'),
-   async (req, res) => {
-        const convo = await conversations.findOne({id: req.params.id})
+    async (req, res) => {
+        const convo = await conversations.findOne({ id: req.params.id })
         //const convo = conversations.find((c) => String(c.id) === req.params.id)
         //const index = conversations.findIndex(
         //    (c) => String(c.id) === req.params.id
@@ -600,7 +620,10 @@ app.post(
         console.log(convo)
         const sentMessage = await messages.insertOne(message)
         console.log(sentMessage)
-        await conversations.updateOne({id: req.params.id}, {$push: {messages: sentMessage._id}})
+        await conversations.updateOne(
+            { id: req.params.id },
+            { $push: { messages: sentMessage._id } }
+        )
         //convo.messages.push(message)
         //convo.read = message.sender === currentUser.email
         //I have no idea what's happening here ngl
@@ -610,7 +633,12 @@ app.post(
                 email: recipientEmail,
                 title: `New message • ${convo.username[senderIndex] ?? ''}`,
                 description: `About ${convo.item}: ${message.text}`,
-                time: new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }),
+                time: new Date().toLocaleString('en-US', {
+                    month: 'short',
+                    day: 'numeric',
+                    hour: 'numeric',
+                    minute: '2-digit',
+                }),
                 read: false,
                 link: 'Open Conversation',
                 path: `/messages/${convo.id}`,
@@ -644,11 +672,9 @@ app.post('/api/account/password', async (req, res) => {
     //This do be broken
     const { currentPassword, newPassword } = req.body
     if (!currentUser) {
-        return res
-            .status(401)
-            .json({
-                error: 'You need to be logged in to change your password.',
-            })
+        return res.status(401).json({
+            error: 'You need to be logged in to change your password.',
+        })
     }
     // stored passwords are hashed, so compare with bcrypt instead of ===
     const correct = await checkPassword(
@@ -664,11 +690,9 @@ app.post('/api/account/password', async (req, res) => {
             .json({ error: 'New password must be at least 8 characters.' })
     }
     if (newPassword === currentPassword) {
-        return res
-            .status(400)
-            .json({
-                error: 'New password must be different from your current one.',
-            })
+        return res.status(400).json({
+            error: 'New password must be different from your current one.',
+        })
     }
     currentUser.password = await generateHash(newPassword)
     //users.updateOne()
@@ -677,14 +701,14 @@ app.post('/api/account/password', async (req, res) => {
 })
 
 app.get('/api/profile/security/:email', async (req, res) => {
-     const existing = await users.find({email: req.params.email})
+    const existing = await users.find({ email: req.params.email })
     //const existing = users.some((u) => String(u.email) === req.params.email)
     if (existing.length == 0) {
         return res
             .status(401)
             .json({ error: 'Account with email does not exists.' })
     }
-    const user = await users.find({email: req.params.email})
+    const user = await users.find({ email: req.params.email })
     //const user = users.find((u) => String(u.email) === req.params.email)
     res.json(user.securityQuestion)
 })
@@ -699,7 +723,7 @@ const defaultProfile = {
 app.post('/api/account/create', async (req, res) => {
     const { fullName, email, password, securityQuestion, securityAnswer } =
         req.body
-    const existing = await users.find({email: email})
+    const existing = await users.find({ email: email })
     console.log(existing)
     //const existing = users.some((u) => String(u.email) === email)
     if (existing.length != 0) {
@@ -711,7 +735,7 @@ app.post('/api/account/create', async (req, res) => {
     const hash2 = await generateHash(securityAnswer)
     const baseProfile = {
         ...defaultProfile,
-        email: email
+        email: email,
     }
     const tempProfile = profiles.insertOne(baseProfile)
     const newUser = {
@@ -720,7 +744,7 @@ app.post('/api/account/create', async (req, res) => {
         password: hash,
         securityQuestion: securityQuestion,
         securityAnswer: hash2,
-        profile: tempProfile.insertedId
+        profile: tempProfile.insertedId,
     }
     users.insertOne(newUser)
     //users.push(newUser)
@@ -735,19 +759,19 @@ app.post('/api/account/create', async (req, res) => {
 app.post('/api/account/login', async (req, res) => {
     //NEEDS ATTENTION
     const { email, password } = req.body
-    const existing = await users.find({email: email})
+    const existing = await users.find({ email: email })
     if (existing.length == 0) {
         return res
             .status(400)
             .json({ error: 'Account with email address does not exist.' })
     }
-    const user = await users.findOne({email: email})
+    const user = await users.findOne({ email: email })
     const checkPass = await checkPassword(password, user.password)
     if (!checkPass) {
         return res.status(401).json({ error: 'Password is incorrect' })
     }
     currentUser = user
-    profile = await profiles.findOne({email: email})
+    profile = await profiles.findOne({ email: email })
     updateMockData('profile', profile)
     sendToken(res, email)
     res.json({ message: 'Logged in' })
@@ -755,14 +779,14 @@ app.post('/api/account/login', async (req, res) => {
 
 app.post('/api/account/recovery', async (req, res) => {
     const { email, answer, password } = req.body
-    const existing = await users.find({email: email})
+    const existing = await users.find({ email: email })
     //const existing = users.some((u) => String(u.email) === email)
     if (existing.length == 0) {
         return res
             .status(400)
             .json({ error: 'Account with email address does not exist.' })
     }
-    const user = await users.findOne({email: email})
+    const user = await users.findOne({ email: email })
     const checkPass = await checkPassword(answer, user['securityAnswer'])
     if (!checkPass) {
         return res.status(401).json({ error: 'Password is incorrect' })
@@ -770,7 +794,7 @@ app.post('/api/account/recovery', async (req, res) => {
     const hash = await generateHash(password)
     const modification = user
     modification['password'] = hash
-    users.updateOne({email: email}, {$set: {password: hash}})
+    users.updateOne({ email: email }, { $set: { password: hash } })
     //users[user] = modification
     //updateMockData('users', users)
     res.json({ message: 'Logged in' })

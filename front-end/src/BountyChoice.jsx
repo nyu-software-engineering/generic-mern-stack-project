@@ -30,13 +30,20 @@ const BountyChoice = (props) => {
 
     useEffect(() => {
         // take list of bounty choices based on conversations
-        const myConvos = props.conversations.filter(convo => convo.owners.includes(props.currentUser.email))
-        const convos = myConvos.filter((convo, index, self) => 
-            index === self.findIndex(c => 
-                c.owners.includes(convo.owners.find(owner => 
-                    owner !== props.currentUser.email
-                ))
-            ))
+        const myConvos = props.conversations.filter((convo) =>
+            convo.owners.includes(props.currentUser.email)
+        )
+        const convos = myConvos.filter(
+            (convo, index, self) =>
+                index ===
+                self.findIndex((c) =>
+                    c.owners.includes(
+                        convo.owners.find(
+                            (owner) => owner !== props.currentUser.email
+                        )
+                    )
+                )
+        )
         setChoices(convos)
     }, [props.conversations])
 
@@ -86,23 +93,26 @@ const BountyChoice = (props) => {
         e.preventDefault()
 
         if (!hasBounty) {
-            submitForm();
-        }
-        else {
+            submitForm()
+        } else {
             setShowCamera(true)
         }
     }
 
-    const filtered = choices.filter(c => { 
+    const filtered = choices.filter((c) => {
         const otherIndex = c.owners[0] === props.currentUser.email ? 1 : 0
-        return c.username[otherIndex].toLowerCase().includes(choiceSearch.toLowerCase())
-    })   
+        return c.username[otherIndex]
+            .toLowerCase()
+            .includes(choiceSearch.toLowerCase())
+    })
 
     return (
         <div className="bountyChoice">
             {hasBounty && (
                 <>
-                    {!isSubmitted && !showCamera && <h1>Choose Bounty Receiver</h1>}
+                    {!isSubmitted && !showCamera && (
+                        <h1>Choose Bounty Receiver</h1>
+                    )}
                     {!isSubmitted && !showCamera && (
                         <p className="text">
                             Among the people you have messaged, you may select
@@ -117,34 +127,64 @@ const BountyChoice = (props) => {
                         </div>
                     )}
 
-                    {!isSubmitted && !showCamera && <div className="bountyChoiceSearch">
-                        <label htmlFor="choiceSearch">Search choices</label>
-                        <input
-                            id="choiceSearch"
-                            type="text"
-                            placeholder="Search students"
-                            value={choiceSearch}
-                            onChange={e => setChoiceSearch(e.target.value)}
-                        />
-                    </div>}
-                        
-                    {!isSubmitted && !showCamera && <div className='choices'>
-                        {filtered.map(choice => (
-                            <button
-                                key={choice.id}
-                                className={personChosen === 
-                                    (choice.owners[0] === props.currentUser.email ? 
-                                        choice.owners[1] : choice.owners[0]) ? 
-                                    'active' : 'choice'}
-                                onClick={() => chose(choice.owners[0] === props.currentUser.email ? 
-                                        choice.owners[1] : choice.owners[0])}>
-                                <img className='pfp' src={choice.owners[0] === props.currentUser.email ? 
-                                        choice.pfp[1] : choice.pfp[0]} alt="" />
-                                <p className='name'>{choice.owners[0] === props.currentUser.email ? 
-                                        choice.username[1] : choice.username[0]}</p>
-                            </button>
-                        ))}
-                    </div>}
+                    {!isSubmitted && !showCamera && (
+                        <div className="bountyChoiceSearch">
+                            <label htmlFor="choiceSearch">Search choices</label>
+                            <input
+                                id="choiceSearch"
+                                type="text"
+                                placeholder="Search students"
+                                value={choiceSearch}
+                                onChange={(e) =>
+                                    setChoiceSearch(e.target.value)
+                                }
+                            />
+                        </div>
+                    )}
+
+                    {!isSubmitted && !showCamera && (
+                        <div className="choices">
+                            {filtered.map((choice) => (
+                                <button
+                                    key={choice.id}
+                                    className={
+                                        personChosen ===
+                                        (choice.owners[0] ===
+                                        props.currentUser.email
+                                            ? choice.owners[1]
+                                            : choice.owners[0])
+                                            ? 'active'
+                                            : 'choice'
+                                    }
+                                    onClick={() =>
+                                        chose(
+                                            choice.owners[0] ===
+                                                props.currentUser.email
+                                                ? choice.owners[1]
+                                                : choice.owners[0]
+                                        )
+                                    }
+                                >
+                                    <img
+                                        className="pfp"
+                                        src={
+                                            choice.owners[0] ===
+                                            props.currentUser.email
+                                                ? choice.pfp[1]
+                                                : choice.pfp[0]
+                                        }
+                                        alt=""
+                                    />
+                                    <p className="name">
+                                        {choice.owners[0] ===
+                                        props.currentUser.email
+                                            ? choice.username[1]
+                                            : choice.username[0]}
+                                    </p>
+                                </button>
+                            ))}
+                        </div>
+                    )}
                 </>
             )}
 
@@ -173,14 +213,12 @@ const BountyChoice = (props) => {
             {showCamera && <h1>Scan QR Code for Payment</h1>}
             {showCamera && (
                 <p className="text">
-                    Please meet with the other user in-person to facilitate the 
-                    hand-off of items and to complete the bounty payment. 
-                    Be cautious when scanning QR codes from other users!
+                    Please meet with the other user in-person to facilitate the
+                    hand-off of items and to complete the bounty payment. Be
+                    cautious when scanning QR codes from other users!
                 </p>
             )}
-            {showCamera && <Camera
-                submitForm={submitForm}
-            />}
+            {showCamera && <Camera submitForm={submitForm} />}
             {/* return to post user came from; for now, as we don't have post view screen,
             this is going to route to home */}
             {!isSubmitted && (

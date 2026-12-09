@@ -49,26 +49,22 @@ describe('POST /api/posts', function () {
     })
 
     it('rejects if no bounty when including bounty', async function () {
-        const res = await request(app)
-            .post('/api/posts')
-            .send({
-                title: 'title',
-                desc: 'desc',
-                includeBounty: true,
-                bounty: '',
-            })
+        const res = await request(app).post('/api/posts').send({
+            title: 'title',
+            desc: 'desc',
+            includeBounty: true,
+            bounty: '',
+        })
         expect(res.status).to.equal(400)
     })
 
     it('rejects if bounty is whitespace when including bounty', async function () {
-        const res = await request(app)
-            .post('/api/posts')
-            .send({
-                title: 'title',
-                desc: 'desc',
-                includeBounty: true,
-                bounty: ' ',
-            })
+        const res = await request(app).post('/api/posts').send({
+            title: 'title',
+            desc: 'desc',
+            includeBounty: true,
+            bounty: ' ',
+        })
         expect(res.status).to.equal(400)
     })
 

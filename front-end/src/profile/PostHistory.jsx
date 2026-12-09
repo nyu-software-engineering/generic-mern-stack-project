@@ -11,7 +11,11 @@ function PostHistory({ currentUser, postsData }) {
     useEffect(() => {
         fetch('/api/posts/resolved')
             .then((res) => res.json())
-            .then((data) => setResolvedPosts(data.filter(d => d.email === currentUser.email)))
+            .then((data) =>
+                setResolvedPosts(
+                    data.filter((d) => d.email === currentUser.email)
+                )
+            )
             .catch((err) => console.error(err))
     }, [currentUser])
 

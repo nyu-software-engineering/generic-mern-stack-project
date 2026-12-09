@@ -52,7 +52,9 @@ const PrivateChat = ({
             .catch((err) => console.error(err))
     }, [id, convo?.read, setConversations])
 
-    const otherIndex = convo.owners.findIndex(owner => owner !== currentUser.email)
+    const otherIndex = convo.owners.findIndex(
+        (owner) => owner !== currentUser.email
+    )
 
     const getFileName = (e) => {
         const file = e.target.files[0]
@@ -110,7 +112,11 @@ const PrivateChat = ({
             <Link to="/messages">Back to Messages</Link>
 
             <div className="chatUser">
-                <img className="chatAvatar" src={convo.pfp[otherIndex]} alt="" />
+                <img
+                    className="chatAvatar"
+                    src={convo.pfp[otherIndex]}
+                    alt=""
+                />
                 <h2>{convo.username[otherIndex]}</h2>
             </div>
 
@@ -123,15 +129,26 @@ const PrivateChat = ({
             </div>
 
             <div className="chatMessages">
-                {currentUser && convo.messages.map(m => (
-                    <div className={`chatMessage ${m.sender === currentUser.email ? 'you' : 'other'}`} key={m.id}>
-                        <div className="chatBubble">{m.text}</div>
-                            {m.image && <div className="chatBubble"><img src={m.image}/></div>}
-                        <span>
-                            {m.sender === currentUser.email ? currentUser.email : convo.owners[otherIndex]} · {m.time}
-                        </span>
-                    </div>
-                ))}
+                {currentUser &&
+                    convo.messages.map((m) => (
+                        <div
+                            className={`chatMessage ${m.sender === currentUser.email ? 'you' : 'other'}`}
+                            key={m.id}
+                        >
+                            <div className="chatBubble">{m.text}</div>
+                            {m.image && (
+                                <div className="chatBubble">
+                                    <img src={m.image} />
+                                </div>
+                            )}
+                            <span>
+                                {m.sender === currentUser.email
+                                    ? currentUser.email
+                                    : convo.owners[otherIndex]}{' '}
+                                · {m.time}
+                            </span>
+                        </div>
+                    ))}
             </div>
             {error && <p className="chatError">{error}</p>}
 

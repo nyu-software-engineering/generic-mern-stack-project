@@ -1,9 +1,9 @@
-import mongoose, { mongo } from "mongoose";
+import mongoose, { mongo } from 'mongoose'
 
 // server.js should call this once the routes use the database
 // tests connect to their own in-memory database instead (see test/helpers.js)
 //export const connectDb = (uri = process.env.MONGODB_URI) => mongoose.connect(uri)
-mongoose.connect(process.env.MONGODB_URI);
+mongoose.connect(process.env.MONGODB_URI)
 
 const userSchema = new mongoose.Schema({
     fullName: String,
@@ -11,14 +11,14 @@ const userSchema = new mongoose.Schema({
     password: String,
     securityQuestion: String,
     securityAnswer: String,
-    profile: [{type: mongoose.Schema.Types.ObjectId, ref: 'profiles'}]
+    profile: [{ type: mongoose.Schema.Types.ObjectId, ref: 'profiles' }],
 })
 
 const profileSchema = new mongoose.Schema({
     name: String,
     bio: String,
     picture: String,
-    email: String
+    email: String,
 })
 
 const postSchema = new mongoose.Schema({
@@ -33,7 +33,7 @@ const postSchema = new mongoose.Schema({
     time: String,
     location: String,
     includeBounty: Boolean,
-    bounty: Number
+    bounty: Number,
 })
 
 const conversationSchema = new mongoose.Schema({
@@ -47,15 +47,15 @@ const conversationSchema = new mongoose.Schema({
     includeBounty: Boolean,
     bounty: String,
     read: Boolean,
-    messages: [{type: mongoose.Schema.Types.ObjectId, ref: 'message'}],
-    owners: [String]
+    messages: [{ type: mongoose.Schema.Types.ObjectId, ref: 'message' }],
+    owners: [String],
 })
 
 const messageSchema = new mongoose.Schema({
     id: String,
     sender: String,
     text: String,
-    time: String
+    time: String,
 })
 
 const notificationSchema = new mongoose.Schema({
@@ -67,7 +67,7 @@ const notificationSchema = new mongoose.Schema({
     read: Boolean,
     link: String,
     path: String,
-    pfp: String
+    pfp: String,
 })
 
 const resolvedPostSchema = new mongoose.Schema({
@@ -75,9 +75,8 @@ const resolvedPostSchema = new mongoose.Schema({
     title: String,
     category: String,
     location: String,
-    date: String
+    date: String,
 })
-
 
 mongoose.model('user', userSchema)
 mongoose.model('profile', profileSchema)
