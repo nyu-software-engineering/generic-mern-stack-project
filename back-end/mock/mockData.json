@@ -94,6 +94,20 @@
   ],
   "notifications": [
     {
+      "id": "8961d017-6826-41c7-a7d8-8048430a48d5",
+      "title": "New message • Username A,Username A",
+      "description": "About pls: pls",
+      "time": "Today · 2:33 AM",
+      "createdAt": "2026-12-09T07:33:15.703Z",
+      "read": false,
+      "link": "Open Conversation",
+      "path": "/messages/2c80263b-3165-41e4-9363-55dcaae6126d",
+      "pfp": [
+        "https://picsum.photos/200?random=0",
+        "https://picsum.photos/200?random=0"
+      ]
+    },
+    {
       "id": "0",
       "title": "New message • Alice A.",
       "description": "Hey, did you find my wallet?",
@@ -227,11 +241,11 @@
     }
   ],
   "profile": {
-    "_id": "6b18ccb452d830b43bb632f5",
+    "_id": "6b19043696536de0c26d39f5",
     "name": "Username A",
     "bio": "Lorem ipsum dolor sit amet",
     "picture": "https://picsum.photos/200?random=0",
-    "email": "test@gmail.com",
+    "email": "oop@gmail.com",
     "__v": 0
   }
 }

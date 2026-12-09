@@ -452,11 +452,29 @@ export const resetConversations = () => {
 app.get('/api/conversations', requireAuth, async (req, res) => {
     //conversations = JSON.parse(fs.readFileSync(mockDataPath, 'utf8')).conversations;
     const ownedConversations = await conversations.find({owners: { $in: [currentUser.email]}})
+    console.log("HELP")
+    const tempConvos = ownedConversations
+    if(ownedConversations.length != 0){
+        for(const i in ownedConversations){
+            const c = ownedConversations[i]
+            const temp = []
+            if(c.messages){
+                for(const item in c.messages){
+                    temp.push(await messages.findOne(({_id: c.messages[item]})))
+                }
+            }
+            console.log(temp)
+            console.log("WHY NOT")
+            tempConvos[i].messages = temp
+        }
+    }
+    console.log(tempConvos)
+    console.log("HERE")
     //const ownedConversations = conversations.filter(
     //    (c) =>
     //        currentUser && (c.owners ?? []).includes(String(currentUser.email))
     //)
-    res.json(ownedConversations)
+    res.json(tempConvos)
 })
 
 app.get('/api/conversations/:id', async (req, res) => {
@@ -484,6 +502,8 @@ app.post('/api/conversations', async (req, res) => {
         return res.status(400).json({ error: 'Post id is required' })
     }
     const existing = await conversations.findOne({id: postId, owners: { $in: [currentUser.email]}})
+    //temp fix
+    const post = await posts.findOne({id: postId})
     //const existing = conversations.find(
     //    (c) =>
     //        String(c.postId) === String(postId) &&
@@ -496,7 +516,7 @@ app.post('/api/conversations', async (req, res) => {
         id: crypto.randomUUID(),
         postId,
         email: email ?? '',
-        owners: [email, currentUser?.email],
+        owners: [post.email, currentUser?.email],
         username: username ?? 'Unknown',
         pfp: pfp ?? '',
         item: item ?? '',
@@ -518,7 +538,26 @@ app.patch('/api/conversations/:id/read', async (req, res) => {
     if (!convo) {
         return res.status(404).json({ error: 'Conversation not found' })
     }
+    const tempConvo = ownedConversations
+    if(ownedConversations.length != 0){
+        for(const i in ownedConversations){
+            const c = ownedConversations[i]
+            const temp = []
+            if(c.messages){
+                for(const item in c.messages){
+                    temp.push(await messages.findOne(({_id: c.messages[item]})))
+                }
+            }
+            console.log(temp)
+            console.log("WHY NOT")
+            tempConvo[i].messages = temp
+        }
+    }
+    convo.splice(0, convo.length, ...tempConvo)
+    console.log(convo)
+    console.log('message here')
     convo.read = true
+    console.log(convo)
     //THIS IS LOCAL FIX LATER
     res.json(convo)
 })
@@ -527,7 +566,7 @@ app.post(
     '/api/conversations/:id/messages',
     upload.single('image'),
    async (req, res) => {
-        const convo = await conversations.find({id: req.params.id})
+        const convo = await conversations.findOne({id: req.params.id})
         //const convo = conversations.find((c) => String(c.id) === req.params.id)
         //const index = conversations.findIndex(
         //    (c) => String(c.id) === req.params.id
@@ -558,14 +597,15 @@ app.post(
             createdAt: new Date().toISOString(),
         }
         // console.log(message)
-        convo.messages.push(message)
-        convo.read = message.sender === currentUser.email
-
-        const senderIndex = convo.owners.indexOf(message.sender)
-        const recipientEmail = convo.owners.find((e) => e && e !== message.sender)
-
-        if (recipientEmail) {
-            await notifications.create({
+        console.log(convo)
+        const sentMessage = await messages.insertOne(message)
+        console.log(sentMessage)
+        await conversations.updateOne({id: req.params.id}, {$push: {messages: sentMessage._id}})
+        //convo.messages.push(message)
+        //convo.read = message.sender === currentUser.email
+        //I have no idea what's happening here ngl
+        if (message.sender !== currentUser.email) {
+            notifications.unshift({
                 id: crypto.randomUUID(),
                 email: recipientEmail,
                 title: `New message • ${convo.username[senderIndex] ?? ''}`,
@@ -577,7 +617,7 @@ app.post(
                 pfp: convo.pfp[senderIndex] ?? '',
             })
         }
-        conversations.replaceOne({id: req.params.id}, convo)
+        //conversations.replaceOne({id: req.params.id}, convo)
         //conversations[index] = convo
         //updateMockData('conversations', conversations)
         res.status(201).json(message)

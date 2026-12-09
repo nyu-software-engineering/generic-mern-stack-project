@@ -47,7 +47,7 @@ const conversationSchema = new mongoose.Schema({
     includeBounty: Boolean,
     bounty: String,
     read: Boolean,
-    messages: [{type: mongoose.Schema.Types.ObjectId, ref: 'messages'}],
+    messages: [{type: mongoose.Schema.Types.ObjectId, ref: 'message'}],
     owners: [String]
 })
 
