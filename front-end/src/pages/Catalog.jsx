@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { fetchArticles, searchArticles } from "./mock_data";
+import { fetchArticles, fetchMoreArticles, searchArticles } from "./mock_data";
 import ArticleCard from "./ArticleCard";
 import BackButton from "./Back_Button";
 import useFavorites from "../hooks/useFavorites";

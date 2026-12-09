@@ -6,8 +6,8 @@ const FavoriteButton = ({ isFavorite, onToggle }) => {
       onClick={onToggle}
       className={`rounded-md p-2.5 border text-center text-sm transition-all shadow-sm hover:shadow-lg focus:shadow-none active:shadow-none disabled:pointer-events-none disabled:opacity-50 disabled:shadow-none ${
         isFavorite
-          ? "bg-white border-purple-600 text-purple-600 hover:bg-purple-50 focus:bg-purple-50 active:bg-purple-50"
-          : "bg-purple-600 border-transparent text-white hover:bg-purple-700 focus:bg-purple-700 active:bg-purple-700"
+          ? "bg-gray-200 border-gray-200 text-red-600 hover:bg-gray-300 focus:bg-gray-300 active:bg-gray-300"
+          : "bg-gray-200 border-gray-200 text-white hover:bg-gray-300 focus:bg-gray-300 active:bg-gray-300"
       }`}
       type="button"
     >
