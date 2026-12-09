@@ -114,12 +114,6 @@
       "pfp": "https://picsum.photos/200?random=3"
     }
   ],
-  "profile": {
-    "name": "new name",
-    "bio": "",
-    "picture": "https://picsum.photos/200?random=2",
-    "email": "test1@gmail.com"
-  },
   "users": [
     {
       "fullName": "tester",
@@ -231,5 +225,13 @@
       "location": "Kimmel Center",
       "date": "2026-10-12"
     }
-  ]
+  ],
+  "profile": {
+    "_id": "6b18ccb452d830b43bb632f5",
+    "name": "Username A",
+    "bio": "Lorem ipsum dolor sit amet",
+    "picture": "https://picsum.photos/200?random=0",
+    "email": "test@gmail.com",
+    "__v": 0
+  }
 }

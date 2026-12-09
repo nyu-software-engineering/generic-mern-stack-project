@@ -1,8 +1,9 @@
-import mongoose from "mongoose";
+import mongoose, { mongo } from "mongoose";
 
 // server.js should call this once the routes use the database
 // tests connect to their own in-memory database instead (see test/helpers.js)
-export const connectDb = (uri = process.env.MONGODB_URI) => mongoose.connect(uri)
+//export const connectDb = (uri = process.env.MONGODB_URI) => mongoose.connect(uri)
+mongoose.connect(process.env.MONGODB_URI);
 
 const userSchema = new mongoose.Schema({
     fullName: String,
@@ -51,8 +52,29 @@ const conversationSchema = new mongoose.Schema({
     unreadFor: [{ type: mongoose.Schema.Types.ObjectId, ref: 'user' }]
 }, { timestamps: true })
 
+const notificationSchema = new mongoose.Schema({
+    id: String,
+    description: String,
+    time: String,
+    read: Boolean,
+    link: String,
+    path: String,
+    pfp: String
+})
+
+const resolvedPostSchema = new mongoose.Schema({
+    email: String,
+    title: String,
+    category: String,
+    location: String,
+    date: String
+})
+
 
 mongoose.model('user', userSchema)
 mongoose.model('profile', profileSchema)
 mongoose.model('post', postSchema)
 mongoose.model('conversation', conversationSchema)
+mongoose.model('notification', notificationSchema)
+mongoose.model('message', messageSchema)
+mongoose.model('resolvedPost', resolvedPostSchema)
