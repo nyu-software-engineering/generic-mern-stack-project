@@ -153,6 +153,53 @@ describe('PATCH /api/events/:id (#74)', () => {
     expect(res.body.error).to.equal('Date is required')
   })
 
+  // express-validator checks every field before anything is saved
+  it('responds 400 for a date that is not a real day', async () => {
+    const res = await updateEvent('event-2', { date: '2026-02-30' })
+    expect(res).to.have.status(400)
+    expect(res.body.error).to.equal('Enter a valid date')
+  })
+
+  it('responds 400 for an unknown type or reminder time, and saves nothing', async () => {
+    const badType = await updateEvent('event-2', { type: 'party', notes: 'Should not be saved' })
+    expect(badType).to.have.status(400)
+    const badBefore = await updateEvent('event-2', { reminder: { enabled: true, before: '3-years' } })
+    expect(badBefore).to.have.status(400)
+    expect(badBefore.body.error).to.equal('Choose a valid reminder time')
+    const stored = await Event.findById('event-2')
+    expect(stored.notes).to.equal('Three back-to-back rounds.')
+    expect(stored.reminder.before).to.equal('2-hours')
+  })
+
+  it('responds 400 when reminder.enabled is not true or false', async () => {
+    const res = await updateEvent('event-2', { reminder: { enabled: 'yes', before: '1-day' } })
+    expect(res).to.have.status(400)
+    expect(res.body.error).to.equal('Reminder on/off must be true or false')
+  })
+
+  // A changed date, time or reminder should send a new reminder email for the new time
+  describe('reminderSentAt', () => {
+    const SENT = new Date('2026-11-01T08:00:00Z')
+    beforeEach(() => Event.updateOne({ _id: 'event-2' }, { reminderSentAt: SENT }))
+
+    for (const [what, changes] of [
+      ['date', { date: '2026-12-15' }],
+      ['time', { time: '16:45' }],
+      ['reminder', { reminder: { enabled: true, before: '1-day' } }],
+    ]) {
+      it(`is cleared when the ${what} changes`, async () => {
+        await updateEvent('event-2', changes)
+        expect((await Event.findById('event-2')).reminderSentAt).to.equal(undefined)
+      })
+    }
+
+    it('is kept when only other fields change, or the same date and time are sent again', async () => {
+      const event = await Event.findById('event-2')
+      await updateEvent('event-2', { notes: 'New notes', date: event.date, time: event.time })
+      expect((await Event.findById('event-2')).reminderSentAt).to.deep.equal(SENT)
+    })
+  })
+
   it('responds 404 when there is no event with that id', async () => {
     const res = await updateEvent('event-missing', { title: 'New title' })
     expect(res).to.have.status(404)
@@ -254,6 +301,34 @@ describe('POST /api/events (#74)', () => {
     expect(res).to.have.status(400)
     expect(res.body.error).to.equal('Date is required')
     expect(await Event.countDocuments()).to.equal(count)
+  })
+
+  // express-validator checks every field before anything is saved
+  for (const [what, changes, message] of [
+    ['a date that is not a real day', { date: '2026-13-01' }, 'Enter a valid date'],
+    ['a date in another format', { date: '11/25/2026' }, 'Enter a valid date'],
+    ['an unknown type', { type: 'party' }, 'Choose deadline, interview, follow-up or other'],
+    ['a time that is not HH:mm', { time: '25:00' }, 'Enter a valid time'],
+    ['reminder.enabled that is not true or false', { reminder: { enabled: 'true', before: '1-day' } }, 'Reminder on/off must be true or false'],
+    ['an unknown reminder time', { reminder: { enabled: true, before: '3-years' } }, 'Choose a valid reminder time'],
+  ]) {
+    it(`responds 400 for ${what}, and saves nothing`, async () => {
+      const count = await Event.countDocuments()
+      const res = await createEvent({ ...newEvent, ...changes })
+      expect(res).to.have.status(400)
+      expect(res.body.error).to.equal(message)
+      expect(await Event.countDocuments()).to.equal(count)
+    })
+  }
+
+  // Every type and reminder time the Add Event form offers is accepted
+  it('accepts every type and reminder time the form offers', async () => {
+    for (const type of ['deadline', 'interview', 'follow-up', 'other']) {
+      expect(await createEvent({ ...newEvent, type })).to.have.status(201)
+    }
+    for (const before of ['1-hour', '2-hours', '1-day', '2-days', '1-week']) {
+      expect(await createEvent({ ...newEvent, reminder: { enabled: true, before } })).to.have.status(201)
+    }
   })
 })
 
