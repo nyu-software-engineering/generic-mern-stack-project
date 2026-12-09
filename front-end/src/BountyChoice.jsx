@@ -61,6 +61,7 @@ const BountyChoice = (props) => {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
+                email: post.email,
                 title: post.title,
                 category: post.category,
                 location: post.location,

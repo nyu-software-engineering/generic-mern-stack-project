@@ -233,7 +233,7 @@ app.get('/api/posts/resolved', async (req, res) => {
 })
 
 app.post('/api/posts/resolved', (req, res) => {
-    const { title, category, location, date } = req.body
+    const { email, title, category, location, date } = req.body
     if (!title || !category) {
         return res
             .status(400)
