@@ -5,14 +5,14 @@
 import { expect, use } from 'chai'
 import chaiHttp, { request } from 'chai-http'
 import app from '../app.js'
-import { db } from '../data/store.js'
-import { authHeader } from './helpers.js'
+import { Application } from '../models/index.js'
+import { authHeader, DEMO_USER_ID } from './helpers.js'
 
 use(chaiHttp)
 
 describe('GET /api/applications', () => {
   it('responds 200 with only the current (not archived) applications', async () => {
-    const current = db.applications.filter((application) => !application.archived)
+    const current = await Application.find({ user: DEMO_USER_ID, archived: false })
     const res = await request.execute(app).get('/api/applications').set(authHeader())
     expect(res).to.have.status(200)
     expect(res.body).to.be.an('array').with.length(current.length)
@@ -20,7 +20,7 @@ describe('GET /api/applications', () => {
   })
 
   it('returns only archived applications with ?archived=true (#18)', async () => {
-    const archived = db.applications.filter((application) => application.archived)
+    const archived = await Application.find({ user: DEMO_USER_ID, archived: true })
     const res = await request.execute(app).get('/api/applications?archived=true').set(authHeader())
     expect(res).to.have.status(200)
     expect(res.body).to.have.length(archived.length)
@@ -44,11 +44,11 @@ describe('GET /api/applications', () => {
     const res = await request.execute(app).get('/api/applications?status=not-a-status').set(authHeader())
     expect(res).to.have.status(200)
     expect(res.body).to.deep.equal([])
-  })
+  }) 
 
 describe('GET /api/applications/:id', () => {
   it('responds 200 with the application, including its job posting link (#39, #67)', async () => {
-    const application = db.applications[0]
+    const application = await Application.findOne({ user: DEMO_USER_ID })
     const res = await request.execute(app).get(`/api/applications/${application.id}`).set(authHeader())
     expect(res).to.have.status(200)
     expect(res.body.id).to.equal(application.id)
@@ -65,7 +65,7 @@ describe('GET /api/applications/:id', () => {
 
 describe('POST /api/applications/:id/archive and /unarchive (#18)', () => {
   it('archives an application so it moves to the archived list', async () => {
-    const application = db.applications.find((item) => !item.archived)
+    const application = await Application.findOne({ user: DEMO_USER_ID, archived: false })
     const res = await request.execute(app).post(`/api/applications/${application.id}/archive`).set(authHeader())
     expect(res).to.have.status(200)
     expect(res.body.archived).to.equal(true)
@@ -75,7 +75,7 @@ describe('POST /api/applications/:id/archive and /unarchive (#18)', () => {
   })
 
   it('unarchives an application so it is back in the current list', async () => {
-    const application = db.applications.find((item) => item.archived)
+    const application = await Application.findOne({ user: DEMO_USER_ID, archived: true })
     const res = await request.execute(app).post(`/api/applications/${application.id}/unarchive`).set(authHeader())
     expect(res).to.have.status(200)
     expect(res.body.archived).to.equal(false)
