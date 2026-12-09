@@ -77,6 +77,15 @@ function Login() {
             />
           </div>
 
+          <p className="text-right text-sm">
+            <Link
+              to="/forgot-password"
+              className="text-purple-600 hover:underline"
+            >
+              Forgot password?
+            </Link>
+          </p>
+
           {error !== "" ? (
             <p className="text-red-600 text-sm text-center"> {error}</p>
           ) : null}
