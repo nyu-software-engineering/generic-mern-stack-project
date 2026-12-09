@@ -5,14 +5,14 @@
 import { expect, use } from 'chai'
 import chaiHttp, { request } from 'chai-http'
 import app from '../app.js'
-import { db } from '../data/store.js'
-import { authHeader } from './helpers.js'
+import { Application } from '../models/index.js'
+import { authHeader, DEMO_USER_ID } from './helpers.js'
 
 use(chaiHttp)
 
 describe('PUT /api/applications/:id/offer (#16)', () => {
   it('saves a new offer on an application that had none', async () => {
-    const application = db.applications.find((item) => item.offer === null)
+    const application = await Application.findOne({ user: DEMO_USER_ID, offer: null })
     const res = await request
       .execute(app)
       .put(`/api/applications/${application.id}/offer`)
@@ -24,8 +24,8 @@ describe('PUT /api/applications/:id/offer (#16)', () => {
   })
 
   it('updates only the fields that were sent and keeps the rest', async () => {
-    const application = db.applications.find((item) => item.offer !== null)
-    const before = { ...application.offer }
+    const application = await Application.findOne({ user: DEMO_USER_ID, offer: { $ne: null } })
+    const before = application.toJSON().offer
     const res = await request
       .execute(app)
       .put(`/api/applications/${application.id}/offer`)
@@ -36,7 +36,7 @@ describe('PUT /api/applications/:id/offer (#16)', () => {
   })
 
   it('ignores fields that are not part of an offer', async () => {
-    const application = db.applications.find((item) => item.offer === null)
+    const application = await Application.findOne({ user: DEMO_USER_ID, offer: null })
     const res = await request
       .execute(app)
       .put(`/api/applications/${application.id}/offer`)
@@ -56,7 +56,7 @@ describe('PUT /api/applications/:id/offer (#16)', () => {
   })
 
   it('responds 401 when not logged in', async () => {
-    const application = db.applications[0]
+    const application = await Application.findOne({ user: DEMO_USER_ID })
     const res = await request
       .execute(app)
       .put(`/api/applications/${application.id}/offer`)
@@ -67,8 +67,8 @@ describe('PUT /api/applications/:id/offer (#16)', () => {
 
 describe('changing the status keeps the offer (#16)', () => {
   it('keeps the offer details when the status changes away from Offer', async () => {
-    const application = db.applications.find((item) => item.offer !== null)
-    const offerBefore = { ...application.offer }
+    const application = await Application.findOne({ user: DEMO_USER_ID, offer: { $ne: null } })
+    const offerBefore = application.toJSON().offer
 
     const res = await request
       .execute(app)
