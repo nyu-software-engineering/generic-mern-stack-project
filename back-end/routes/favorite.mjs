@@ -45,8 +45,11 @@ router.get("/", async (req, res) => {
 
 router.get("/recommended", async (req, res) => {
   try {
-    const favorites = await loadFavorites(req.user.id);
-    const article = await recommendArticle(favorites);
+    const user = await User.findById(req.user.id).populate("favorites");
+    const article = await recommendArticle(
+      user?.favorites ?? [],
+      user?.favoriteTopics ?? []
+    );
 
     if (!article) {
       return res.status(404).json({ error: "No recommendation available" });

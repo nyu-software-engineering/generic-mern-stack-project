@@ -4,17 +4,61 @@ import axios from "axios";
 
 export default function MainPage() {
   const [username, setUsername] = useState("");
-  const allTopics = ["AI/ML", "Cybersecurity", "Algorithms", "Computer Vision"];
-  const [topics, setTopics] = useState(["AI/ML", "Algorithms"]);
+  const allTopics = [
+    "Artificial Intelligence",
+    "Human-Computer Interaction",
+    "Software Engineering",
+    "Cybersecurity & Privacy",
+    "Technology & Society",
+    "Other",
+  ];
+  const [topics, setTopics] = useState([]);
   const [isTopicPickerOpen, setIsTopicPickerOpen] = useState(false);
+  const [savingTopic, setSavingTopic] = useState(false);
+  const [topicError, setTopicError] = useState("");
   const [article, setArticle] = useState(null);
   const [loading, setLoading] = useState(true);
   const availableTopics = allTopics.filter((topic) => !topics.includes(topic));
   const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState("");
-  const handleAddTopic = (topic) => {
-    setTopics((currentTopics) => [...currentTopics, topic]);
-    setIsTopicPickerOpen(false);
+  const handleAddTopic = async (topic) => {
+    const nextTopics = [...topics, topic];
+    const token = localStorage.getItem("token");
+    setSavingTopic(true);
+    setTopicError("");
+
+    try {
+      const response = await axios.put(
+        "/api/users/me/favorite-topics",
+        { topics: nextTopics },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      setTopics(response.data.favoriteTopics);
+      setIsTopicPickerOpen(false);
+    } catch {
+      setTopicError("Unable to save this topic. Please try again.");
+    } finally {
+      setSavingTopic(false);
+    }
+  };
+  const handleRemoveTopic = async (topic) => {
+    const nextTopics = topics.filter((savedTopic) => savedTopic !== topic);
+    const token = localStorage.getItem("token");
+    setSavingTopic(true);
+    setTopicError("");
+
+    try {
+      const response = await axios.put(
+        "/api/users/me/favorite-topics",
+        { topics: nextTopics },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      setTopics(response.data.favoriteTopics);
+    } catch {
+      setTopicError("Unable to remove this topic. Please try again.");
+    } finally {
+      setSavingTopic(false);
+    }
   };
   const handleSearch = (e) => {
     e.preventDefault();
@@ -56,17 +100,27 @@ export default function MainPage() {
     };
   }, []);
 
-   useEffect(() => {
+  useEffect(() => {
+    let cancelled = false;
     const token = localStorage.getItem("token");
 
     axios
       .get("/api/users/me", { headers: { Authorization: "Bearer " + token } })
       .then((response) => {
+        if (cancelled) return;
         setUsername(response.data.username);
+        setTopics(response.data.favoriteTopics ?? []);
       })
       .catch((err) => {
-        console.error(err);
+        if (!cancelled) {
+          console.error(err);
+          setTopicError("Unable to load your favorite topics.");
+        }
       });
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   return (
@@ -110,15 +164,25 @@ export default function MainPage() {
         </section>
         <section className="mb-10">
           <h3 className="mb-4 text-xl font-bold">Your Topics</h3>
+          {topicError && <p className="mb-3 text-sm text-red-600" role="alert">{topicError}</p>}
           <div className="flex flex-wrap gap-3">
             {topics.map((topic) => (
-              <Link
-                key={topic}
-                to={`/articles?topic=${encodeURIComponent(topic)}`}
-                className="rounded-lg border border-purple-200 px-4 py-2 font-medium text-purple-700 hover:bg-purple-50"
-              >
-                {topic}
-              </Link>
+              <div key={topic} className="flex items-center gap-1">
+                <Link
+                  to={`/articles?topic=${encodeURIComponent(topic)}`}
+                  className="rounded-lg border border-purple-200 px-4 py-2 font-medium text-purple-700 hover:bg-purple-50"
+                >
+                  {topic}
+                </Link>
+                <button
+                  type="button"
+                  disabled={savingTopic}
+                  onClick={() => handleRemoveTopic(topic)}
+                  className="rounded-full px-2 py-1 text-gray-500 hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
+                >
+                  ×
+                </button>
+              </div>
             ))}
             <button
               type="button"
@@ -159,6 +223,7 @@ export default function MainPage() {
                       key={topic}
                       type="button"
                       className="rounded-lg border border-purple-200 px-4 py-2 font-medium text-purple-700 hover:bg-purple-50"
+                      disabled={savingTopic}
                       onClick={() => handleAddTopic(topic)}
                     >
                       {topic}
