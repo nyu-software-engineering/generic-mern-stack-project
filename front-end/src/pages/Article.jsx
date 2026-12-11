@@ -338,7 +338,7 @@ export default function Article() {
         </div>
         {article.thumbnailUrl && (
           <img
-            className="mb-2 object-contain w-full max-h-96"
+            className="article-image-background mb-2 object-contain w-full max-h-96"
             src={article.thumbnailUrl}
             alt={article.title}
             onError={(e) => {

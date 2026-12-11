@@ -132,7 +132,7 @@ export default function Beginner() {
                     </p>
 
                     <div className="grid flex-1 grid-cols-3">
-                        <div className="bg-white px-5"></div>
+                        <div className="px-5"></div>
                         <div className="bg-gray-600 text-white px-5 font-semibold">
                             Beginner
                         </div>

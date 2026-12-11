@@ -132,7 +132,7 @@ export default function Intermediate() {
                     </p>
 
                     <div className="grid flex-1 grid-cols-3">
-                        <div className="bg-white px-5"></div>
+                        <div className="px-5"></div>
                         <button onClick = {() => navigate(`/articles/${article.id}/dejargoned/b`,
                             { state: { article } }
                         )}

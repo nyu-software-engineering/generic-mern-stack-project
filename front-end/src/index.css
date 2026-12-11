@@ -1,10 +1,21 @@
 @import "tailwindcss";
 
 :root {
+  color-scheme: light dark;
   font-family: system-ui, "Segoe UI", Roboto, sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+  --text: CanvasText;
+  --text-h: CanvasText;
+  --bg: Canvas;
+  --border: #e5e7eb;
+  --code-bg: #f3f4f6;
+  --accent: #7c3aed;
+  --accent-bg: rgba(124, 58, 237, 0.1);
+  --accent-border: rgba(124, 58, 237, 0.4);
+  --social-bg: rgba(229, 231, 235, 0.7);
+  --shadow: rgba(0, 0, 0, 0.12) 0 10px 15px -3px, rgba(0, 0, 0, 0.08) 0 4px 6px -2px;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -22,6 +33,20 @@
       rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
   }
 
+  #root,
+  body,
+  .min-h-screen {
+    background-color: var(--bg);
+  }
+
+  .min-h-screen .text-black,
+  .min-h-screen .text-gray-500,
+  .min-h-screen .text-gray-600,
+  .min-h-screen .text-gray-700,
+  .min-h-screen .text-gray-800 {
+    color: CanvasText;
+  }
+
   #social .button-icon {
     filter: invert(1) brightness(2);
   }
@@ -29,7 +54,43 @@
 
 body {
   margin: 0;
+  background-color: var(--bg);
+  color: CanvasText;
 }
+
+.min-h-screen {
+  background-color: var(--bg);
+  color: CanvasText;
+}
+
+.article-content {
+  color: CanvasText;
+}
+
+.topic-picker-dialog {
+  background-color: Canvas;
+  color: CanvasText;
+  outline: 1px solid white;
+}
+
+.browser-color-background {
+  background-color: Canvas;
+}
+
+.article-image-background {
+  background-color: #fff;
+}
+
+.favorite-button {
+  background-color: Canvas;
+  border-color: ButtonBorder;
+  color: CanvasText;
+}
+
+.favorite-button.is-favorite {
+  color: #dc2626;
+}
+
 
 #root {
   width: 1126px;
