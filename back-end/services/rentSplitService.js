@@ -1,7 +1,20 @@
-const localMembers = require("../mock-data/members.json");
+// const localMembers = require("../mock-data/members.json");
+const User = require("../models/User");
 const RentSplit = require("../models/RentSplit");
 
-const loadMembers = async () => localMembers;
+// const loadMembers = async () => localMembers;
+const loadMembers = async (householdId, UserModel = User) => {
+  const users = await UserModel.find({ householdIds: householdId }).lean();
+
+  return users.map((user) => ({
+    id: user.memberId,
+    first_name: user.firstName,
+    last_name: user.lastName,
+    household_ids: user.householdIds,
+  }));
+  
+}
+
 
 const toId = (value) =>
   Number.isInteger(Number(value)) ? Number(value) : null;
@@ -20,7 +33,7 @@ const getHouseholdMembers = async (id, getMembers = loadMembers) => {
     };
   }
 
-  const allMembers = await getMembers();
+  const allMembers = await getMembers(householdId);
   const members = allMembers
     .filter((member) => member.household_ids.includes(householdId))
     .sort((first, second) => first.id - second.id);
@@ -233,5 +246,6 @@ module.exports = {
   calculateRentSplit,
   getRentSplitMembers,
   getSavedRentSplit,
+  loadMembers,
   saveRentSplit,
 };

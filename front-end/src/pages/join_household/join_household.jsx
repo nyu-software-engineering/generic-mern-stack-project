@@ -6,6 +6,7 @@ import HouseholdPreview from "../../components/HouseholdPreview";
 import "./join_household.css";
 
 const JoinHousehold = () => {
+  const navigate = useNavigate();
   const [inviteCode, setInviteCode] = useState("");
   const [households, setHouseholds] = useState([]);
   const [message, setMessage] = useState("");
@@ -30,24 +31,36 @@ const JoinHousehold = () => {
     fetchData();
   }, []);
 
-  const handleSearch = () => {
+  const handleSearch = async() => {
     setHasSearched(true);
     const code = inviteCode.trim();
 
-    const match = households.find((h) => h.invite_code === code);
-    if (match) {
-      setMessage("");
-      setFoundHousehold(match);
-    } else {
-      setMessage("That invite code is not valid.");
-      setFoundHousehold(null);
+    if (!code) {
+    setMessage("Please enter an invite code.");
+    setFoundHousehold(null);
+    return;
     }
+    try {
+    const { data } = await axios.get(
+      `/api/households/invite/${encodeURIComponent(code)}`,
+    );
+    setMessage("");
+    setFoundHousehold(data.household);
+  } catch (err) {
+    setMessage("That invite code is not valid.");
+    setFoundHousehold(null);
+  }
   };
-  const memberCount = foundHousehold
-    ? members.filter((member) =>
-        member.household_ids.includes(foundHousehold.id),
-      ).length
-    : 0;
+  const handleJoin = async () => {
+  try {
+    await axios.post("/api/households/join", { inviteCode: inviteCode.trim() });
+    navigate("/home");
+  } catch (err) {
+    setMessage("Could not join this household. Please try again.");
+  }
+  };
+  const memberCount = foundHousehold ? foundHousehold.member_count || 0 : 0;
+
   return (
     <div className="joinHouseholdPage">
       <HeaderButtons backTo="/home" />
@@ -65,7 +78,7 @@ const JoinHousehold = () => {
             className="joinHouseholdInput"
             value={inviteCode}
             onChange={(e) => setInviteCode(e.target.value)}
-            placeholder="e.g. K7Q2M"
+            placeholder="e.g. K7Q2M2"
           />
           {message && <p className="joinHouseholdError">{message}</p>}
         </div>
@@ -78,7 +91,7 @@ const JoinHousehold = () => {
         household={foundHousehold}
         memberCount={memberCount}
         hasSearched={hasSearched}
-        onJoin={() => navigate("/household")}
+        onJoin={handleJoin}
       />
     </div>
   );

@@ -9,11 +9,13 @@ import { getCurrentUser, saveCurrentUser } from "../login/authApi";
 const HouseholdDashboard = () => {
   const navigate = useNavigate();
   const [members, setMembers] = useState([]);
+  const currentUser = getCurrentUser();
+  const householdId = currentUser?.householdId;
 
   useEffect(() => {
     const fetchMembers = async () => {
       try {
-        const response = await axios.get("/api/members");
+        const response = await axios.get(`/api/households/${getCurrentUser()?.householdId}/members`)
         setMembers(response.data);
       } catch (error) {
         console.error("Error fetching members:", error);
@@ -21,10 +23,9 @@ const HouseholdDashboard = () => {
     };
 
     fetchMembers();
-  }, []);
+}, [householdId]);
 
-  const currentUser = getCurrentUser();
-  const householdId = currentUser?.householdId;
+
   const [balance, setBalance] = useState(null);
   const [protocols, setProtocols] = useState([]);
 

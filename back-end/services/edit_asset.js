@@ -6,7 +6,7 @@ const {
   assetAccessValidators,
   updateAssetValidators,
 } = require("../validators/assetValidators");
-const members = require("../mock-data/members.json");
+const householdMembers = require("./householdMembers");
 const router = express.Router();
 
 const removeUpload = (req) => {
@@ -25,10 +25,11 @@ const findAsset = async (req, res, next) => {
   next();
 };
 
-const requireHouseholdMember = (req, res, next) => {
+const requireHouseholdMember = async (req, res, next) => {
   const memberId = Number(req.body?.memberId ?? req.query.memberId);
-  const isMember = members.some(
-    (m) => m.id === memberId && m.household_ids.includes(req.asset.householdId),
+  const isMember = await householdMembers.isHouseholdMember(
+    memberId,
+    req.asset.householdId,
   );
 
   if (!isMember) {

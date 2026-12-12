@@ -11,6 +11,8 @@ const {
 } = require("../validators/assetValidators");
 const { createAsset, listHouseholdAssets } = require("./assetService");
 
+const householdMembers = require("./householdMembers");
+
 const dotenv = require("dotenv");
 dotenv.config({ quiet: true });
 
@@ -138,9 +140,10 @@ router.get(
     const householdId = Number(req.params.householdId);
     const memberId = Number(req.query.memberId);
 
-    const allMembers = await getMembers();
-    const isMember = allMembers.some(
-      (m) => m.id === memberId && m.household_ids.includes(householdId),
+    // const allMembers = await getMembers();
+    const isMember = await householdMembers.isHouseholdMember(
+      memberId,
+      householdId,
     );
 
     if (!isMember) {

@@ -15,24 +15,17 @@ const Profile = () => {
     });
 
     useEffect(() => {
-        axios.get("/api/members")
+        axios.get("/api/me")
             .then(({ data }) => {
-                const first = data[0];
-
-            if (!first){
-                console.error('No members');
-                return;
-            }
-
-            setUser(currentUser => ({
-                ...currentUser,
-                firstName: first.first_name,
-                lastName: first.last_name,
-                email: first.email
-            }));
-        })
-        .catch(error => {
-            console.error('Error fetching member: ', error);
+                setUser(currentUser => ({
+                    ...currentUser,
+                    firstName: data.user.firstName,
+                    lastName: data.user.lastName,
+                    email: data.user.email,
+                }));
+            })
+            .catch(error => {
+                console.error('Error fetching member: ', error);
             });
     }, []);
 
@@ -65,15 +58,15 @@ const Profile = () => {
                         <button className="settings-button">
                             <span>Name</span>
                         </button>
-                        <button className="settings-button">
+                        {/* <button className="settings-button">
                             <span>Profile Picture</span>
-                        </button>
+                        </button> */}
                         <button className="settings-button">
                             <span>Preferred Payment</span>
                         </button>
-                        <button className="settings-button">
+                        {/* <button className="settings-button">
                             <span>Account Security</span>
-                        </button>
+                        </button> */}
                     </div>
 
                     <div className="logout-container">

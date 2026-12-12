@@ -5,6 +5,7 @@ const {
   calculateRentSplit,
   getRentSplitMembers,
   getSavedRentSplit,
+  loadMembers: loadDatabaseMembers,
   saveRentSplit,
 } = require("../services/rentSplitService");
 
@@ -242,4 +243,39 @@ describe("rentSplitService", () => {
 
     expect(result.rentSplit).to.equal(null);
   });
+
+  it("loads household members from the User model", async () => {
+    const lean = sinon.stub().resolves([
+      {
+        memberId: 2,
+        firstName: "Demo",
+        lastName: "User",
+        householdIds: [100, 101],
+      },
+    ]);
+    const find = sinon.stub().returns({ lean });
+    const UserModel = { find };
+
+    const result = await loadDatabaseMembers(101, UserModel);
+
+    expect(find.calledOnceWith({ householdIds: 101 })).to.equal(true);
+    expect(result).to.deep.equal([
+      {
+        id: 2,
+        first_name: "Demo",
+        last_name: "User",
+        household_ids: [100, 101],
+      },
+    ]);
+  });
+
+  it("returns an empty list when nobody is in the household", async () => {
+    const lean = sinon.stub().resolves([]);
+    const UserModel = { find: sinon.stub().returns({ lean }) };
+
+    const result = await loadDatabaseMembers(999, UserModel);
+
+    expect(result).to.deep.equal([]);
+  });
+  
 });
