@@ -395,6 +395,8 @@ async function moveCompletedBookingToStayed(username) {
           location: booking.location,
           date: booking.checkOut,
           description: booking.description || '',
+          checkIn: booking.checkIn || '',
+          checkOut: booking.checkOut || '',
         },
       },
       { upsert: true },
@@ -594,6 +596,39 @@ app.get('/api/profile/stays', authenticateUser, async (req, res) => {
   }
 });
 
+app.patch(
+  '/api/profile/stays/:id/rating',
+  authenticateUser,
+  async (req, res) => {
+    const { rating } = req.body;
+
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+      return res.status(400).json({ error: 'Rating must be between 1 and 5' });
+    }
+
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(404).json({ error: 'stay not found' });
+    }
+
+    try {
+      const stay = await StayedHotel.findOneAndUpdate(
+        { _id: req.params.id, username: req.user.username },
+        { rating },
+        { new: true, runValidators: true },
+      );
+
+      if (!stay) {
+        return res.status(404).json({ error: 'stay not found' });
+      }
+
+      return res.json(stay.toClient());
+    } catch (err) {
+      console.error(err);
+      return res.status(500).json({ error: 'could not update rating' });
+    }
+  },
+);
+
 app.delete('/api/profile/stays/:id', authenticateUser, async (req, res) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) {
@@ -706,8 +741,10 @@ app.post(
       booking.checkOut = checkOut;
       booking.checkInTime = checkInTime;
       booking.checkOutTime = checkOutTime;
-      if (req.body.confirmationNumber !== undefined) booking.confirmationNumber = req.body.confirmationNumber;
-      if (req.body.pricePaid !== undefined) booking.pricePaid = Number(req.body.pricePaid) || 0;
+      if (req.body.confirmationNumber !== undefined)
+        booking.confirmationNumber = req.body.confirmationNumber;
+      if (req.body.pricePaid !== undefined)
+        booking.pricePaid = Number(req.body.pricePaid) || 0;
       if (req.body.roomType !== undefined) booking.roomType = req.body.roomType;
       await booking.save();
 
@@ -739,6 +776,8 @@ app.post('/api/bookings/:id/archive', authenticateUser, async (req, res) => {
           location: booking.location,
           date: booking.checkOut || new Date().toISOString().slice(0, 10),
           description: booking.description || '',
+          checkIn: booking.checkIn || '',
+          checkOut: booking.checkOut || '',
         },
       },
       { upsert: true },
@@ -776,7 +815,8 @@ app.post('/api/bookings/:id/share', authenticateUser, async (req, res) => {
       username: req.user.username,
       hotelId: req.params.id,
     }).exec();
-    if (!booking) return res.status(404).json({ error: 'did not find booking' });
+    if (!booking)
+      return res.status(404).json({ error: 'did not find booking' });
 
     if (!booking.shareToken) {
       booking.shareToken = crypto.randomBytes(16).toString('hex');
@@ -791,7 +831,9 @@ app.post('/api/bookings/:id/share', authenticateUser, async (req, res) => {
 
 app.get('/api/shared/:token', async (req, res) => {
   try {
-    const booking = await Bookings.findOne({ shareToken: req.params.token }).exec();
+    const booking = await Bookings.findOne({
+      shareToken: req.params.token,
+    }).exec();
     if (!booking) return res.status(404).json({ error: 'link not found' });
 
     return res.json({

@@ -14,8 +14,9 @@ function Profile() {
   const [staysError, setStaysError] = useState("");
   const [removeError, setRemoveError] = useState("");
   const [removingStay, setRemovingStay] = useState(null);
+  const [ratingError, setRatingError] = useState("");
+  const [ratingStay, setRatingStay] = useState(null);
 
-  // Profile editing
   const [editing, setEditing] = useState(false);
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
@@ -68,18 +69,54 @@ function Profile() {
     if (!window.confirm("Remove this stay from your history?")) return;
     setRemovingStay(id);
     setRemoveError("");
+
     try {
       const response = await fetch(
         `/api/profile/stays/${encodeURIComponent(id)}`,
         { method: "DELETE" },
       );
+
       if (!response.ok)
         throw new Error("Couldn't remove stay. Please try again.");
+
       setStays((items) => items.filter((stay) => stay.id !== id));
     } catch (error) {
       setRemoveError(error.message);
     } finally {
       setRemovingStay(null);
+    }
+  }
+
+  async function updateRating(id, rating) {
+    setRatingError("");
+    setRatingStay(id);
+
+    try {
+      const response = await fetch(
+        `/api/profile/stays/${encodeURIComponent(id)}/rating`,
+        {
+          method: "PATCH",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ rating }),
+        },
+      );
+
+      if (!response.ok) {
+        throw new Error("Couldn't save rating.");
+      }
+
+      const updated = await response.json();
+
+      setStays((items) =>
+        items.map((stay) =>
+          stay.id === id ? { ...stay, rating: updated.rating } : stay,
+        ),
+      );
+    } catch (error) {
+      setRatingError(error.message);
+    } finally {
+      setRatingStay(null);
     }
   }
 
@@ -189,9 +226,28 @@ function Profile() {
       .includes(filterText.trim().toLowerCase()),
   );
 
+  const locationsVisited = new Set(
+    yearStays.map((stay) => stay.city?.trim().toLowerCase()).filter(Boolean),
+  ).size;
+
+  const nightsStayed = yearStays.reduce((total, stay) => {
+    const nights =
+      (Date.parse(stay.checkOut) - Date.parse(stay.checkIn)) / 86400000;
+
+    return total + (Number.isFinite(nights) && nights > 0 ? nights : 0);
+  }, 0);
+
+  const ratedStays = yearStays.filter((stay) => stay.rating != null);
+
+  const averageRating = ratedStays.length
+    ? (
+        ratedStays.reduce((total, stay) => total + stay.rating, 0) /
+        ratedStays.length
+      ).toFixed(1)
+    : "Not rated";
+
   return (
     <div className="profile">
-      {/* Profile Card */}
       <header className="profile-header">
         <h2 className="profile-title">My Profile</h2>
 
@@ -307,20 +363,13 @@ function Profile() {
         )}
       </header>
 
-      {/* Hotel Stays Card */}
       <div className="profile-statistics">
         <div className="profile-stats-summary">
-          <div>
-            <h3>
-              {selectedYear === "All"
-                ? "Total Hotel Stays"
-                : `Hotel Stays in ${selectedYear}`}
-            </h3>
-
-            <div className="profile-stays-count">
-              {staysError ? "-" : yearStays.length}
-            </div>
-          </div>
+          <h3>Trip Statistics</h3>
+          <p>Total stays: {staysError ? "-" : yearStays.length}</p>
+          <p>Locations visited: {staysError ? "-" : locationsVisited}</p>
+          <p>Nights stayed (known dates): {staysError ? "-" : nightsStayed}</p>
+          <p>Average rating: {staysError ? "-" : averageRating}</p>
         </div>
 
         <button
@@ -354,8 +403,9 @@ function Profile() {
           onChange={(e) => setFilterText(e.target.value)}
         />
 
-        {/* Past Hotel Stays */}
         {removeError && <p role="alert">{removeError}</p>}
+        {ratingError && <p role="alert">{ratingError}</p>}
+
         {staysError ? (
           <p className="error">Couldn't load stays: {staysError}</p>
         ) : visibleStays.length > 0 ? (
@@ -367,14 +417,36 @@ function Profile() {
                   <span>
                     {stay.city}, {stay.date}
                   </span>
+
                   {stay.description && (
                     <p className="profile-stay-note">{stay.description}</p>
                   )}
+
+                  <label>
+                    Rating:{" "}
+                    <select
+                      value={stay.rating ?? ""}
+                      disabled={ratingStay !== null || removingStay !== null}
+                      onChange={(e) =>
+                        updateRating(stay.id, Number(e.target.value))
+                      }
+                    >
+                      <option value="" disabled>
+                        Not rated
+                      </option>
+                      {[1, 2, 3, 4, 5].map((rating) => (
+                        <option key={rating} value={rating}>
+                          {rating}/5
+                        </option>
+                      ))}
+                    </select>
+                  </label>
                 </div>
+
                 <button
                   type="button"
                   onClick={() => removeStay(stay.id)}
-                  disabled={removingStay !== null}
+                  disabled={removingStay !== null || ratingStay !== null}
                   aria-label={`Remove ${stay.hotel} from history`}
                 >
                   Remove
@@ -387,14 +459,13 @@ function Profile() {
         )}
       </div>
 
-      {/* Bottom Actions */}
       <div className="profile-actions">
         <button
           className="profile-saved-button"
           onClick={() => navigate("/saved")}
           disabled={saving}
         >
-          <span>View Saved Items</span>
+          View Saved Items
         </button>
 
         <button className="sign-out" onClick={handleSignOut} disabled={saving}>

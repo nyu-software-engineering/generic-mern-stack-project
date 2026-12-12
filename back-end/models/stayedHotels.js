@@ -1,4 +1,3 @@
-
 import mongoose from 'mongoose';
 
 const staySchema = new mongoose.Schema({
@@ -13,6 +12,9 @@ const staySchema = new mongoose.Schema({
   location: { type: String, default: '' },
   date: { type: String, required: true },
   description: { type: String, default: '' },
+  checkIn: { type: String, default: '' },
+  checkOut: { type: String, default: '' },
+  rating: { type: Number, min: 1, max: 5, default: null },
 });
 
 staySchema.methods.toClient = function () {
@@ -24,6 +26,9 @@ staySchema.methods.toClient = function () {
     city: this.location,
     date: this.date,
     description: this.description,
+    checkIn: this.checkIn,
+    checkOut: this.checkOut,
+    rating: this.rating,
   };
 };
 

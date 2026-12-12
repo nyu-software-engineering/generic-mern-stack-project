@@ -35,12 +35,14 @@ describe('Profile API', () => {
         name: 'Completed Hotel',
         description: 'Quiet room',
         location: 'New York',
+        checkIn: '2020-01-07',
         checkOut: '2020-01-10',
       },
       {
         username: 'testuser',
         hotelId: 'profile-test-2',
         name: 'Future Hotel',
+        checkIn: '2099-01-07',
         checkOut: '2099-01-10',
       },
       {
@@ -107,6 +109,31 @@ describe('Profile API', () => {
     expect(stay.description).to.equal('Late check-in');
   });
 
+  it('keeps dates when automatically archiving a booking', async () => {
+    const response = await agent.get('/api/profile/stays');
+    expect(response.status).to.equal(200);
+
+    const stay = response.body.find(
+      (item) => item.hotelId === 'profile-test-1',
+    );
+
+    expect(stay.checkIn).to.equal('2020-01-07');
+    expect(stay.checkOut).to.equal('2020-01-10');
+  });
+
+  it('keeps dates when manually archiving a booking', async () => {
+    const response = await agent.post('/api/bookings/profile-test-2/archive');
+    expect(response.status).to.equal(200);
+
+    const stays = await agent.get('/api/profile/stays');
+    expect(stays.status).to.equal(200);
+
+    const stay = stays.body.find((item) => item.hotelId === 'profile-test-2');
+
+    expect(stay.checkIn).to.equal('2099-01-07');
+    expect(stay.checkOut).to.equal('2099-01-10');
+  });
+
   it('does not save future or undated bookings', async () => {
     await agent.get('/api/profile/stays');
 
@@ -144,6 +171,7 @@ describe('Profile API', () => {
     const stay = stays.body.find((item) => item.hotelId === 'profile-test-1');
     const response = await agent.delete(`/api/profile/stays/${stay.id}`);
     expect(response.status).to.equal(200);
+
     const remaining = await agent.get('/api/profile/stays');
     expect(remaining.body.map((item) => item.id)).to.not.include(stay.id);
   });
@@ -157,10 +185,65 @@ describe('Profile API', () => {
       name: booking.name,
       date: '2020-01-10',
     });
+
     const path = `/api/profile/stays/${stay._id}`;
     expect((await request.execute(app).delete(path)).status).to.equal(401);
     expect((await agent.delete(path)).status).to.equal(404);
     expect(await StayedHotel.exists({ _id: stay._id })).to.not.be.null;
+  });
+
+  it('saves and updates a stay rating', async () => {
+    const stays = await agent.get('/api/profile/stays');
+    const stay = stays.body.find((item) => item.hotelId === 'profile-test-1');
+
+    const path = `/api/profile/stays/${stay.id}/rating`;
+
+    const response = await agent.patch(path).send({ rating: 4 });
+    expect(response.status).to.equal(200);
+    expect(response.body.rating).to.equal(4);
+
+    const updated = await agent.patch(path).send({ rating: 5 });
+    expect(updated.status).to.equal(200);
+
+    const result = await agent.get('/api/profile/stays');
+    expect(result.body.find((item) => item.id === stay.id).rating).to.equal(5);
+  });
+
+  it('rejects invalid ratings', async () => {
+    const stays = await agent.get('/api/profile/stays');
+    const stay = stays.body.find((item) => item.hotelId === 'profile-test-1');
+
+    for (const rating of [0, 6, 2.5, '4', null]) {
+      const response = await agent
+        .patch(`/api/profile/stays/${stay.id}/rating`)
+        .send({ rating });
+
+      expect(response.status).to.equal(400);
+    }
+  });
+
+  it('only allows users to rate their own stays', async () => {
+    const booking = await Bookings.findOne({ hotelId: 'profile-test-4' });
+
+    const stay = await StayedHotel.create({
+      bookingId: booking._id,
+      username: 'profile-test-other',
+      hotelId: booking.hotelId,
+      name: booking.name,
+      date: '2020-01-10',
+    });
+
+    const path = `/api/profile/stays/${stay._id}/rating`;
+
+    const response = await agent.patch(path).send({ rating: 5 });
+    expect(response.status).to.equal(404);
+
+    const unauthenticated = await request
+      .execute(app)
+      .patch(path)
+      .send({ rating: 5 });
+
+    expect(unauthenticated.status).to.equal(401);
   });
 
   it('returns the correct stay structure', async () => {
@@ -180,11 +263,15 @@ describe('Profile API', () => {
       'city',
       'date',
       'description',
+      'checkIn',
+      'checkOut',
+      'rating',
     );
 
     expect(stay.date).to.equal('2020-01-10');
     expect(stay.hotel).to.equal('Completed Hotel');
     expect(stay.description).to.equal('Quiet room');
+    expect(stay.rating).to.equal(null);
   });
 
   it('blocks access after logout', async () => {
