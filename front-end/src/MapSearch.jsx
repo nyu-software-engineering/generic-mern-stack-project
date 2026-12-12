@@ -121,8 +121,9 @@ export default function MapSearch({ onChooseMap, onCreateMap }) {
             </div>
             <h2>{answer.title}</h2>
             <p>{answer.description}</p>
+            {!answer.answerId && <p>This answer could not be saved. Try the search again to create a map from it.</p>}
             <div className="map-search-actions">
-              <button disabled={selecting} onClick={() => openMap(answer)}>Use this map</button>
+              <button disabled={selecting || !answer.answerId} onClick={() => openMap(answer)}>Use this map</button>
             </div>
           </article>
         )}

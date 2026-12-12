@@ -73,8 +73,7 @@ export async function saveAnswer(answer, model = Answer, connected = mongoose.co
   }
 
   try {
-    await model.create(answer)
-    return true
+    return await model.create(answer)
   } catch (error) {
     console.error('Could not save the answer:', error.message)
     return false
@@ -82,7 +81,7 @@ export async function saveAnswer(answer, model = Answer, connected = mongoose.co
 }
 
 // Sprint 3: this route asks our LLM to respond with the list of countries that answer the user's question.
-export default function addCountryRoutes(app, mapCountries, anthropic) {
+export default function addCountryRoutes(app, mapCountries, anthropic, persistAnswer = saveAnswer) {
   const countryList = listCountries(mapCountries)
 
   app.post('/api/countries', async (req, res) => {
@@ -107,7 +106,7 @@ export default function addCountryRoutes(app, mapCountries, anthropic) {
       selectedCountries: keepMapCountries(reply.countries, mapCountries),
       sources: [],
     }
-    await saveAnswer({ ...answer, question, ownerId: req.user.id })
-    res.json(answer)
+    const saved = await persistAnswer({ ...answer, question, ownerId: req.user.id })
+    res.json({ ...answer, answerId: saved ? String(saved._id) : null })
   })
 }

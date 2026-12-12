@@ -9,6 +9,7 @@ import addHomeRoutes from './home.js'
 import addChatRoutes from './chat.js'
 import addCountryRoutes from './countries.js'
 import Map from './models/MapModel.js'
+import Answer from './models/Answer.js'
 
 const dist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../front-end/dist')
 const styles = ['atlas', 'blush', 'forest', 'slate']
@@ -19,7 +20,7 @@ const validCountries = (selected) => Array.isArray(selected)
   && selected.every((id) => countryIds.has(id))
   && new Set(selected).size === selected.length
 
-export function createApp(jwtSecret = randomBytes(32).toString('hex'), anthropic = null) {
+export function createApp(jwtSecret = randomBytes(32).toString('hex'), anthropic = null, persistAnswer) {
   const app = express()
 
   app.use(express.json({ limit: '100kb' }))
@@ -29,7 +30,7 @@ export function createApp(jwtSecret = randomBytes(32).toString('hex'), anthropic
   app.use('/api', requireAuth)
   addHomeRoutes(app)
   addChatRoutes(app)
-  addCountryRoutes(app, countries.features, anthropic)
+  addCountryRoutes(app, countries.features, anthropic, persistAnswer)
   const findMap = (req) => Map.findOne({ id: req.params.id, ownerId: req.user.id })
   const nextNumber = async (ownerId) => {
     const maps = await Map.find({ ownerId })
@@ -44,14 +45,28 @@ export function createApp(jwtSecret = randomBytes(32).toString('hex'), anthropic
   app.post('/api/maps', async (req, res) => {
     const name = typeof req.body?.name === 'string' ? req.body.name.trim().slice(0, 80) : ''
     if (!name) return res.status(400).json({ error: 'Enter a map name.' })
-    const { selectedCountries: selected = [] } = req.body || {}
+    let { selectedCountries: selected = [] } = req.body || {}
+    let research
+    const answerId = req.body?.answerId
+    if (answerId !== undefined) {
+      if (typeof answerId !== 'string' || !/^[a-f0-9]{24}$/i.test(answerId)) {
+        return res.status(400).json({ error: 'Invalid answer reference.' })
+      }
+      const answer = await Answer.findOne({ _id: answerId, ownerId: req.user.id })
+      if (!answer) return res.status(404).json({ error: 'Answer not found.' })
+      selected = answer.selectedCountries
+      research = {
+        answerId, question: answer.question, description: answer.description,
+        selectedCountries: [...selected], sources: answer.sources.map(({ title, url }) => ({ title, url })),
+      }
+    }
     if (!validCountries(selected)) {
       return res.status(400).json({ error: 'Invalid country selection.' })
     }
     const styleId = styles.includes(req.body?.styleId) ? req.body.styleId : 'atlas'
     const number = await nextNumber(req.user.id)
     const map = await Map.create({ number, id: String(number), name, title: name,
-      ownerId: req.user.id, asset: null, selectedCountries: selected, styleId })
+      ownerId: req.user.id, asset: null, selectedCountries: selected, styleId, research })
     
     res.status(201).json(map)
   })
@@ -69,8 +84,9 @@ export function createApp(jwtSecret = randomBytes(32).toString('hex'), anthropic
     })
     res.json({
       title: 'Natural Earth',
-      description: 'World country boundaries from the 1:110m Admin 0 Countries dataset (public domain). Highlighted countries are sample selections or were chosen by the user.',
+      description: 'World country boundaries from the 1:110m Admin 0 Countries dataset (public domain). This is the source of the map geometry, not evidence for country selections.',
       url: 'https://www.naturalearthdata.com/downloads/110m-cultural-vectors/110m-admin-0-countries/',
+      research: map.research || null,
     })
   })
 

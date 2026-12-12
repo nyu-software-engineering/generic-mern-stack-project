@@ -146,6 +146,7 @@ function SignedInApp({ onLogout }) {
   async function chooseMap(template) {
     const map = await api('/maps', { method: 'POST', body: {
       name: template.title, selectedCountries: template.selectedCountries, styleId: template.styleId,
+      answerId: template.answerId,
     } })
     setMaps((existing) => [map, ...existing])
     return map

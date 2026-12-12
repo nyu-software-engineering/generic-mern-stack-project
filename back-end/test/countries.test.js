@@ -106,6 +106,7 @@ describe('Country answers from Claude', () => {
     expect(response.data.description).to.include('About 75 countries drive on the left.')
     expect(response.data.selectedCountries).to.deep.equal(['GBR', 'JPN'])
     expect(response.data.sources).to.deep.equal([])
+    expect(response.data.answerId).to.equal(null)
   })
 
   it('sends the question and the map country codes to Claude', async () => {
@@ -126,12 +127,13 @@ describe('Saving country answers', () => {
     const fakeModel = {
       create: async (answer) => {
         saved.push(answer)
+        return { ...answer, _id: '1234567890abcdef12345678' }
       }
     }
 
     const result = await saveAnswer({ question: 'Which countries drive on the left?' }, fakeModel, true)
 
-    expect(result).to.equal(true)
+    expect(result._id).to.equal('1234567890abcdef12345678')
     expect(saved[0].question).to.equal('Which countries drive on the left?')
   })
 

@@ -149,6 +149,25 @@ export function SourcesPage() {
               <a href={current.source.url} target="_blank" rel="noopener noreferrer">
                 {map.asset ? 'Original file and full attribution' : 'View original map data'}
               </a>
+              {current.source.research ? (
+                <>
+                  <h3>Original AI answer</h3>
+                  <p>{current.source.research.question}</p>
+                  <p>{current.source.research.description}</p>
+                  <p>Originally highlighted: {current.source.research.selectedCountries.length} countries. Manual edits may differ.</p>
+                  {current.source.research.sources.length ? (
+                    <ul>
+                      {current.source.research.sources.map((source, index) => (
+                        <li key={index}>
+                          {/^https?:\/\//i.test(source.url)
+                            ? <a href={source.url} target="_blank" rel="noopener noreferrer">{source.title || source.url}</a>
+                            : source.title}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : <p>No external sources were supplied for this AI answer.</p>}
+                </>
+              ) : !map.asset && <p>No saved research sources are available for this map.</p>}
             </>}
       <div className="mm-actions"><button onClick={() => navigate('/Map-Editor')}>Close</button></div>
     </EditorPanel>
