@@ -12,6 +12,10 @@ function HotelDetails() {
 
   const { isSaved, toggleSaved } = useSaved();
   const { isBookingSaved, toggleBookingSaved } = useCurBookings();
+  const [checkIn, setCheckIn] = useState("");
+  const [checkOut, setCheckOut] = useState("");
+  const [checkInTime, setCheckInTime] = useState("");
+  const [checkOutTime, setCheckOutTime] = useState("");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -78,13 +82,48 @@ function HotelDetails() {
       name: hotel.name,
       location: hotel.location,
       description: "",
-      checkIn: "",
-      checkOut: "",
+      checkIn: checkIn,
+      checkOut: checkOut,
+      checkInTime: checkInTime,
+      checkOutTime: checkOutTime,
     });
   }
 
   const saved = isSaved(hotel.id);
   const bookingSaved = isBookingSaved(hotel.id);
+  const bookingDateInputs = (
+    <div className="booking-dates">
+      <text>Enter Booking Times (Optional)</text>
+      <label>
+        Check in{" "}
+        <input
+          type="date"
+          value={checkIn}
+          max={checkOut || undefined}
+          onChange={(e) => setCheckIn(e.target.value)}
+        />
+        <input
+          type="time"
+          value={checkInTime}
+          onChange={(e) => setCheckInTime(e.target.value)}
+        />
+      </label>
+      <label>
+        Check out{" "}
+        <input
+          type="date"
+          value={checkOut}
+          min={checkIn || undefined}
+          onChange={(e) => setCheckOut(e.target.value)}
+        />
+        <input
+          type="time"
+          value={checkOutTime}
+          onChange={(e) => setCheckOutTime(e.target.value)}
+        />
+      </label>
+    </div>
+  );
 
   if (hotel.source === "google") {
     return (
@@ -108,16 +147,16 @@ function HotelDetails() {
             type="button"
             aria-pressed={saved}
           >
-            {saved ? "✓ Saved — Click to Remove" : "♡ Save Hotel"}
+            {saved ? "Saved — Click to Remove" : "Save Hotel"}
           </button>
-
           <button
             className={`hotel-save-button ${bookingSaved ? "is-booked" : ""}`}
             onClick={handleBookingSave}
             type="button"
           >
-            {bookingSaved ? "✓ Booked — Click to Remove" : "♡ Book Hotel"}
+            {bookingSaved ? "Booked — Click to Remove" : "Book Hotel"}
           </button>
+          {!bookingSaved && bookingDateInputs}
         </section>
       </main>
     );
@@ -159,7 +198,7 @@ function HotelDetails() {
           type="button"
           aria-pressed={saved}
         >
-          {saved ? "✓ Saved — Click to Remove" : "♡ Save Hotel"}
+          {saved ? "Saved — Click to Remove" : "Save Hotel"}
         </button>
 
         <button
@@ -167,8 +206,9 @@ function HotelDetails() {
           onClick={handleBookingSave}
           type="button"
         >
-          {bookingSaved ? "✓ Booked — Click to Remove" : "♡ Book Hotel"}
+          {bookingSaved ? "Booked - Click to Remove" : "Book Hotel"}
         </button>
+        {!bookingSaved && bookingDateInputs}
       </section>
     </main>
   );

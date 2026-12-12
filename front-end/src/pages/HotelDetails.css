@@ -134,3 +134,9 @@
     height: 180px;
   }
 }
+
+.booking-dates{
+  display: flex;
+  flex-direction: column;
+  padding-top: .5rem;
+}
