@@ -18,7 +18,8 @@ import ForgotPassword from './pages/ForgotPassword.jsx'
 import ResetPassword from './pages/ResetPassword.jsx'
 import BookingDetails from './pages/BookingDetails.jsx'
 import ProviderProfile from './pages/ProviderProfile.jsx'
-// import initialServices from './services.json'
+import ServiceReviews from './pages/ServiceReviews.jsx'
+// import initialServices from './pages/services.json'
 import './App.css'
 
 function App() {
@@ -117,6 +118,9 @@ function App() {
           <Routes>
             {/* Home page */}
             <Route path="/" element={<Home services={services}/>} />
+
+            {/* Service Review page */}
+            <Route path='/services/:serviceId/reviews' element={<ServiceReviews services={services}/>}/>
 
             {/* Search page */}
             <Route path="/search" element={<Search services={services} />} />

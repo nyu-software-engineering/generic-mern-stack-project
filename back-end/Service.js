@@ -19,7 +19,13 @@ const serviceSchema = new mongoose.Schema({
         days: [String],
         startTime: String,
         endTime: String
-}
+    },
+    reviews:[{
+        authorId: mongoose.Schema.Types.ObjectId,
+        rating: Number,
+        text: String,
+        createdAt: {type: Date, default: Date.now}
+    }]
 })
 
 const Service = mongoose.model("Service", serviceSchema)
