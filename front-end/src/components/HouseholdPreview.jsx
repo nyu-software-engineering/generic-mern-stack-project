@@ -23,7 +23,7 @@ const HouseholdPreview = ({ household, memberCount, hasSearched, onJoin }) => {
             )}
             </>
             ):(
-                <p className="householdPreviewEmpty">
+                <p className="householdPreviewAddress">
                     Search a valid invite code to preview a household
                 </p>
             )}

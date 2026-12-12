@@ -62,38 +62,47 @@ const JoinHousehold = () => {
   const memberCount = foundHousehold ? foundHousehold.member_count || 0 : 0;
 
   return (
-    <div className="joinHouseholdPage">
+    <div className="create-page-container">
       <HeaderButtons backTo="/home" />
 
-      <div className="joinHouseholdContainer">
-        <h1 className="joinHouseholdTitle">Join Household</h1>
+      <main className="form-main-container">
+        <form
+          className="household-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleSearch();
+          }}
+          noValidate>
+            <h1>Join Household</h1>
+            <div className="form-group">
+              <label htmlFor="inviteCode">Invite Code</label>
+              <input
+                id="inviteCode"
+                type="text"
+                className="joinHouseholdInput"
+                value={inviteCode}
+                onChange={(e) => setInviteCode(e.target.value)}
+                placeholder="e.g. K7Q2M2"
+                maxLength={6}
+              />
+              {message && <p className="errorText">{message}</p>}
+            </div>
+            <button className="submit-button" type="submit">
+            Search Invite Code
+          </button>
+        </form>
 
-        <div className="joinHouseholdForm">
-          <label htmlFor="inviteCode" className="joinHouseholdLabel">
-            Enter Invite Code
-          </label>
-          <input
-            id="inviteCode"
-            type="text"
-            className="joinHouseholdInput"
-            value={inviteCode}
-            onChange={(e) => setInviteCode(e.target.value)}
-            placeholder="e.g. K7Q2M2"
-          />
-          {message && <p className="joinHouseholdError">{message}</p>}
-        </div>
+        <HouseholdPreview
+          household={foundHousehold}
+          memberCount={memberCount}
+          hasSearched={hasSearched}
+          onJoin={handleJoin}
+        />
+      
+      </main>
 
-        <button className="joinHouseholdSubmit" onClick={handleSearch}>
-          Search Invite Code
-        </button>
-      </div>
-      <HouseholdPreview
-        household={foundHousehold}
-        memberCount={memberCount}
-        hasSearched={hasSearched}
-        onJoin={handleJoin}
-      />
-    </div>
+  </div>
+
   );
 };
 export default JoinHousehold;
