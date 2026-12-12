@@ -13,7 +13,16 @@ body,
   min-height: auto;
   height: auto;
 }
+.manageMembersSubheader {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin: 8px 0 0;
 
+}
+.manageMembersSubheader .textField {
+  flex: 1;
+}
 .household-dashboard-container {
   background-color: #C9CAD9;
     width: dynamic;
@@ -85,8 +94,15 @@ body,
   margin: 0;
   text-align: left;
   flex: 1;
+  
 }
-
+.memberQuickInfo{
+  margin: 0;
+  white-space: nowrap;
+  padding-left: 7px;
+  font-weight: 600;
+  color: var(--slate);
+}
 .manageMembersButton {
   margin-left: auto;
 }
@@ -94,8 +110,9 @@ body,
 .fieldText {
   text-align: center;
   padding: 10px;
-  color: #2b2b2b;
   margin: 0;
+  font-weight: 600;
+  color: var(--slate);
 }
 
 .textInput {
@@ -115,7 +132,7 @@ body,
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin-top: 12px;
+  margin-top: 8px;
   max-height: 240px;
   overflow-y: auto;
 }
@@ -149,6 +166,8 @@ body,
 .assetQuickInfo {
   text-align: center;
   margin: 4px 0 0;
+  font-weight: 600;
+  color: var(--slate);
 }
 
 .viewsAssetsButton {
@@ -237,4 +256,10 @@ body,
 
 .moveOutItemOwners {
   font-size: 0.85rem;
+}
+.dashboardButton {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 8px;
 }

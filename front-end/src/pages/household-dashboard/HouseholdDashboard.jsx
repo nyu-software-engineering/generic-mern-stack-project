@@ -168,15 +168,19 @@ const HouseholdDashboard = () => {
     <div className="mainContainer">
       <Header page_title="Household Dashboard" backTo="/home" />
 
-      <div className="sectionContainer">
+        <div className="sectionContainer">
           <h2 className="sectionTitle">
             Members
           </h2>
-          <input
-            type="text"
-            className="textField"
-            placeholder="search members"
-          />
+          <div className="manageMembersSubheader">
+            <p className="memberQuickInfo">Number of Members: {members.length}</p>
+            <input
+              type="text"
+              className="textField"
+              placeholder="search members"
+            />
+          </div>
+
           <div className="dashboardMembers">
             {members.length === 0 ? (
               <p className="dashboardEmpty">No members available.</p>
@@ -192,16 +196,16 @@ const HouseholdDashboard = () => {
                 </button>
               ))
             )}
-            <button
-              className="primaryButton dashboardButton"
-              onClick={() => navigate("/manage-members")}
-            >
-              Manage Members
-            </button>
           </div>
-                  {members.length > 4 && (
+          {members.length > 4 && (
           <p className="scrollMessage">Scroll down to see more</p>
-        )}
+          )}
+          <button
+                className="primaryButton dashboardButton"
+                onClick={() => navigate("/manage-members")}
+              >
+              Manage Members
+          </button>
         </div>
 
         <div className="sectionContainer">
@@ -219,7 +223,7 @@ const HouseholdDashboard = () => {
             >
               Quick Create Asset
             </button>
-            <p className="assetQuickInfo"># of Assets: {assetCount ?? "–"}</p>
+            <p className="assetQuickInfo">Number of Assets: {assetCount ?? "–"}</p>
           </div>
         </div>
 
