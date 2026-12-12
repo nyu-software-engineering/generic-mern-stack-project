@@ -23,7 +23,7 @@ const CreateAsset = () => {
 
   useEffect(() => {
     axios
-      .get(`${API_URL}/api/members`)
+      .get(`${API_URL}/api/households/${getCurrentUser()?.householdId}/members`)
       .then((response) => setMembers(response.data))
       .catch((err) => console.error("Error getting members:", err));
   }, []);

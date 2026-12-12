@@ -3,6 +3,7 @@ const chaiHttp = require("chai-http");
 const sinon = require("sinon");
 const mongoose = require("mongoose");
 const Asset = require("../models/Asset");
+const { stubUsersFromMockData } = require("./helpers/mockHouseholdUsers");
 
 const { expect } = chai;
 chai.use(chaiHttp);
@@ -30,6 +31,8 @@ describe("Edit asset routes", () => {
   let app;
   let assetId;
   beforeEach(async () => {
+    stubUsersFromMockData();
+    
     delete require.cache[require.resolve("../app")];
     delete require.cache[require.resolve("../services/purchase_asset")];
     delete require.cache[require.resolve("../services/edit_asset")];

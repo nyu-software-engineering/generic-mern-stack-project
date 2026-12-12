@@ -3,6 +3,9 @@ const chaiHttp = require("chai-http");
 const app = require("../app");
 const sinon = require("sinon");
 const Asset = require("../models/Asset");
+
+const { stubUsersFromMockData } = require("./helpers/mockHouseholdUsers");
+
 const { expect } = chai;
 chai.use(chaiHttp);
 
@@ -43,6 +46,7 @@ describe("GET /api/households/:householdId/assets", () => {
   let sortStub;
 
   beforeEach(() => {
+    stubUsersFromMockData();
     sortStub = sinon.stub().resolves(fakeDocs);
     sinon.stub(Asset, "find").returns({ sort: sortStub });
   });

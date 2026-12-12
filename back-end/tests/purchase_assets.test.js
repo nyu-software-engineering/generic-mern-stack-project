@@ -2,6 +2,8 @@ const chai = require("chai");
 const chaiHttp = require("chai-http");
 const sinon = require("sinon");
 const Asset = require("../models/Asset");
+const { stubUsersFromMockData } = require("./helpers/mockHouseholdUsers");
+
 const { expect } = chai;
 chai.use(chaiHttp);
 
@@ -19,6 +21,7 @@ const postAsset = (body) => chai.request(app).post("/api/assets").send(body);
 
 describe("POST /api/assets", () => {
   beforeEach(() => {
+    stubUsersFromMockData();
     sinon.stub(Asset, "create").callsFake(async (data) => ({
       _id: "665f1f77bcf86cd799439011",
       currentValue: null,

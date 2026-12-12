@@ -1,6 +1,6 @@
 const fs = require("fs");
 const { body, check, param, query, validationResult } = require("express-validator");
-const members = require("../mock-data/members.json");
+const householdMembers = require("../services/householdMembers");
 
 const isLeapYear = (year) =>
   (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
@@ -126,7 +126,18 @@ const createAssetValidators = [
     .withMessage("householdId must be a positive integer.")
     .toInt(),
 
-  body("paidBy").custom((value, { req }) => {
+  body("paidBy").custom(async (value, { req }) => {
+    if (!Number.isInteger(req.body.householdId)) {
+      if (String(value ?? "").trim() === "") {
+        throw new Error("Enter at least one person who paid.");
+      }
+      return true;
+    }
+    
+    const members = await householdMembers.loadHouseholdMembers(
+      req.body.householdId,
+    );
+    
     const result = checkPaidBy(value, members);
     if (result.error) throw new Error(result.error);
     req.paidByNames = result.names; // the route saves these full names
@@ -139,11 +150,11 @@ const createAssetValidators = [
 const updateAssetValidators = [
   ...assetFieldValidators(),
 
-  body("paidBy").custom((value, { req }) => {
-    const householdMembers = members.filter((m) =>
-      m.household_ids.includes(req.asset.householdId),
+  body("paidBy").custom(async (value, { req }) => {
+    const members = await householdMembers.loadHouseholdMembers(
+      req.asset.householdId,
     );
-    const result = checkPaidBy(value, householdMembers);
+    const result = checkPaidBy(value, members);
     if (result.error) throw new Error(result.error);
     req.paidByNames = result.names;
     return true;

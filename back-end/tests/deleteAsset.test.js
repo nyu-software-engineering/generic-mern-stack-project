@@ -4,6 +4,7 @@ const sinon = require("sinon");
 const mongoose = require("mongoose");
 const app = require("../app");
 const Asset = require("../models/Asset");
+const { stubUsersFromMockData } = require("./helpers/mockHouseholdUsers");
 
 const { expect } = chai;
 chai.use(chaiHttp);
@@ -17,6 +18,7 @@ describe("DELETE /api/assets/:id", () => {
   let assetId;
 
   beforeEach(async () => {
+    stubUsersFromMockData();
     savedDocs = [];
     const findDoc = (id) =>
       savedDocs.find((doc) => doc._id.toString() === String(id)) || null;
