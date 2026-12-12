@@ -125,6 +125,68 @@ describe("[Elize] Events API #108", function () {
     expect(response.body[0].id).to.equal("event-1");
   });
 
+  it("searches locations and categories without case sensitivity", async () => {
+    for (const search of ["cEnTrAl PaRk", "sPoRtS"]) {
+      const response = await get("/api/events")
+        .query({ search });
+
+      expect(response.status).to.equal(200);
+      expect(response.body.map((event) => event.id))
+        .to.deep.equal(["event-1"]);
+    }
+  });
+
+  it("trims surrounding whitespace from search terms", async () => {
+    const response = await get("/api/events")
+      .query({ search: "  Tennis  " });
+
+    expect(response.status).to.equal(200);
+    expect(response.body.map((event) => event.id))
+      .to.deep.equal(["event-1"]);
+  });
+
+  it("ignores whitespace-only search terms", async () => {
+    const response = await get("/api/events")
+      .query({ search: "   " });
+
+    expect(response.status).to.equal(200);
+    expect(response.body.map((event) => event.id))
+      .to.have.members(["event-1", "event-2"]);
+  });
+
+  it("matches special search characters as literal text", async () => {
+    await Event.updateOne(
+      { _id: "event-1" },
+      { $set: { title: "Tennis (Beginner)" } }
+    );
+
+    const response = await get("/api/events")
+      .query({ search: "(Beginner)" });
+
+    expect(response.status).to.equal(200);
+    expect(response.body.map((event) => event.id))
+      .to.deep.equal(["event-1"]);
+
+    const wildcardResponse = await get("/api/events")
+      .query({ search: ".*" });
+
+    expect(wildcardResponse.status).to.equal(200);
+    expect(wildcardResponse.body).to.deep.equal([]);
+  });
+
+  it("excludes cancelled events from keyword searches", async () => {
+    await Event.updateOne(
+      { _id: "event-1" },
+      { $set: { status: "cancelled" } }
+    );
+
+    const response = await get("/api/events")
+      .query({ search: "Tennis" });
+
+    expect(response.status).to.equal(200);
+    expect(response.body).to.deep.equal([]);
+  });
+
   it("returns an empty array when no events match", async () => {
     const response = await get("/api/events?search=NonexistentActivity");
 
