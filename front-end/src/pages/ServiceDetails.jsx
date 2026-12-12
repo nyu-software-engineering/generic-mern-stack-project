@@ -1,10 +1,16 @@
 import { Link, useParams } from 'react-router'
 import './Booking.css'
+import ServiceCard from './ServiceCard'
 
 export default function ServiceDetails({ services }) {
   const { serviceId } = useParams()
   const service = services.find(s => String(s.id) === serviceId)
   if (!service) return <p>Service not found.</p>
+  
+  const similarServices = services.filter(function (listing) {
+      return listing.id !== service.id && listing.category === service.category && listing.status === 'Active'
+    }
+  ).slice(0,3)
   return <div className="booking-content">
     <h1>{service.title}</h1><h2>${service.price} / {service.priceUnit}</h2>
     <p><Link to={`/providers/${service.userId}`}>{service.provider}</Link> · {service.category}</p>
@@ -13,5 +19,15 @@ export default function ServiceDetails({ services }) {
     <h2>Availability</h2><p>Contact the provider to confirm availability.</p>
     <Link className='booking-button' to={`/services/${service.id}/reviews`}>View Reviews</Link>
     <Link className="booking-button primary" to={`/services/${service.id}/request`}>Request booking</Link>
+    {similarServices.length > 0 && (
+      <section>
+        <h2>
+          Similar Services
+        </h2>
+        {similarServices.map(function (listing){
+            return <ServiceCard key={listing.id} details={listing} />
+        })}
+      </section>
+    )}
   </div>
 }
