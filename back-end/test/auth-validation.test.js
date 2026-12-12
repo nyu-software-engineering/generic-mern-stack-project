@@ -50,6 +50,26 @@ describe('Authentication Validation', () => {
     expect(response.status).to.equal(400)
   })
 
+  it('rejects malformed email addresses', async () => {
+    for (const email of ['@example.com', 'student@', 'student@example', 'student @example.com']) {
+      const response = await post('/api/register', {
+        username: 'Student', email, password: 'password123'
+      })
+      expect(response.status).to.equal(400)
+    }
+  })
+
+  it('accepts the bcrypt password length limit and rejects longer passwords', async () => {
+    const account = { username: 'Student', email: 'length@example.com' }
+    const rejected = await post('/api/register', { ...account, password: 'x'.repeat(73) })
+    expect(rejected.status).to.equal(400)
+    const accepted = await post('/api/register', { ...account, password: 'x'.repeat(72) })
+    expect(accepted.status).to.equal(201)
+    const multibyte = { ...account, email: 'multibyte@example.com' }
+    expect((await post('/api/register', { ...multibyte, password: '\u00e9'.repeat(37) })).status).to.equal(400)
+    expect((await post('/api/register', { ...multibyte, password: '\u00e9'.repeat(36) })).status).to.equal(201)
+  })
+
   it('treats email addresses as case insensitive', async () => {
     const user = {
       username: 'Student',

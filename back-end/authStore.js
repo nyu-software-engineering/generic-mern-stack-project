@@ -32,6 +32,12 @@ export function createUserStore({
         return model.create(data)
       }
 
+      if (users.some(user => user.email === data.email)) {
+        const error = new Error('This email is already registered.')
+        error.code = 11000
+        throw error
+      }
+
       const user = {
         id: randomUUID(),
         tokenVersion: 0,

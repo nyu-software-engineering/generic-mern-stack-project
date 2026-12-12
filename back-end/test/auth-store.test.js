@@ -31,6 +31,18 @@ describe('Authentication User Storage', () => {
       .to.equal(null)
   })
 
+  it('keeps email addresses unique in memory', async () => {
+    const store = createUserStore({ useMongo: false })
+    const account = { username: 'Student', email: 'student@example.com', passwordHash: 'hash' }
+    await store.create(account)
+    try {
+      await store.create(account)
+      expect.fail('Duplicate email was accepted')
+    } catch (error) {
+      expect(error.code).to.equal(11000)
+    }
+  })
+
   it('uses the MongoDB model for account operations', async () => {
     const id = '507f191e810c19729de860ea'
     let savedUser

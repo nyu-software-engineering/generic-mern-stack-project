@@ -4,6 +4,9 @@ import { randomBytes, createHash } from 'node:crypto'
 import { SignJWT, jwtVerify } from 'jose'
 import { createUserStore } from './authStore.js'
 
+const validEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
+const validPasswordLength = (password) => password.length >= 8 && Buffer.byteLength(password, 'utf8') <= 72
+
 export default function addAuthRoutes(app, jwtSecret) {
   const store = createUserStore()
   const resetTokens = new Map()
@@ -88,9 +91,9 @@ export default function addAuthRoutes(app, jwtSecret) {
       return res.status(400).json({ message: 'Please complete all fields.' })
     }
 
-    if (!username.trim() || !email.includes('@') || password.length < 8) {
+    if (!username.trim() || !validEmail(email) || !validPasswordLength(password)) {
       return res.status(400).json({
-        message: 'Enter a name, valid email, and password of at least 8 characters.'
+        message: 'Enter a name, valid email, and password of at least 8 characters and at most 72 bytes.'
       })
     }
 
@@ -208,10 +211,10 @@ export default function addAuthRoutes(app, jwtSecret) {
     if (
       typeof token !== 'string' ||
       typeof newPassword !== 'string' ||
-      newPassword.length < 8
+      !validPasswordLength(newPassword)
     ) {
       return res.status(400).json({
-        message: 'Invalid request or password is too short.'
+        message: 'Invalid request or password is too short or too long (8 characters minimum, 72 bytes maximum).'
       })
     }
 

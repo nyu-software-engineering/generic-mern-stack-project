@@ -96,6 +96,17 @@ describe('Password Reset', () => {
     expect(response.data.message).to.include('password is too short')
   })
 
+  it('rejects passwords beyond the bcrypt length limit', async () => {
+    const email = 'reset-length@example.com'
+    expect((await post('/api/register', {
+      username: 'Reset User', email, password: 'oldpassword123'
+    })).status).to.equal(201)
+    const token = await getResetToken(email)
+    const response = await post('/api/reset-password', { token, newPassword: 'x'.repeat(73) })
+    expect(response.status).to.equal(400)
+    expect((await post('/api/reset-password', { token, newPassword: 'newpassword123' })).status).to.equal(200)
+  })
+
   it('resets a password and allows login with the new password', async () => {
     const email = 'reset-success@example.com'
     const oldPassword = 'oldpassword123'
