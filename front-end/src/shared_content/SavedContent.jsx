@@ -74,11 +74,11 @@ export function SavedContent({ children }) {
     }
   };
 
-  const updateDescription = async (id, newDescription, newImages) => {
+  const updateDescription = async (id, newDescription, newImages, visited) => {
     const res = await fetch(`/api/saved/${id}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ description: newDescription, imageSrc: newImages }),
+      body: JSON.stringify({ description: newDescription, imageSrc: newImages, visited: visited}),
     });
     if (!res.ok) throw new Error("Couldn't save changes");
     const updated = await res.json();

@@ -14,6 +14,12 @@ function EditSaved(props) {
   );
   const [images, setImages] = useState(current?.imageSrc || []);
 
+  let startsVisited = false;
+  if (current && current.visited === true) {
+    startsVisited = true;
+  }
+  const [visitedDraft, setVisitedDraft] = useState(startsVisited);
+
   const handleUpload = async (e) => {
     setUploadError("");
     try {
@@ -56,11 +62,16 @@ function EditSaved(props) {
               {props.location && <span>{props.location}</span>}
               {props.date && <span>{props.date}</span>}
             </div>
-            <textarea
-              className="edit-card-textarea"
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-            />
+            <label>
+              Status:{" "}
+              <select
+                value={visitedDraft ? "visited" : "want"}
+                onChange={(e) => setVisitedDraft(e.target.value === "visited")}
+              >
+                <option value="want">Want to go</option>
+                <option value="visited">Visited</option>
+              </select>
+            </label>
             <label>
               Add photos ({images.length}/5):
               <input
@@ -71,6 +82,12 @@ function EditSaved(props) {
                 onChange={handleUpload}
               />
             </label>
+            <p className="edit-description-label">Description:</p>
+            <textarea
+              className="edit-card-textarea"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+            />
             {uploadError && <p className="error">{uploadError}</p>}
             {images.length > 0 && (
               <div className="edit-photo-list">
@@ -101,7 +118,7 @@ function EditSaved(props) {
         </button>
         <button
           className="EditSaved-Btn"
-          onClick={() => props.onSave(props.id, draft, images)}
+          onClick={() => props.onSave(props.id, draft, images, visitedDraft)}
         >
           Save Changes
         </button>

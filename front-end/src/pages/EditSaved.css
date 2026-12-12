@@ -25,7 +25,7 @@
 
 .edit-image-and-edit {
   position: relative;
-  flex: 3;
+  flex: 1;
   min-height: 0;
 }
 
@@ -218,4 +218,10 @@
 
 .edit-menu-danger {
   color: #c0392b;
+}
+
+.edit-description-label {
+  display: block;
+  margin-top: 0.6rem;
+  margin-bottom: 0.15rem;
 }

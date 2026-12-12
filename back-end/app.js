@@ -262,6 +262,7 @@ app.post(
     .isString()
     .matches(/^data:image\/(jpeg|png|webp);base64,/)
     .withMessage('images must be jpeg, png or webp'),
+  body('visited').optional().isBoolean().withMessage('visited must be bool val'),
   validate,
   async (req, res) => {
     try {
@@ -276,6 +277,9 @@ app.post(
       hotel.description = req.body.description;
       if (req.body.imageSrc) {
         hotel.imageSrc = req.body.imageSrc;
+      }
+      if (req.body.visited !== undefined) {
+        hotel.visited = req.body.visited;
       }
       await hotel.save();
       return res.json(hotel.toClient());

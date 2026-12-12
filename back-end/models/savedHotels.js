@@ -9,6 +9,7 @@ const savedHotelSchema = new mongoose.Schema({
   date: { type: String, default: '' },
   description: { type: String, default: '' },
   imageSrc: { type: [String], default: [] },
+  visited: { type: Boolean, default: false },
 });
 
 savedHotelSchema.index({ username: 1, hotelId: 1 }, { unique: true });
@@ -22,6 +23,7 @@ savedHotelSchema.methods.toClient = function () {
     date: this.date,
     description: this.description,
     imageSrc: this.imageSrc,
+    visited: this.visited,
   };
 };
 

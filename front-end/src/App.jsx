@@ -105,14 +105,23 @@ function AppContent() {
       {/* Bottom navigation, links are to be filled */}
       {showNav ? (
         <nav className="bottom-nav">
-          <Link to="/">
-            <HomeIcon />
+          <Link to="/" className="nav-item">
+            <span className="nav-icon">
+              <HomeIcon />
+            </span>
+            <span className="nav-label">Home</span>
           </Link>
-          <Link to="/saved">
-            <SavedIcon />
+          <Link to="/saved" className="nav-item">
+            <span className="nav-icon">
+              <SavedIcon />
+            </span>
+            <span className="nav-label">Saved</span>
           </Link>
-          <Link to="/profile">
-            <ProfileIcon />
+          <Link to="/profile" className="nav-item">
+            <span className="nav-icon">
+              <ProfileIcon />
+            </span>
+            <span className="nav-label">Profile</span>
           </Link>
         </nav>
       ) : null}

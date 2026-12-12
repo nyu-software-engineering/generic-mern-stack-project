@@ -47,6 +47,24 @@ function Profile() {
       .catch((error) => setStaysError(error.message));
   }, [navigate, loadBookings]);
 
+  function handleExport() {
+    const data = stays.map(({ hotel, city, date, description }) => ({
+      hotel,
+      city,
+      date,
+      description,
+    }));
+    const file = new Blob([JSON.stringify(data, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(file);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "archived-stays.json";
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
   async function removeStay(id) {
     if (!window.confirm("Remove this stay from your history?")) return;
     setRemovingStay(id);
@@ -354,6 +372,15 @@ function Profile() {
           <p>Average rating: {staysError ? "-" : averageRating}</p>
         </div>
 
+        <button
+          type="button"
+          onClick={handleExport}
+          disabled={!!staysError || stays.length === 0}
+        >
+          Export JSON
+        </button>
+
+        {/* Year Selector */}
         <div className="year-slider">
           {["All", ...years].map((year) => (
             <button
