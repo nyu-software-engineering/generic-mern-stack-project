@@ -6,9 +6,13 @@ import './App.css'
 export function ForgotPassword() {
   const [email, setEmail] = useState('')
   const [message, setMessage] = useState('')
+  const [pending, setPending] = useState(false)
 
   async function handleSubmit(event) {
     event.preventDefault()
+    if (pending) return
+    setPending(true)
+    setMessage('')
 
     try {
       const response = await fetch('/api/forgot-password', {
@@ -18,9 +22,11 @@ export function ForgotPassword() {
       })
 
       const data = await response.json()
-      setMessage(data.message)
+      setMessage(data.message || data.error || 'Request failed.')
     } catch {
       setMessage('Unable to connect to server.')
+    } finally {
+      setPending(false)
     }
   }
 
@@ -32,15 +38,17 @@ export function ForgotPassword() {
         <p>Enter your email to reset your password.</p>
 
         <form onSubmit={handleSubmit}>
-          <label>Email</label>
+          <label htmlFor="reset-email">Email</label>
           <input
+            id="reset-email"
+            autoComplete="email"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="Enter your email"
             required
           />
-          <button type="submit">Reset Password</button>
+          <button type="submit" disabled={pending}>{pending ? 'Sending...' : 'Reset Password'}</button>
         </form>
 
         {message && <p role="status">{message}</p>}
@@ -58,16 +66,20 @@ export function ResetPassword() {
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [message, setMessage] = useState('')
+  const [pending, setPending] = useState(false)
   const [complete, setComplete] = useState(false)
 
   async function handleSubmit(event) {
     event.preventDefault()
+    if (pending || !token) return
 
     if (password !== confirm) {
       setMessage('Passwords do not match.')
       return
     }
 
+    setPending(true)
+    setMessage('')
     try {
       const response = await fetch('/api/reset-password', {
         method: 'POST',
@@ -79,13 +91,15 @@ export function ResetPassword() {
       })
 
       const data = await response.json()
-      setMessage(data.message)
+      setMessage(data.message || data.error || 'Request failed.')
 
       if (response.ok) {
         setComplete(true)
       }
     } catch {
       setMessage('Unable to connect to server.')
+    } finally {
+      setPending(false)
     }
   }
 
@@ -99,8 +113,10 @@ export function ResetPassword() {
 
         {token && !complete && (
           <form onSubmit={handleSubmit}>
-            <label>New Password</label>
+            <label htmlFor="new-password">New Password</label>
             <input
+              id="new-password"
+              autoComplete="new-password"
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -108,8 +124,10 @@ export function ResetPassword() {
               required
             />
 
-            <label>Confirm Password</label>
+            <label htmlFor="confirm-password">Confirm Password</label>
             <input
+              id="confirm-password"
+              autoComplete="new-password"
               type="password"
               value={confirm}
               onChange={(e) => setConfirm(e.target.value)}
@@ -117,7 +135,7 @@ export function ResetPassword() {
               required
             />
 
-            <button type="submit">Update Password</button>
+            <button type="submit" disabled={pending}>{pending ? 'Updating...' : 'Update Password'}</button>
           </form>
         )}
 
