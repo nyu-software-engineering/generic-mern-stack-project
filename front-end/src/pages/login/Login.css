@@ -1,0 +1,134 @@
+/* SplitLease team palette (color_palette_1) */
+.loginContainer {
+  --lavender-gray: #c9cad9;
+  --periwinkle: #d1d2f9;
+  --sky: #a3bcf9;
+  --steel-blue: #7796cb;
+  --slate: #576490;
+
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  box-sizing: border-box;
+  background: #ffffff;
+  color: var(--slate);
+  text-align: left;
+}
+
+.loginLogo {
+  width: 200px;
+  max-width: 80%;
+  height: auto;
+  margin-bottom: 16px;
+}
+
+.loginCard {
+  width: 100%;
+  max-width: 420px;
+  box-sizing: border-box;
+  padding: 28px 24px;
+  display: flex;
+  flex-direction: column;
+  background: var(--lavender-gray);
+  border: 10px solid var(--slate);
+  border-radius: 15px;
+}
+
+.loginTitle {
+  margin: 0;
+  font-size: 40px;
+  font-weight: 500;
+  letter-spacing: normal;
+  text-align: center;
+  color: var(--slate);
+}
+
+.loginSubtitle {
+  margin: 8px 0 20px;
+  font-size: 16px;
+  text-align: center;
+  color: var(--slate);
+}
+
+.loginAlert {
+  margin-bottom: 16px;
+  padding: 10px 12px;
+  font-size: 14px;
+  background: #ffffff;
+  border: 2px solid #b42318;
+  color: #b42318;
+}
+
+.loginLabel {
+  margin: 12px 0 6px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--slate);
+}
+
+.loginInput {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  font-size: 16px;
+  background: #ffffff;
+  color: var(--slate);
+  border: 2px solid var(--slate);
+  outline: none;
+}
+
+.loginInput:focus {
+  border-color: var(--steel-blue);
+  box-shadow: 0 0 0 3px var(--sky);
+}
+
+.loginInputError {
+  border-color: #b42318;
+}
+
+.loginFieldError {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: #b42318;
+}
+
+.loginButton {
+  margin-top: 24px;
+  width: 100%;
+  padding: 12px;
+  font-size: 16px;
+  font-weight: 600;
+  background: var(--slate);
+  color: var(--periwinkle);
+  border: none;
+  cursor: pointer;
+}
+
+.loginButton:hover {
+  background: var(--steel-blue);
+}
+
+.loginButton:disabled {
+  background: var(--steel-blue);
+  cursor: not-allowed;
+}
+
+.loginRegisterPrompt {
+  margin: 18px 0 0;
+  font-size: 14px;
+  text-align: center;
+  color: var(--slate);
+}
+
+.loginRegisterLink {
+  font-weight: 700;
+  color: var(--slate);
+  text-decoration: underline;
+}
+
+.loginRegisterLink:hover {
+  color: var(--steel-blue);
+}
