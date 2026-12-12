@@ -5,6 +5,7 @@ import MapImage from './map-editor/MapImage'
 import { EditorHeader } from './map-editor/EditorScreens'
 import { STYLES, IMAGE_STYLES } from './map-editor/editorData'
 import { useEditor } from './map-editor/editorContext'
+import countries from './map-editor/countries-110m.json'
 import api from './api'
 import { exportPng } from './map-editor/exportMap'
 import './Map-Editor.css'
@@ -34,6 +35,7 @@ export default function MapEditor({ onRenameMap }) {
     if (!command) return
     let handled = true
     const title = command.match(/^title\s*:\s*(.+)$/i)
+    const addOrRemove = command.match(/^(add|remove)\s+(.+)$/i)
     const color = /green|forest/i.test(command) ? 'forest'
       : /pink|pastel|rose/i.test(command) ? 'blush'
         : /gray|grey|slate/i.test(command) ? 'slate'
@@ -46,6 +48,15 @@ export default function MapEditor({ onRenameMap }) {
     }
     else if (/^(normal|revert|reset|original)(\s+(style|colou?rs|appearance))?$/i.test(command)) {
       updateMap(map.asset ? { imageStyle: 'original' } : { styleId: 'atlas' })
+    }
+    else if (addOrRemove && !map.asset) {
+      const action = addOrRemove[1].toLowerCase()
+      const name = addOrRemove[2].toLowerCase()
+      const country = countries.features.find((item) => item.properties.name.toLowerCase() === name)
+      const selected = map.selectedCountries
+      if (!country) handled = false
+      else if (action === 'add' && !selected.includes(country.id)) updateMap({ selectedCountries: [...selected, country.id] })
+      else if (action === 'remove') updateMap({ selectedCountries: selected.filter((item) => item !== country.id) })
     }
     else if (map.asset) {
       if (/black.and.white|grayscale/i.test(command)) updateMap({ imageStyle: 'black-white' })
