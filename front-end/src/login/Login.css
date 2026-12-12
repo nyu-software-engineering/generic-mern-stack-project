@@ -112,3 +112,25 @@
     margin-top: 40px;
   }
 }
+
+.login-forgot-password {
+  margin: -4px 0 0;
+  text-align: center;
+}
+
+.login-forgot-password a {
+  color: #1f2a44;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.login-forgot-password a:hover {
+  text-decoration: underline;
+}
+
+.login-forgot-password a:focus-visible {
+  outline: 2px solid #1f2a44;
+  outline-offset: 3px;
+  border-radius: 2px;
+}

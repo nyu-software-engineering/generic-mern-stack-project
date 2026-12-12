@@ -23,6 +23,8 @@ describe("Authentication API", () => {
     name: "Test User",
     email: "auth-test@example.com",
     password: "test12345",
+    securityQuestion: "What was the name of your first pet?",
+    securityAnswer: "Fluffy",
   }
 
   it("should register a new user", async () => {
@@ -72,24 +74,26 @@ describe("Authentication API", () => {
   })
   it("should return a valid JWT when registering", async () => {
     const response = await request(app)
-        .post("/api/auth/register")
-        .send({
+      .post("/api/auth/register")
+      .send({
         name: "JWT Test User",
         email: "jwt-register-test@example.com",
-        password: "test12345"
-        })
+        password: "test12345",
+        securityQuestion: "What city were you born in?",
+        securityAnswer: "New York"
+      })
 
     expect(response.status).to.equal(201)
     expect(response.body.token).to.be.a("string")
 
     const decoded = jwt.verify(
-        response.body.token,
-        process.env.JWT_SECRET,
-        { algorithms: ["HS256"] }
+      response.body.token,
+      process.env.JWT_SECRET,
+      { algorithms: ["HS256"] }
     )
 
     expect(decoded.userId).to.equal(response.body.user.id)
-    })
+  })
 
   it("should log in with valid credentials", async () => {
     const res = await request(app)
@@ -144,5 +148,72 @@ describe("Authentication API", () => {
 
     expect(res.status).to.equal(400)
     expect(res.body).to.have.property("error")
+  })
+
+  it("should retrieve a user's security question", async () => {
+    const res = await request(app)
+      .post("/api/auth/security-question")
+      .send({ email: testUser.email })
+
+    expect(res.status).to.equal(200)
+    expect(res.body.question).to.equal(testUser.securityQuestion)
+  })
+
+  it("should reject an incorrect security answer", async () => {
+    const res = await request(app)
+      .post("/api/auth/reset-password")
+      .send({
+        email: testUser.email,
+        securityAnswer: "Wrong Answer",
+        newPassword: "newpassword123"
+      })
+
+    expect(res.status).to.equal(400)
+    expect(res.body.error).to.equal("Unable to verify the security answer")
+  })
+
+  it("should reject a new password shorter than 8 characters", async () => {
+    const res = await request(app)
+      .post("/api/auth/reset-password")
+      .send({
+        email: testUser.email,
+        securityAnswer: testUser.securityAnswer,
+        newPassword: "123"
+      })
+
+    expect(res.status).to.equal(400)
+  })
+
+  it("should successfully reset a password", async () => {
+    const res = await request(app)
+      .post("/api/auth/reset-password")
+      .send({
+        email: testUser.email,
+        securityAnswer: testUser.securityAnswer,
+        newPassword: "newpassword123"
+      })
+
+    expect(res.status).to.equal(200)
+    expect(res.body.message).to.equal(
+      "Password reset successfully. You can now log in."
+    )
+
+    const loginRes = await request(app)
+      .post("/api/auth/login")
+      .send({
+        email: testUser.email,
+        password: "newpassword123"
+      })
+
+    expect(loginRes.status).to.equal(200)
+
+    const oldPasswordRes = await request(app)
+      .post("/api/auth/login")
+      .send({
+        email: testUser.email,
+        password: testUser.password
+      })
+
+    expect(oldPasswordRes.status).to.equal(401)
   })
 })

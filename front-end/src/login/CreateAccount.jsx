@@ -7,6 +7,8 @@ function CreateAccount() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [securityQuestion, setSecurityQuestion] = useState("");
+  const [securityAnswer, setSecurityAnswer] = useState("");
   const [error, setError] = useState("");
 
   const handleSubmit = async (event) => {
@@ -17,7 +19,9 @@ function CreateAccount() {
       !name.trim() ||
       !email.trim() ||
       !password ||
-      !confirmPassword
+      !confirmPassword ||
+      !securityQuestion ||
+      !securityAnswer.trim()
     ) {
       setError("Please fill out all fields.");
       return;
@@ -39,7 +43,13 @@ function CreateAccount() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ name, email, password }),
+        body: JSON.stringify({
+        name,
+        email,
+        password,
+        securityQuestion,
+        securityAnswer,
+      }),
       });
 
       const data = await response.json();
@@ -118,6 +128,45 @@ function CreateAccount() {
               autoComplete="new-password"
               value={confirmPassword}
               onChange={(event) => setConfirmPassword(event.target.value)}
+              required
+            />
+          </div>
+
+          <div className="create-account-field">
+            <label htmlFor="signup-security-question">
+              Security Question
+            </label>
+            <select
+              id="signup-security-question"
+              value={securityQuestion}
+              onChange={(event) => setSecurityQuestion(event.target.value)}
+              required
+            >
+              <option value="">Select a security question</option>
+              <option value="What was the name of your first pet?">
+                What was the name of your first pet?
+              </option>
+              <option value="What city were you born in?">
+                What city were you born in?
+              </option>
+              <option value="What was the name of your elementary school?">
+                What was the name of your elementary school?
+              </option>
+            </select>
+          </div>
+
+          <div className="create-account-field">
+            <label htmlFor="signup-security-answer">
+              Security Answer
+            </label>
+            <input
+              id="signup-security-answer"
+              type="password"
+              placeholder="Enter your answer"
+              value={securityAnswer}
+              onChange={(event) => setSecurityAnswer(event.target.value)}
+              minLength={3}
+              autoComplete="off"
               required
             />
           </div>

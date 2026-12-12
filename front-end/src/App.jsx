@@ -8,6 +8,7 @@ import HobbyDetail from "./discover/HobbyDetail"
 import EventDetail from "./discover/EventDetail"
 import Login from "./login/Login"
 import CreateAccount from "./login/CreateAccount"
+import ForgotPassword from "./login/ForgotPassword"
 import Feed from "./Feed/Feed"
 import Following from "./Feed/Following"
 import CreatePost from "./Feed/CreatePost"
@@ -54,6 +55,7 @@ const App = () => {
 
         <Route path="/login" element={<Login />} />
         <Route path="/create-account" element={<CreateAccount />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
           
         <Route path="/chat" 
         element={
