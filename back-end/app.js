@@ -138,6 +138,43 @@ app.get("/api/services/:id/reviews", async (req, res) => {
     res.json(reviews)
 })
 
+app.post("/api/services/:id/reviews", requireAuth, async (req,res) => {
+    const id = Number(req.params.id)
+    const {rating, text} = req.body ?? {}
+
+    if (!Number.isInteger(id) || id < 1){
+        return res.status(400).json({error: "Service id must be a positive whole number"})
+    }
+    if (!Number.isFinite(rating) || rating < 1 || rating > 5 ||  Number(rating.toFixed(2)) !== rating){
+        return res.status(400).json({ error: "Enter a rating from 1 to 5 with up to two decimal places" })
+    }
+    if (typeof text !== "string" || !text.trim()){
+        return res.status(400).json({ error: "Enter a review" })
+    }
+
+    const service = await Service.findOne({id})
+    if (!service){
+        return res.status(404).json({ error: "Service not found" })
+    }
+    service.reviews.push({
+        rating,
+        text: text.trim()
+    })
+
+    let total = 0
+    for (const review of service.reviews){
+        total += review.rating
+    }
+
+    service.numReviews = service.reviews.length
+    service.rating = total/service.numReviews
+
+    await service.save()
+
+    res.status(201).json({rating: service.rating, numReviews: service.numReviews})
+
+})
+
 app.use("/api/profile", require("./profileRoutes"))
 
 // checks a new listing before it is saved; works for both JSON and multipart form data

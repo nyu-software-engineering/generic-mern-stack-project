@@ -120,7 +120,7 @@ function App() {
             <Route path="/" element={<Home services={services}/>} />
 
             {/* Service Review page */}
-            <Route path='/services/:serviceId/reviews' element={<ServiceReviews services={services}/>}/>
+            <Route path='/services/:serviceId/reviews' element={<ServiceReviews services={services} updateService={updateService}/>}/>
 
             {/* Search page */}
             <Route path="/search" element={<Search services={services} />} />

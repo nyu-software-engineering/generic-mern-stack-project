@@ -3,9 +3,10 @@ import { useEffect, useState } from "react"
 import axios from "axios"
 import './Booking.css'
 
-export default function ServiceReviews({services}){
+export default function ServiceReviews({ services, updateService }) {
     const {serviceId} = useParams()
     const [reviews, setReviews] = useState(null)
+    const [submitting, setSubmitting] = useState(false)
 
     useEffect(() => {
         let ignore = false
@@ -26,6 +27,27 @@ export default function ServiceReviews({services}){
 
     if (!service) return <p>Service not found.</p>
 
+    async function reviewSubmit(event) {
+        event.preventDefault()
+
+        const form = event.currentTarget
+        const rating = Number(form.elements.rating.value)
+        const text = form.elements.reviewText.value.trim()
+        if(!text) return
+
+        const url = `/api/services/${serviceId}/reviews`
+        setSubmitting(true)
+        
+        const response = await axios.post(url, {rating, text})
+        updateService(service.id, response.data)
+        form.reset()
+
+        const refreshed = await axios.get(url)
+        setReviews(refreshed.data)
+        
+        setSubmitting(false)
+    }
+
     return (
         <div className="booking-content">
             <Link className="booking-button review-back" to={`/services/${service.id}`}>
@@ -33,6 +55,25 @@ export default function ServiceReviews({services}){
             </Link>
 
             <h1>Reviews</h1>
+
+            <form className="booking-card" onSubmit={reviewSubmit}>
+                <h2>Leave a review</h2>
+
+                <label className="booking-form-field">
+                    <span>Rating</span>
+                    <input className="booking-input" name="rating" min="1"  max="5" step="0.01" placeholder="e.g. 4.25" required>
+                    </input>
+                </label>
+
+                <label className="booking-form-field">
+                    <span>Your review</span>
+                    <textarea className="booking-input" name="reviewText" rows={3} required />
+                </label>
+
+                <button className="booking-button primary" disabled={submitting || reviews === null}>
+                    {submitting ? "Posting…" : "Post review"}
+                </button>
+            </form>
 
             {reviews === null && <p className="booking-note">Loading reviews…</p>}
             {reviews?.length === 0 && <p className="booking-note">No reviews yet.</p>}
