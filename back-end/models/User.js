@@ -51,7 +51,15 @@ const userSchema = new mongoose.Schema({
   following: [{
     type: mongoose.Schema.Types.ObjectId,
     ref: "User"
-  }]
+  }],
+  securityQuestion: {
+    type: String,
+    default: null
+  },
+  securityAnswerHash: {
+    type: String,
+    default: null
+  }
 })
 
 const User = mongoose.model("User", userSchema)
