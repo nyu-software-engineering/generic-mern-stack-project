@@ -45,7 +45,7 @@ function BookingCard(props) {
           <span className="card-countdown-label">Today</span>
         ) : days < 0 ? (
           <span className="card-countdown-label">
-            {daysUntilCheckout === null ? "Started" : daysUntilCheckout < 0 ? "Completed" : "In progress"}
+            {daysUntilCheckout === null ? "Started" : daysUntilCheckout < 0 ? "Completed" : "Ongoing"}
           </span>
         ) : (
           <>
