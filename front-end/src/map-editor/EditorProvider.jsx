@@ -2,13 +2,17 @@ import { useCallback, useMemo, useRef, useState } from 'react'
 import { EditorContext } from './editorContext'
 import { DEFAULT_MAP, getMapFor } from './editorData'
 import api from '../api'
+import { createSaveQueue } from './saveQueue.js'
 
 export default function EditorProvider({ children }) {
   const [map, setMap] = useState(DEFAULT_MAP)
   const [saveError, setSaveError] = useState('')
   const currentId = useRef('demo-world')
   const version = useRef(0)
-  const writes = useRef(Promise.resolve())
+  const saves = useRef(null)
+  if (saves.current == null) {
+    saves.current = createSaveQueue((id, changes) => api('/maps/' + id, { method: 'POST', body: changes }))
+  }
 
   const updateMap = useCallback((changes) => {
     setMap((current) => ({ ...current, ...changes }))
@@ -16,8 +20,9 @@ export default function EditorProvider({ children }) {
     version.current++
     const id = currentId.current
     if (id !== 'demo-world') {
-      writes.current = writes.current.then(() => api('/maps/' + id, { method: 'POST', body: changes }))
-        .catch((error) => { if (currentId.current === id) setSaveError(error.message) })
+      saves.current.save(id, changes).then(() => {
+        if (currentId.current === id) setSaveError('')
+      }).catch((error) => { if (currentId.current === id) setSaveError(error.message) })
     }
   }, [])
 
@@ -27,11 +32,16 @@ export default function EditorProvider({ children }) {
     currentId.current = id
     setSaveError('')
     const loaded = ++version.current
-    setMap(getMapFor(selectedMap))
+    setMap(getMapFor({ ...selectedMap, ...saves.current.pending(id) }))
     if (id !== 'demo-world') {
-      writes.current.then(() => api('/maps/' + id)).then((saved) => {
-        if (currentId.current === id && loaded === version.current) setMap(getMapFor(saved))
-      }).catch(console.error)
+      saves.current.wait().then(() => api('/maps/' + id)).then((saved) => {
+        if (currentId.current === id && loaded === version.current) {
+          setMap(getMapFor({ ...saved, ...saves.current.pending(id) }))
+          if (saves.current.pending(id)) setSaveError('Some changes have not been saved. Edit the map to retry.')
+        }
+      }).catch((error) => {
+        if (currentId.current === id && loaded === version.current) setSaveError(error.message)
+      })
     }
   }, [])
 
