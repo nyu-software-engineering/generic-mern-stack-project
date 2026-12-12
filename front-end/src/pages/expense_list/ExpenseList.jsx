@@ -31,7 +31,7 @@ const ExpenseList = () => {
   const [formErrors, setFormErrors] = useState({})
   const [pageError, setPageError] = useState("")
   const [settlementError, setSettlementError] = useState("")
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(Boolean(householdId))
   const [creating, setCreating] = useState(false)
   const [settlingExpenseId, setSettlingExpenseId] = useState(null)
 
@@ -84,7 +84,6 @@ const ExpenseList = () => {
 
   useEffect(() => {
     if (!householdId) {
-      setLoading(false)
       return
     }
 

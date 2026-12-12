@@ -25,6 +25,25 @@ describe("One-time expense routes", () => {
     expenses.createHouseholdExpense = originalCreateExpense
   })
 
+  it("rejects specific recipients when none are selected", async () => {
+    const response = await chai
+      .request(app)
+      .post("/api/households/1/expenses")
+      .set(authHeader)
+      .send({
+        name: "Internet",
+        amount: "70.00",
+        expenseType: "one-time",
+        recipientMode: "specific",
+        recipientMemberIds: [],
+      });
+
+    expect(response).to.have.status(400);
+    expect(response.body.errors).to.deep.equal({
+      recipientMemberIds: "Choose at least one roommate",
+    });
+  });
+
   it("creates a one-time household expense", async () => {
     const expense = {
       id: "one-time-10000",

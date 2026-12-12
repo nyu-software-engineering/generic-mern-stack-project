@@ -47,12 +47,59 @@ const members = [
 ];
 
 describe("recurringBillService", () => {
+
+  it("copies selected roommate splits into a future monthly charge", async () => {
+    const bill = makeBill({
+      lastChargedPeriod: "2026-11",
+      splits: [
+        { memberId: 1, amount: 600 },
+        { memberId: 2, amount: 600 },
+      ],
+    });
+
+    const RecurringBillModel = {
+      find: sinon.stub().resolves([bill]),
+    };
+
+    const ExpenseModel = {
+      findOneAndUpdate: sinon.stub().resolves({}),
+    };
+
+    await createMonthlyCharges(
+      new Date("2026-12-05T00:00:00.000Z"),
+      RecurringBillModel,
+      ExpenseModel,
+    );
+
+    expect(ExpenseModel.findOneAndUpdate.calledWithMatch(
+      {
+        recurringBillId: bill._id,
+        chargePeriod: "2026-12",
+      },
+      {
+        $setOnInsert: {
+          splits: [
+            { memberId: 1, amount: 600 },
+            { memberId: 2, amount: 600 },
+          ],
+        },
+      },
+    )).to.equal(true);
+  });
+
   it("saves a recurring template and creates its current-month charge", async () => {
     const bill = makeBill();
     const RecurringBillModel = {
       create: sinon.stub().resolves(bill),
     };
-    const UserModel = makeUserModel(members);
+    const UserModel = makeUserModel([
+      { memberId: 1, firstName: "Ava", lastName: "Payer" },
+      { memberId: 2, firstName: "Ben", lastName: "Roommate" },
+    ]);
+
+    const ExpenseModel = {
+      findOneAndUpdate: sinon.stub().resolves({}),
+    };
 
     const result = await createRecurringBill(
       1,
