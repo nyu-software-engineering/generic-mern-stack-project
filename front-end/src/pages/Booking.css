@@ -73,3 +73,7 @@
   border-radius: 12px;
 }
 .booking-error { color: #dc2626; font-size: 14px; font-weight: 600; }
+
+.booking-button.review-back {
+  margin-bottom: 16px;
+}

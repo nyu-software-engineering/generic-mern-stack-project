@@ -113,6 +113,31 @@ app.get("/api/services/:id", async (req, res) => {
     res.json({ ...service, provider: profile ? profile.full_name : service.provider })
 })
 
+app.get("/api/services/:id/reviews", async (req, res) => {
+    const id = Number(req.params.id)
+
+    if (!Number.isInteger(id) || id < 1) {
+        return res.status(400).json({error: "Serivce id must be a positive whole number"})
+    }
+
+    const service = await Service.findOne({id}).lean()
+
+    if(!service) {
+        return res.status(404).json({error: "Service not found"})
+    }
+
+    const reviews = (service.reviews ?? []).map(function (review) {
+        return {
+            id: review._id,
+            rating: review.rating,
+            text: review.text,
+            createdAt: review.createdAt
+        }
+    })
+
+    res.json(reviews)
+})
+
 app.use("/api/profile", require("./profileRoutes"))
 
 // checks a new listing before it is saved; works for both JSON and multipart form data
