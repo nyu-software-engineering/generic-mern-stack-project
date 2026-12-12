@@ -108,3 +108,35 @@
   flex-direction: column;
   gap: 10px;
 }
+
+.expenseChoiceGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.expenseChoice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--slate);
+  cursor: pointer;
+}
+
+.recipientCheckboxes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 4px 0 0 24px;
+}
+
+.recipientCheckbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--slate);
+  cursor: pointer;
+}

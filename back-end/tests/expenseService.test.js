@@ -11,7 +11,23 @@ const makeId = (value) => ({
   toString: () => value,
 });
 
+const makeUserModel = (members) => ({
+  find: sinon.stub().returns({
+    select: sinon.stub().returns({
+      sort: sinon.stub().returns({
+        lean: sinon.stub().resolves(members),
+      }),
+    }),
+  }),
+});
+
 describe("expenseService", () => {
+  const members = [
+      { memberId: 1, firstName: "Ava", lastName: "Payer" },
+      { memberId: 2, firstName: "Ben", lastName: "Roommate" },
+      { memberId: 3, firstName: "Cam", lastName: "Roommate" },
+  ];
+
   it("creates and returns an Atlas-backed one-time expense", async () => {
     const createdExpense = {
       _id: makeId("507f1f77bcf86cd799439011"),
@@ -22,12 +38,14 @@ describe("expenseService", () => {
       kind: "one-time",
       frequency: null,
       paidByMemberIds: [1],
-      splits: [],
+      splits: [
+        { memberId: 1, amount: 20 },
+        { memberId: 2, amount: 20 },
+        { memberId: 3, amount: 20 },
+      ],
     };
 
-    const ExpenseModel = {
-      create: sinon.stub().resolves(createdExpense),
-    };
+    const UserModel = makeUserModel(members);
 
     const result = await createHouseholdExpense(
       1,
@@ -35,9 +53,14 @@ describe("expenseService", () => {
         name: "Groceries",
         description: "Shared dinner supplies",
         amount: 60,
-        payerId: 1,
+        expenseType: "one-time",
+        recipientMode: "all",
       },
-      ExpenseModel,
+      1,
+      {
+        ExpenseModel,
+        UserModel,
+      },
     );
 
     expect(ExpenseModel.create.calledWithMatch({
@@ -79,7 +102,12 @@ describe("expenseService", () => {
 
     const ExpenseModel = { find };
 
-    const result = await listHouseholdExpenses(1, ExpenseModel);
+    const UserModel = makeUserModel(members);
+
+    const result = await listHouseholdExpenses(1, {
+      ExpenseModel,
+      UserModel,
+    });
 
     expect(find.calledWith({ householdId: 1 })).to.equal(true);
     expect(result.expenses).to.have.length(1);
@@ -99,15 +127,34 @@ describe("expenseService", () => {
       splits: [],
     };
 
-    const lean = sinon.stub().resolves(updatedExpense);
-    const findOneAndUpdate = sinon.stub().returns({ lean });
-    const ExpenseModel = { findOneAndUpdate };
+    const existingExpense = {
+      ...updatedExpense,
+      paidByMemberIds: [1],
+    };
+
+    const findOne = sinon.stub().returns({
+      lean: sinon.stub().resolves(existingExpense),
+    });
+
+    const findOneAndUpdate = sinon.stub().returns({
+      lean: sinon.stub().resolves(updatedExpense),
+    });
+
+    const ExpenseModel = {
+      findOne,
+      findOneAndUpdate,
+    };
+
+    const UserModel = makeUserModel(members);
 
     const result = await settleExpense(
       1,
       "507f1f77bcf86cd799439011",
       2,
-      ExpenseModel,
+      {
+        ExpenseModel,
+        UserModel,
+      },
     );
 
     expect(findOneAndUpdate.calledWithMatch(
