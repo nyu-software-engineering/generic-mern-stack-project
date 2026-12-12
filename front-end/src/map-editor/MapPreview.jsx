@@ -2,6 +2,7 @@ import { useId, useRef, useState } from 'react'
 import { geoGraticule10, geoNaturalEarth1, geoPath } from 'd3-geo'
 import countries from './countries-110m.json'
 import { STYLES } from './editorData'
+import { clampOffset, clampZoom } from './mapView.js'
 
 const W = 840, H = 450
 const projection = geoNaturalEarth1().fitExtent([[10, 18], [830, 432]], countries)
@@ -10,7 +11,6 @@ const borders = countries.features.map((country) => ({
   id: country.id, name: country.properties.name, d: path(country),
 }))
 const graticule = path(geoGraticule10())
-const clamp = (value, min, max) => Math.max(min, Math.min(max, value))
 
 export default function MapPreview({ styleId, selectedCountries = [], interactive = false, onToggleCountry, onClearSelection, svgRef }) {
   const colors = STYLES.find((style) => style.id === styleId) || STYLES[0]
@@ -23,37 +23,42 @@ export default function MapPreview({ styleId, selectedCountries = [], interactiv
 
   function zoomBy(amount) {
     setView((v) => {
-      const zoom = clamp(v.zoom + amount, 1, 5)
-      return { zoom, x: clamp(v.x, -(zoom - 1) * W / 2, (zoom - 1) * W / 2), y: clamp(v.y, -(zoom - 1) * H / 2, (zoom - 1) * H / 2) }
+      const zoom = clampZoom(v.zoom + amount)
+      return { zoom, ...clampOffset(v, zoom, W, H) }
     })
   }
 
   function onPointerDown(event) {
-    if (!interactive || event.button !== 0) return
+    if (!interactive || event.button !== 0 || !event.isPrimary) return
     dragged.current = false
     if (view.zoom === 1) return
-    pointer.current = { startX: event.clientX, startY: event.clientY, x: view.x, y: view.y }
+    pointer.current = { id: event.pointerId, startX: event.clientX, startY: event.clientY, x: view.x, y: view.y }
   }
 
   function onPointerMove(event) {
-    if (!pointer.current || !(event.buttons & 1)) return
+    if (pointer.current?.id !== event.pointerId || !(event.buttons & 1)) return
     const start = pointer.current
     const { width, height } = event.currentTarget.getBoundingClientRect()
     if (!width || !height) return
     const dx = (event.clientX - start.startX) * W / width
     const dy = (event.clientY - start.startY) * H / height
-    if (Math.abs(dx) + Math.abs(dy) > 5) dragged.current = true
-    setView((v) => ({ ...v,
-      x: clamp(start.x + dx, -(v.zoom - 1) * W / 2, (v.zoom - 1) * W / 2),
-      y: clamp(start.y + dy, -(v.zoom - 1) * H / 2, (v.zoom - 1) * H / 2),
-    }))
+    if (!dragged.current && Math.abs(event.clientX - start.startX) + Math.abs(event.clientY - start.startY) <= 5) return
+    if (!dragged.current) {
+      dragged.current = true
+      event.currentTarget.setPointerCapture(event.pointerId)
+    }
+    setView((v) => ({ ...v, ...clampOffset({ x: start.x + dx, y: start.y + dy }, v.zoom, W, H) }))
+  }
+
+  function stopDrag(event) {
+    if (pointer.current?.id === event.pointerId) pointer.current = null
   }
 
   const svg = (
     <svg ref={svgRef} className="mm-world-map" viewBox={`0 0 ${W} ${H}`} xmlns="http://www.w3.org/2000/svg"
       role={interactive ? 'group' : 'img'} aria-label={interactive ? 'Interactive world map: select a country' : 'World map'}
-      onPointerDown={onPointerDown} onPointerMove={onPointerMove}
-      onPointerUp={() => { pointer.current = null }} onPointerCancel={() => { pointer.current = null }}>
+      onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerLeave={(event) => { if (!dragged.current) stopDrag(event) }}
+      onPointerUp={stopDrag} onPointerCancel={stopDrag} onLostPointerCapture={stopDrag}>
       <rect width={W} height={H} fill={colors.water} />
       <defs><clipPath id={clipId}><rect width={W} height={H} /></clipPath></defs>
       <g clipPath={`url(#${clipId})`}>
