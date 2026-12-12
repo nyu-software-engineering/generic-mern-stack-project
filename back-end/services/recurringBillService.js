@@ -1,5 +1,9 @@
 const RecurringBill = require("../models/RecurringBill");
 const Expense = require("../models/Expense");
+const User = require("../models/User");
+
+
+const { resolveRecipientSplits } = require("./expenseRecipientService");
 
 const toDto = (bill) => {
   const data = bill.toObject ? bill.toObject() : bill;
@@ -16,6 +20,7 @@ const toDto = (bill) => {
     lastChargedPeriod: data.lastChargedPeriod,
     createdAt: data.createdAt,
     updatedAt: data.updatedAt,
+    splits: data.splits || [],
   };
 };
 
@@ -41,7 +46,7 @@ const createCharge = async (
         kind: "recurring",
         frequency: "monthly",
         paidByMemberIds: [bill.payerId],
-        splits: [],
+        splits: bill.splits || [],
         recurringBillId: bill._id,
         chargePeriod: period,
       },
@@ -59,18 +64,43 @@ const createCharge = async (
 const createRecurringBill = async (
   householdId,
   form,
+  payerId,
   RecurringBillModel = RecurringBill,
   ExpenseModel = Expense,
+  UserModel = User,
   now = new Date(),
 ) => {
+  const recipients = await resolveRecipientSplits(
+    householdId,
+    form,
+    UserModel,
+  );
+
+  if (recipients.error) {
+    return recipients;
+  }
+
+  const normalizedPayerId = Number(payerId);
+  const payerBelongsToHousehold = recipients.members.some(
+    (member) => member.memberId === normalizedPayerId,
+  );
+
+  if (!payerBelongsToHousehold) {
+    return {
+      status: 403,
+      error: "You are not a member of this household",
+    };
+  }
+
   const bill = await RecurringBillModel.create({
     householdId: Number(householdId),
     name: form.name,
     description: form.description || "",
     amount: Number(form.amount),
-    payerId: Number(form.payerId),
+    payerId: normalizedPayerId,
     frequency: "monthly",
     active: true,
+    splits: recipients.splits,
   });
 
   const period = monthPeriod(now);

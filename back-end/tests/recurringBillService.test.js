@@ -11,6 +11,16 @@ const makeId = (value) => ({
   toString: () => value,
 });
 
+const makeUserModel = (members) => ({
+  find: sinon.stub().returns({
+    select: sinon.stub().returns({
+      sort: sinon.stub().returns({
+        lean: sinon.stub().resolves(members),
+      }),
+    }),
+  }),
+});
+
 const makeBill = (overrides = {}) => ({
   _id: makeId("507f1f77bcf86cd799439011"),
   householdId: 1,
@@ -18,6 +28,10 @@ const makeBill = (overrides = {}) => ({
   description: "Apartment rent",
   amount: 1200,
   payerId: 1,
+  splits: [
+    { memberId: 1, amount: 600 },
+    { memberId: 2, amount: 600 },
+  ],
   frequency: "monthly",
   active: true,
   lastChargedPeriod: null,
@@ -27,12 +41,62 @@ const makeBill = (overrides = {}) => ({
   ...overrides,
 });
 
+const members = [
+  { memberId: 1, firstName: "Ava", lastName: "Payer" },
+  { memberId: 2, firstName: "Ben", lastName: "Roommate" },
+];
+
 describe("recurringBillService", () => {
+
+  it("copies selected roommate splits into a future monthly charge", async () => {
+    const bill = makeBill({
+      lastChargedPeriod: "2026-11",
+      splits: [
+        { memberId: 1, amount: 600 },
+        { memberId: 2, amount: 600 },
+      ],
+    });
+
+    const RecurringBillModel = {
+      find: sinon.stub().resolves([bill]),
+    };
+
+    const ExpenseModel = {
+      findOneAndUpdate: sinon.stub().resolves({}),
+    };
+
+    await createMonthlyCharges(
+      new Date("2026-12-05T00:00:00.000Z"),
+      RecurringBillModel,
+      ExpenseModel,
+    );
+
+    expect(ExpenseModel.findOneAndUpdate.calledWithMatch(
+      {
+        recurringBillId: bill._id,
+        chargePeriod: "2026-12",
+      },
+      {
+        $setOnInsert: {
+          splits: [
+            { memberId: 1, amount: 600 },
+            { memberId: 2, amount: 600 },
+          ],
+        },
+      },
+    )).to.equal(true);
+  });
+
   it("saves a recurring template and creates its current-month charge", async () => {
     const bill = makeBill();
     const RecurringBillModel = {
       create: sinon.stub().resolves(bill),
     };
+    const UserModel = makeUserModel([
+      { memberId: 1, firstName: "Ava", lastName: "Payer" },
+      { memberId: 2, firstName: "Ben", lastName: "Roommate" },
+    ]);
+
     const ExpenseModel = {
       findOneAndUpdate: sinon.stub().resolves({}),
     };
@@ -43,10 +107,13 @@ describe("recurringBillService", () => {
         name: "Rent",
         description: "Apartment rent",
         amount: 1200,
-        payerId: 1,
+        recipientMode: "specific",
+        recipientMemberIds: [1, 2],
       },
+      1,
       RecurringBillModel,
       ExpenseModel,
+      UserModel,
       new Date("2026-12-05T00:00:00.000Z"),
     );
 
@@ -70,6 +137,10 @@ describe("recurringBillService", () => {
           name: "Rent",
           amount: 1200,
           paidByMemberIds: [1],
+          splits: [
+            { memberId: 1, amount: 600 },
+            { memberId: 2, amount: 600 },
+          ],
           recurringBillId: bill._id,
           chargePeriod: "2026-12",
         },

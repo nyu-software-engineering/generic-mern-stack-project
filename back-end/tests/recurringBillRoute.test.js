@@ -1,6 +1,7 @@
 const sinon = require("sinon");
 const chai = require("chai");
 const chaiHttp = require("chai-http");
+const { signToken } = require("../utils/token")
 
 const recurringBills = require("../services/recurringBillService");
 const app = require("../app");
@@ -14,11 +15,21 @@ const bill = {
   name: "Rent",
   description: "Apartment rent",
   amount: 1200,
-  payerId: 1,
+  recipientMode: "all",
   frequency: "monthly",
   active: true,
   lastChargedPeriod: "2026-12",
 };
+
+const authHeader = () => ({
+  Authorization: `Bearer ${signToken({
+    id: 1,
+    firstName: "Ava",
+    lastName: "Payer",
+    email: "ava@example.com",
+    householdIds: [1],
+  })}`,
+});
 
 describe("Recurring bill routes", () => {
   const originalListBills = recurringBills.listRecurringBills;
@@ -47,11 +58,12 @@ describe("Recurring bill routes", () => {
     const response = await chai
       .request(app)
       .post("/api/households/1/recurring-bills")
+      .set(authHeader())
       .send({
         name: "Rent",
         description: "Apartment rent",
         amount: "1200.00",
-        payerId: 1,
+        recipientMode: "all",
         frequency: "monthly",
       });
 
@@ -61,7 +73,7 @@ describe("Recurring bill routes", () => {
       name: "Rent",
       description: "Apartment rent",
       amount: 1200,
-      payerId: 1,
+      recipientMode: "all",
       frequency: "monthly",
     })).to.equal(true);
   });
@@ -73,10 +85,11 @@ describe("Recurring bill routes", () => {
     const response = await chai
       .request(app)
       .post("/api/households/1/recurring-bills")
+      .set(authHeader())
       .send({
         name: "Rent",
         amount: "0",
-        payerId: 1,
+        recipientMode: "all",
         frequency: "monthly",
       });
 
@@ -94,10 +107,11 @@ describe("Recurring bill routes", () => {
     const response = await chai
       .request(app)
       .post("/api/households/1/recurring-bills")
+      .set(authHeader())
       .send({
         name: "Rent",
         amount: "1200.00",
-        payerId: 1,
+        recipientMode: "all",
         frequency: "weekly",
       });
 

@@ -1,4 +1,5 @@
 const { body, param, validationResult } = require("express-validator");
+const { recipientValidators } = require("./recipientValidators");
 
 const rejectValidationErrors = (req, res, next) => {
   const result = validationResult(req);
@@ -46,14 +47,11 @@ const createRecurringBillValidators = [
     .withMessage("Amount must be greater than zero")
     .toFloat(),
 
-  body("payerId")
-    .isInt({ min: 1 })
-    .withMessage("payerId must be a positive integer")
-    .toInt(),
-
   body("frequency")
     .equals("monthly")
     .withMessage("Frequency must be monthly"),
+  
+  ...recipientValidators,
 
   rejectValidationErrors,
 ];

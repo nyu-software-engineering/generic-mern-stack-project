@@ -1,4 +1,5 @@
 const { body, param, validationResult } = require("express-validator");
+const { recipientValidators } = require("./recipientValidators");
 
 const rejectValidationErrors = (req, res, next) => {
   const result = validationResult(req);
@@ -48,10 +49,11 @@ const createExpenseValidators = [
     .withMessage("Amount must be greater than zero")
     .toFloat(),
 
-  body("payerId")
-    .isInt({ min: 1 })
-    .withMessage("payerId must be a positive integer")
-    .toInt(),
+    body("expenseType")
+      .isIn(["one-time", "other"])
+      .withMessage("Expense type must be One-time expense or Other"),
+
+    ...recipientValidators,
 
   rejectValidationErrors,
 ];
@@ -67,11 +69,6 @@ const settleExpenseValidators = [
   param("expenseId")
     .isMongoId()
     .withMessage("expenseId must be a valid MongoDB ID"),
-
-  body("memberId")
-    .isInt({ min: 1 })
-    .withMessage("memberId must be a positive integer")
-    .toInt(),
 
   rejectValidationErrors,
 ];

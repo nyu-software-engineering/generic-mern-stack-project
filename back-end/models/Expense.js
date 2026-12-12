@@ -42,7 +42,7 @@ const expenseSchema = new mongoose.Schema(
     kind: {
       type: String,
       required: true,
-      enum: ["one-time", "recurring"],
+      enum: ["one-time", "recurring", "other"],
       default: "one-time",
     },
     frequency: {

@@ -10,6 +10,7 @@ const recurringBillSchema = new mongoose.Schema(
     frequency: { type: String, enum: ["monthly"], default: "monthly" },
     active: { type: Boolean, default: true },
     lastChargedPeriod: { type: String, default: null },
+    splits: {type: [{memberId: {type: Number, required: true,}, amount: {type: Number, required: true, min: 0,},},], default: [],},
   },
   { timestamps: true },
 );

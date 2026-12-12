@@ -13,7 +13,10 @@ const EMPTY_FORM = {
   name: "",
   description: "",
   amount: "",
-}
+  expenseType: "one-time",
+  recipientMode: "all",
+  recipientMemberIds: [],
+};
 import Header from '../../components/Header';
 
 const ExpenseList = () => {
@@ -28,7 +31,7 @@ const ExpenseList = () => {
   const [formErrors, setFormErrors] = useState({})
   const [pageError, setPageError] = useState("")
   const [settlementError, setSettlementError] = useState("")
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(Boolean(householdId))
   const [creating, setCreating] = useState(false)
   const [settlingExpenseId, setSettlingExpenseId] = useState(null)
 
@@ -36,9 +39,40 @@ const ExpenseList = () => {
     (expense) => expense.id === selectedExpenseId,
   )
 
+  const expenseTypeLabel = {
+    "one-time": "One-time expense",
+    recurring: "Recurring",
+    other: "Other",
+  };
+
+  const isLiableForExpense = (expense) => {
+    if (expense.splits?.length > 0) {
+      return expense.splits.some(
+        (split) => Number(split.memberId) === Number(currentUser?.id),
+      );
+    }
+
+    return members.some(
+      (member) => Number(member.id) === Number(currentUser?.id),
+    );
+  };
+
+  const selectedRecipientNames = (expense) => {
+    const liableIds =
+      expense.splits?.length > 0
+        ? expense.splits.map((split) => Number(split.memberId))
+        : members.map((member) => Number(member.id));
+
+    return members
+      .filter((member) => liableIds.includes(Number(member.id)))
+      .map((member) => `${member.firstName} ${member.lastName}`);
+  };
+
   const unpaidExpenses = expenses.filter(
-    (expense) => !expense.paidByMemberIds.includes(currentUser?.id),
-  )
+    (expense) =>
+      isLiableForExpense(expense) &&
+      !expense.paidByMemberIds.includes(currentUser?.id),
+  );
 
   const memberName = (memberId) => {
     const member = members.find((currentMember) => currentMember.id === memberId)
@@ -50,7 +84,6 @@ const ExpenseList = () => {
 
   useEffect(() => {
     if (!householdId) {
-      setLoading(false)
       return
     }
 
@@ -81,6 +114,16 @@ const ExpenseList = () => {
   const handleSubmit = async (event) => {
     event.preventDefault()
 
+    if (
+      formData.recipientMode === "specific" &&
+      formData.recipientMemberIds.length === 0
+    ) {
+      setFormErrors({
+        recipientMemberIds: "Choose at least one roommate",
+      });
+      return;
+    }
+
     setCreating(true)
     setFormErrors({})
     setPageError("")
@@ -89,7 +132,6 @@ const ExpenseList = () => {
       const result = await createHouseholdExpense(
         householdId,
         formData,
-        currentUser.id,
       )
 
       if (result.errors) {
@@ -102,9 +144,12 @@ const ExpenseList = () => {
         return
       }
 
-      setExpenses((currentExpenses) => [...currentExpenses, result.expense])
-      setSelectedExpenseId(result.expense.id)
-      setFormData(EMPTY_FORM)
+      const data = await getHouseholdExpenses(householdId);
+
+      setExpenses(data.expenses);
+      setMembers(data.members ?? []);
+      setSelectedExpenseId(result.expense?.id ?? null);
+      setFormData(EMPTY_FORM);
     } catch {
       setPageError("Could not create the one-time expense. Please try again.")
     } finally {
@@ -120,7 +165,6 @@ const ExpenseList = () => {
       const result = await settleExpense(
         householdId,
         expenseId,
-        currentUser.id,
       )
 
       if (result.error) {
@@ -139,6 +183,16 @@ const ExpenseList = () => {
       setSettlingExpenseId(null)
     }
   }
+
+  const handleRecipientChange = (memberId) => {
+    setFormData((currentForm) => ({
+      ...currentForm,
+      recipientMemberIds: currentForm.recipientMemberIds.includes(memberId)
+        ? currentForm.recipientMemberIds.filter((id) => id !== memberId)
+        : [...currentForm.recipientMemberIds, memberId],
+    }));
+  };
+
 
   return (
     <div className="mainContainer">
@@ -223,9 +277,12 @@ const ExpenseList = () => {
             </p>
             <p>
               <strong>Type:</strong>{" "}
-              {selectedExpense.kind === "recurring"
-                ? "Recurring Bill"
-                : "One-Time Expense"}
+              {expenseTypeLabel[selectedExpense.kind] || "One-time expense"}
+            </p>
+
+            <p>
+              <strong>Shared with:</strong>{" "}
+              {selectedRecipientNames(selectedExpense).join(", ")}
             </p>
 
             {selectedExpense.frequency && (
@@ -298,6 +355,83 @@ const ExpenseList = () => {
               <p className="field-error">{formErrors.amount}</p>
             )}
           </div>
+
+          <fieldset className="expenseChoiceGroup">
+            <legend className="expenseLabel">Expense Type</legend>
+
+            {[
+              ["one-time", "One-time expense"],
+              ["recurring", "Recurring"],
+              ["other", "Other"],
+            ].map(([value, label]) => (
+              <label className="expenseChoice" key={value}>
+                <input
+                  type="radio"
+                  name="expenseType"
+                  value={value}
+                  checked={formData.expenseType === value}
+                  onChange={handleInputChange}
+                />
+                {label}
+              </label>
+            ))}
+          </fieldset>
+
+          <fieldset className="expenseChoiceGroup">
+            <legend className="expenseLabel">Who needs to pay?</legend>
+
+            <label className="expenseChoice">
+              <input
+                type="radio"
+                name="recipientMode"
+                value="all"
+                checked={formData.recipientMode === "all"}
+                onChange={() =>
+                  setFormData((currentForm) => ({
+                    ...currentForm,
+                    recipientMode: "all",
+                    recipientMemberIds: [],
+                  }))
+                }
+              />
+              All roommates
+            </label>
+
+            <label className="expenseChoice">
+              <input
+                type="radio"
+                name="recipientMode"
+                value="specific"
+                checked={formData.recipientMode === "specific"}
+                onChange={() =>
+                  setFormData((currentForm) => ({
+                    ...currentForm,
+                    recipientMode: "specific",
+                  }))
+                }
+              />
+              Specific roommates
+            </label>
+
+            {formData.recipientMode === "specific" && (
+              <div className="recipientCheckboxes">
+                {members.map((member) => (
+                  <label className="recipientCheckbox" key={member.id}>
+                    <input
+                      type="checkbox"
+                      checked={formData.recipientMemberIds.includes(member.id)}
+                      onChange={() => handleRecipientChange(member.id)}
+                    />
+                    {member.firstName} {member.lastName}
+                  </label>
+                ))}
+              </div>
+            )}
+
+            {formErrors.recipientMemberIds && (
+              <p className="field-error">{formErrors.recipientMemberIds}</p>
+            )}
+          </fieldset>
 
           <button type="submit" className="primaryButton" disabled={creating}>
             {creating ? "Submitting..." : "Submit Expense"}

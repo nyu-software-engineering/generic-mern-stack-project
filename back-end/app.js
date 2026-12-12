@@ -504,13 +504,19 @@ app.get(
 
 app.post(
   "/api/households/:householdId/recurring-bills",
+  requireAuth,
   createRecurringBillValidators,
   async (req, res, next) => {
     try {
       const result = await recurringBillService.createRecurringBill(
         req.params.householdId,
         req.body,
+        req.user.id,
       );
+
+      if (result.error) {
+        return res.status(result.status).json({ error: result.error });
+      }
 
       return res.status(201).json(result);
     } catch (error) {
@@ -562,12 +568,23 @@ app.post(
 
 app.get(
   "/api/households/:householdId/expenses",
+  requireAuth,
   listExpenseValidators,
   async (req, res, next) => {
     try {
       const result = await expenseService.listHouseholdExpenses(
         req.params.householdId,
       );
+
+      const isMember = result.members.some(
+        (member) => member.id === req.user.id,
+      );
+
+      if (!isMember) {
+        return res.status(403).json({
+          error: "You are not a member of this household",
+        });
+      }
 
       return res.json(result);
     } catch (error) {
@@ -578,13 +595,19 @@ app.get(
 
 app.post(
   "/api/households/:householdId/expenses",
+  requireAuth,
   createExpenseValidators,
   async (req, res, next) => {
     try {
       const result = await expenseService.createHouseholdExpense(
         req.params.householdId,
         req.body,
+        req.user.id,
       );
+
+      if (result.error) {
+        return res.status(result.status).json({ error: result.error });
+      }
 
       return res.status(201).json(result);
     } catch (error) {
@@ -595,13 +618,14 @@ app.post(
 
 app.post(
   "/api/households/:householdId/expenses/:expenseId/settlements",
+  requireAuth,
   settleExpenseValidators,
   async (req, res, next) => {
     try {
       const result = await expenseService.settleExpense(
         req.params.householdId,
         req.params.expenseId,
-        req.body.memberId,
+        req.user.id,
       );
 
       if (result.error) {
