@@ -245,6 +245,95 @@ describe("[Elize] Events API #108", function () {
     expect(response.body).to.deep.equal([]);
   });
 
+
+  it("normalizes category case and surrounding whitespace", async () => {
+    const response = await get("/api/events")
+      .query({ category: "  sPoRtS  " });
+
+    expect(response.status).to.equal(200);
+    expect(response.body.map((event) => event.id))
+      .to.deep.equal(["event-1"]);
+  });
+
+  it("trims surrounding whitespace from date filters", async () => {
+    const response = await get("/api/events")
+      .query({ date: "  2026-11-25  " });
+
+    expect(response.status).to.equal(200);
+    expect(response.body.map((event) => event.id))
+      .to.deep.equal(["event-1"]);
+  });
+
+  it("ignores whitespace-only category and date filters", async () => {
+    const response = await get("/api/events")
+      .query({ category: "   ", date: "   " });
+
+    expect(response.status).to.equal(200);
+    expect(response.body.map((event) => event.id))
+      .to.have.members(["event-1", "event-2"]);
+  });
+
+  it("returns no events for unsupported categories", async () => {
+    const response = await get("/api/events")
+      .query({ category: "UnsupportedCategory" });
+
+    expect(response.status).to.equal(200);
+    expect(response.body).to.deep.equal([]);
+  });
+
+  it("combines category and date filters independently of search", async () => {
+    const matchingResponse = await get("/api/events")
+      .query({ category: "Sports", date: "2026-11-25" });
+
+    expect(matchingResponse.status).to.equal(200);
+    expect(matchingResponse.body.map((event) => event.id))
+      .to.deep.equal(["event-1"]);
+
+    const mismatchingResponse = await get("/api/events")
+      .query({ category: "Games", date: "2026-11-25" });
+
+    expect(mismatchingResponse.status).to.equal(200);
+    expect(mismatchingResponse.body).to.deep.equal([]);
+  });
+
+  it("filters by the event-local date across time zones", async () => {
+    await Event.updateOne(
+      { _id: "event-1" },
+      {
+        $set: {
+          date: "2026-11-25",
+          startTime: "23:00",
+          endTime: "23:59",
+          timezone: "America/Los_Angeles",
+        },
+      }
+    );
+
+    const localDateResponse = await get("/api/events")
+      .query({ category: "Sports", date: "2026-11-25" });
+
+    expect(localDateResponse.status).to.equal(200);
+    expect(localDateResponse.body.map((event) => event.id))
+      .to.deep.equal(["event-1"]);
+
+    const nextDateResponse = await get("/api/events")
+      .query({ category: "Sports", date: "2026-11-26" });
+
+    expect(nextDateResponse.status).to.equal(200);
+    expect(nextDateResponse.body).to.deep.equal([]);
+  });
+
+  it("rejects repeated date parameters", async () => {
+    const response = await get(
+      "/api/events?date=2026-11-25&date=2026-11-26"
+    );
+
+    expect(response.status).to.equal(400);
+    expect(response.body.error.code)
+      .to.equal("VALIDATION_ERROR");
+  });
+
+
   it("rejects impossible dates", async () => {
     const response = await get("/api/events?date=2026-02-30");
 
