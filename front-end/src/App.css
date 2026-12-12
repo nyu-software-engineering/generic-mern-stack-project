@@ -96,9 +96,21 @@
   text-decoration: underline;
 }
 
-.auth-error {
+.form-box .auth-error {
   color: #dc2626;
   font-size: 14px;
   margin-top: 15px;
   text-align: center;
+}
+
+.form-box .auth-success {
+  color: #15803d;
+  font-size: 14px;
+  margin-top: 15px;
+  text-align: center;
+}
+
+.form-box,
+.form-box * {
+  box-sizing: border-box;
 }
