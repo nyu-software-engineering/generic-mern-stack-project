@@ -15,6 +15,11 @@ if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
   process.exit(1)
 }
 
+if (!process.env.MONGODB_URI?.trim()) {
+  console.error('Set MONGODB_URI in back-end/.env. MapMaker needs MongoDB to save maps and accounts.')
+  process.exit(1)
+}
+
 const port = process.env.PORT || 3001
 
 let anthropic = null
@@ -26,13 +31,8 @@ if (process.env.ANTHROPIC_API_KEY) {
 }
 
 try {
-  const connected = await connectToDatabase(process.env.MONGODB_URI)
-
-  if (connected) {
-    console.log('MongoDB connected.')
-  } else {
-    console.log('MongoDB not configured. Using existing in-memory storage.')
-  }
+  await connectToDatabase(process.env.MONGODB_URI)
+  console.log('MongoDB connected.')
 
   createApp(process.env.JWT_SECRET, anthropic).listen(port, () => {
     console.log(`MapMaker API running at http://localhost:${port}`)

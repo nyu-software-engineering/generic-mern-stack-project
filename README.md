@@ -59,7 +59,7 @@ The app needs a MongoDB Atlas database. Add a `MONGODB_URI=` line with the datab
 
 AI country answers use the Claude API. To turn them on, add an `ANTHROPIC_API_KEY=` line with a key to `back-end/.env` and run `npm install` in `back-end`. If without a key, the app still runs, but the search page says that AI answers are turned off. Or you can use `npm test` which uses a fake AI and doesn't need a key.
 
-Users and maps are stored in MongoDB through mongoose and are still there after a restart. Without `MONGODB_URI`, the map pages do not work. Chat returns a mock response.
+Users and maps are stored in MongoDB through mongoose and are still there after a restart. The backend refuses to start without `MONGODB_URI` so users cannot accidentally create accounts in temporary storage. Automated tests still run without MongoDB. Chat returns a mock response.
 
 Sharing only saves collaborator email addresses on the map in MongoDB; it does not grant another account access yet.
 
