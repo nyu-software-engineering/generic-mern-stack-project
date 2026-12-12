@@ -1,0 +1,265 @@
+.logoButton {
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  width: auto;
+  min-height: auto;
+  height: auto;
+}
+.manageMembersSubheader {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin: 8px 0 0;
+
+}
+.manageMembersSubheader .textField {
+  flex: 1;
+}
+.household-dashboard-container {
+  background-color: #C9CAD9;
+    width: dynamic;
+    min-height: 750px;
+    /* align-items: center; */
+    margin: auto;
+    border-color: #576490;
+    border-radius: 15px;
+    border: 10px solid #576490;
+}
+
+.household-dashboard-container h1 {
+  margin: 50px 0 100px;
+}
+
+.headerLogo {
+  width: 120px;
+  height: auto;
+  object-fit: contain;
+  display: block;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.headerLogo:hover {
+  transform: scale(1.03);
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  text-align: left;
+  font-size: 10px;
+  font-weight: normal;
+}
+
+.logoButton {
+  font-size: 18px;
+  margin: 0;
+  line-height: 1.2;
+}
+
+.backButton {
+  font-size: 12px;
+  padding: 6px 10px;
+}
+
+.membersListContainer {
+  background-color: #a3bcf9;
+  width: 70%;
+  min-height: 500px;
+  margin-top: 30px;
+  margin: auto;
+  border-color: #576490;
+  border-radius: 15px;
+  border: 10px solid #576490;
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 12px;
+}
+
+.sectionHeader .fieldText {
+  margin: 0;
+  text-align: left;
+  flex: 1;
+  
+}
+.memberQuickInfo{
+  margin: 0;
+  white-space: nowrap;
+  padding-left: 7px;
+  font-weight: 600;
+  color: var(--slate);
+}
+.manageMembersButton {
+  margin-left: auto;
+}
+
+.fieldText {
+  text-align: center;
+  padding: 10px;
+  margin: 0;
+  font-weight: 600;
+  color: var(--slate);
+}
+
+.textInput {
+  width: 90%;
+  aspect-ratio: 15/1;
+  border-radius: 5px;
+}
+
+.membersList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.dashboardMembers {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.membersItem {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #576490;
+  background-color: #c9cad9;
+  text-align: left;
+  cursor: pointer;
+}
+
+.assetsContainer {
+  background-color: #a3bcf9;
+  width: 70%;
+  min-height: 500px;
+  margin: auto;
+  border-color: #576490;
+  border-radius: 15px;
+  border: 10px solid #576490;
+}
+
+.assetsList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.assetQuickInfo {
+  text-align: center;
+  margin: 4px 0 0;
+  font-weight: 600;
+  color: var(--slate);
+}
+
+.viewsAssetsButton {
+  /* background-color: #7796CB; */
+  width: 50%;
+}
+.viewsAssetsButton:hover {
+  background-color: #7796cb;
+}
+.dashboardGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0 32px;
+}
+
+.dashboardGrid .membersListContainer,
+.dashboardGrid .assetsContainer {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+}
+
+.moveOutOverlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 1000;
+}
+    
+.moveOutModal {
+  width: 100%;
+  max-width: 480px;
+  background: #ffffff;
+  border: 4px solid var(--slate);
+  padding: 20px;
+  box-sizing: border-box;
+}
+    
+.moveOutList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0 16px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+    
+.moveOutItemRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  background: var(--sky);
+  border: 2px solid var(--slate);
+  color: var(--slate);
+  cursor: pointer;
+}
+    
+.moveOutActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+    
+.moveOutError {
+  color: #b91c1c;
+  text-align: center;
+  margin: 8px 0;
+}
+
+.moveOutItemInfo {
+  display: flex;
+  flex-direction: column;
+}
+
+.moveOutItemTitle {
+  font-weight: 600;
+}
+
+.moveOutItemOwners {
+  font-size: 0.85rem;
+}
+.dashboardButton {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 8px;
+}

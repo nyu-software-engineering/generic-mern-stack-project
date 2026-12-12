@@ -1,19 +1,58 @@
-# Project Repository
+# SplitLease
 
-This repository will be used for team projects.
+SplitLease is a communal financial and physical asset ledger designed for shared apartments. The platform acts as a centralized dashboard which helps track shared household assets, log shared expenses, calculate depreciation, manage move out buyouts, and establish roommate protocols.
 
-Several sets of instructions are included in this repository. They should each be treated as separate assignments with their own due dates and sets of requirements.
+## Product Vision Statement
 
-1. See the [App Map & Wireframes](instructions-0a-app-map-wireframes.md) and [Prototyping](./instructions-0b-prototyping.md) instructions for the requirements of the initial user experience design of the app.
+To provide roommates with a transparent, unified system for managing shared expenses and physical assets, eliminating financial ambiguity during a lease term and simplifying the equity distribution process during move-outs during shared residential or commercial space.
 
-1. Delete the contents of this file and replace with the contents of a proper README.md, as described in the [project setup instructions](./instructions-0c-project-setup.md)
+**Minimum Viable Product**
+The MVP provides the essential function to organize shared spaces.
 
-1. See the [Sprint Planning instructions](instructions-0d-sprint-planning.md) for the requirements of Sprint Planning for each Sprint.
+- **Space & Member Management**
+  - **Feature:** Secure user authentication (Login/Registration).
+  - **Feature:** Create a new shared space (Household) or join an existing one using an auto generated invite code.
+  - **Feature:** Manage members and user profiles, including preferred payment links.
+- **Financial Tracking**
+  - **Feature:** Log new shared bills and operating expenses.
+  - **Feature:** View monthly expense summaries detailing amounts paid and amounts due per member.
+- **Asset Ledger**
+  - **Feature:** View a centralized list of shared physical assets (e.g. apartment furniture, studio equipment).
+  - **Feature:** Add new physical assets with associated costs and descriptions.
+- **Co-tenant Protocols**
+  - **Feature:** Propose new household rules or agreements.
+  - **Feature:** Review, approve, or request changes to pending protocols across the group.
 
-1. See the [Front-End Development instructions](./instructions-1-front-end.md) for the requirements of the initial Front-End Development.
+## Team
 
-1. See the [Back-End Development instructions](./instructions-2-back-end.md) for the requirements of the initial Back-End Development.
+- Victor Derani – [GitHub Profile](https://github.com/VictorDerani04)
+- Haelyn Ryoo – [GitHub Profile](https://github.com/haelynr)
+- James Shin – [GitHub Profile](https://github.com/jamesshin46)
+- Yazid Alhamed – [GitHub Profile](https://github.com/Dizay-53)
+- Adam Mekrami – [GitHub Profile](https://github.com/adammekrami)
 
-1. See the [Database Integration instructions](./instructions-3-database.md) for the requirements of integrating a database into the back-end.
+## Project History & Contributing
 
-1. See the [Deployment instructions](./instructions-4-deployment.md) for the requirements of deploying an app.
+SplitLease was conceptualized by a five person developer team during the Fall 2026 semester to address the common financial and communication friction points experienced in shared leases.
+
+Contributions are welcome! Please review our contributing guidelines before submitting pull requests or opening issues.
+
+- [How to Contribute (CONTRIBUTING.md)](./CONTRIBUTING.md)
+
+## Building and Testing
+
+_SplitLease is currently in Week 1 of Sprint 0. As the project is in the initial design and wireframing phase, no source code has been committed yet._
+
+Once the MERN (MongoDB, Express, React, Node.js) stack foundation is initialized, this section will be updated with comprehensive documentation.
+
+## Project Documentation & Links
+
+- **App Map & User Flows:** Refer to [UX-DESIGN.md](./UX-DESIGN.md) for a comprehensive breakdown of application pages, including the Household Dashboard, Asset List, and Protocols pages.
+- **Static Wireframes:** Refer to [SplitLease WireFrame](<./SplitLease%20Wireframe%20(1).png>) for visual UI layouts.
+- **Interactive Prototype:** View our mobile design on [Figma](https://www.figma.com/design/VO1pP1VP3VoojZfSfaGHOi/SplitLease-Wireframe?node-id=0-1&t=Sj07zKpfjAVpqvRv-1).
+- **Project Repository:** [SplitLease GitHub Repo](https://github.com/agile-students-fall2026/generic-mern-stack-project-SplitLease/tree/master)
+
+## Login Details
+
+Username: demo@splitlease.com
+Password: password123

@@ -1,0 +1,142 @@
+.logoButton {
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.headerLogo {
+  width: 120px;
+  height: auto;
+  object-fit: contain;
+  display: block;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.headerLogo:hover {
+  transform: scale(1.03);
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  text-align: left;
+  font-size: 10px;
+  font-weight: normal;
+}
+
+.backButton {
+  font-size: 12px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+.expense-error,
+.field-error {
+  color: #8f1d1d;
+  font-weight: 600;
+}
+
+.expenseActions {
+  display: flex;
+  justify-content: center;
+  margin-top: 16px;
+}
+
+.expenseRows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.expenseSettleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.expenseRowName {
+  flex: 1;
+  padding: 0;
+  background: none;
+  border: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.expenseSettleButton {
+  padding: 6px 14px;
+  font-size: 14px;
+}
+.expenseDetails p {
+  margin: 8px 0;
+  color: var(--slate);
+}
+.expenseSubheading {
+  margin: 16px 0 8px;
+  font-size: 18px;
+  color: var(--slate);
+}
+
+.paidMembersList {
+  margin: 8px 0;
+  color: var(--slate);
+}
+
+.expenseForm {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.expenseLabel {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 600;
+  color: var(--slate);
+}
+
+.expenseForm textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+
+.expenseActions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.expenseChoiceGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.expenseChoice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--slate);
+  cursor: pointer;
+}
+
+.recipientCheckboxes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 4px 0 0 24px;
+}
+
+.recipientCheckbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--slate);
+  cursor: pointer;
+}

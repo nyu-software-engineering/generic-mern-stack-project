@@ -1,0 +1,51 @@
+.createHouseholdContainer {
+  background-color: #c9cad9;
+  width: 560px;
+  aspect-ratio: 1/1;
+  /* align-items: center; */
+  margin: auto;
+  border-color: #576490;
+  border-radius: 15px;
+  border: 10px solid #576490;
+}
+.textInput {
+  width: 90%;
+  aspect-ratio: 15/1;
+  border-radius: 5px;
+}
+.inputFieldContainer {
+  justify-items: center;
+  align-items: center;
+}
+.createButton {
+  /* background-color: #7796CB; */
+  width: 50%;
+}
+.createButton:hover {
+  background-color: #7796cb;
+}
+.fieldText {
+  justify-self: start;
+  padding: 10px;
+}
+.createHouseholdError {
+  color: #b3261e;
+  font-size: 0.9rem;
+  margin: 6px 0 0;
+}
+.createButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.inviteCodeBox {
+  font-size: 2rem;
+  font-weight: bold;
+  letter-spacing: 6px;
+  background-color: #ffffff;
+  color: #576490;
+  border: 3px dashed #576490;
+  border-radius: 10px;
+  padding: 12px 20px;
+  margin: 10px auto 20px;
+  width: fit-content;
+}
