@@ -95,6 +95,16 @@ export default function EditProfile() {
       return;
     }
 
+    if (!name.trim()) {
+      setError("Please enter your full name.");
+      return;
+    }
+
+    if (!username.trim()) {
+      setError("Please choose a username.");
+      return;
+    }
+
     submit(
       (signal) => updateProfile(userId, fields, signal),
       (profile) => {
@@ -122,7 +132,7 @@ export default function EditProfile() {
         <Icon name="back" /> My Profile
       </Link>
       <h1 className="doin-page-title">Edit Profile</h1>
-      <form className="edit-profile-form" onSubmit={handleSubmit}>
+      <form className="edit-profile-form" onSubmit={handleSubmit} noValidate>
         <div className="doin-form-card">
           <fieldset className="doin-form-group">
             <legend>Profile information</legend>
