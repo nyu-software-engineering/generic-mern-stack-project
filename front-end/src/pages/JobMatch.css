@@ -1,8 +1,8 @@
 .job-match-summary {
   padding: var(--space-4);
   margin-top: var(--space-6);
-  border: 1px solid #e1d8ba;
-  background: #faf8ef;
+  border: 1px solid var(--color-panel-border);
+  background: var(--color-panel);
   overflow-wrap: anywhere;
 }
 
@@ -59,7 +59,7 @@
 }
 
 .job-match-dialog::backdrop {
-  background: rgb(32 35 40 / 45%);
+  background: color-mix(in srgb, var(--color-text) 45%, transparent);
 }
 
 .match-popup {

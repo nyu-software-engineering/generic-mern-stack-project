@@ -1,5 +1,5 @@
 .browse-jobs {
-  color: #202328;
+  color: var(--color-text);
   min-width: 0;
 }
 
@@ -17,7 +17,7 @@
 .browse-heading p,
 .browse-loading p {
   margin: 0;
-  color: #555b64;
+  color: var(--color-muted);
   font-size: 0.875rem;
 }
 
@@ -32,20 +32,20 @@
 .job-card {
   display: block;
   padding: 16px;
-  border: 1px solid #d4d7db;
-  background: #fff;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
   color: inherit;
   text-decoration: none;
   overflow-wrap: anywhere;
 }
 
 .job-card:hover {
-  border-color: #7b5900;
+  border-color: var(--color-focus);
 }
 
 .job-card:focus-visible,
 .browse-state button:focus-visible {
-  outline: 3px solid #7b5900;
+  outline: 3px solid var(--color-focus);
   outline-offset: 3px;
 }
 
@@ -74,7 +74,7 @@
 }
 
 .job-location {
-  color: #555b64;
+  color: var(--color-muted);
 }
 
 .job-card-facts {
@@ -92,14 +92,14 @@
 
 .job-card-facts .job-match {
   padding: 3px 7px;
-  background: #f6edcc;
-  color: #634900;
+  background: var(--color-accent-surface);
+  color: var(--color-accent-text);
   font-weight: 600;
 }
 
 .browse-state {
   padding: 24px 0;
-  border-top: 1px solid #d4d7db;
+  border-top: 1px solid var(--color-border);
 }
 
 .browse-state h2 {
@@ -109,7 +109,7 @@
 
 .browse-state p {
   margin: 0;
-  color: #555b64;
+  color: var(--color-muted);
   line-height: 1.5;
 }
 
@@ -117,16 +117,16 @@
   min-height: 44px;
   margin-top: 16px;
   padding: 10px 16px;
-  border: 1px solid #202328;
+  border: 1px solid var(--color-text);
   border-radius: 0;
-  background: #202328;
-  color: #fff;
+  background: var(--color-text);
+  color: var(--color-surface);
   font: inherit;
   cursor: pointer;
 }
 
 .browse-state button:active {
-  background: #444950;
+  background: var(--color-hover);
 }
 
 .browse-loading > div {
@@ -138,7 +138,7 @@
 .browse-loading span {
   display: block;
   min-height: 120px;
-  background: #f0f1f2;
+  background: var(--color-border);
 }
 
 .browse-controls {
@@ -184,7 +184,7 @@
 .filter-chip {
   min-height: 44px;
   padding: 8px 12px;
-  border: 1px solid #e1d8ba;
+  border: 1px solid var(--color-panel-border);
   border-radius: 0;
   background: var(--color-accent-surface);
   color: var(--color-accent-text);

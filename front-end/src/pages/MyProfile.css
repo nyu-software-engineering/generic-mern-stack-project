@@ -15,8 +15,8 @@
     width: 72px;
     height: 72px;
     object-fit: cover;
-    border: 1px solid #d4d7db;
-    background: #f6edcc;
+    border: 1px solid var(--color-border);
+    background: var(--color-accent-surface);
 }
 
 .profile-name,
@@ -30,7 +30,7 @@
 }
 
 .profile-email {
-    color: #555b64;
+    color: var(--color-muted);
     font-size: 0.875rem;
 }
 
@@ -72,22 +72,22 @@
 
 .profile-resume label span,
 .profile-resume li {
-    color: #555b64;
+    color: var(--color-muted);
     font-size: 0.875rem;
     font-weight: 400;
 }
 
 .profile-resume input:focus-visible,
 .profile-resume button:focus-visible {
-    outline: 3px solid #7b5900;
+    outline: 3px solid var(--color-focus);
     outline-offset: 2px;
 }
 
 .profile-card {
     margin-bottom: 12px;
     padding: 16px;
-    border: 1px solid #d4d7db;
-    background: #ffffff;
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
 }
 
 .profile-card h2 {
@@ -97,7 +97,7 @@
 
 .profile-card p {
     margin: 0;
-    color: #555b64;
+    color: var(--color-muted);
     font-size: 0.875rem;
 }
 
@@ -112,8 +112,8 @@
 
 .profile-tags li {
     padding: 3px 7px;
-    border: 1px solid #d4d7db;
-    background: #ffffff;
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
     font-size: 0.875rem;
 }
 

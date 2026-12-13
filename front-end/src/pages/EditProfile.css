@@ -29,15 +29,15 @@
   width: 72px;
   height: 72px;
   object-fit: cover;
-  border: 1px solid #d4d7db;
-  background: #f6edcc;
+  border: 1px solid var(--color-border);
+  background: var(--color-accent-surface);
 }
 
 .edit-card {
   margin-bottom: 12px;
   padding: 16px;
-  border: 1px solid #d4d7db;
-  background: #ffffff;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
 }
 
 .edit-card h2 {
@@ -61,7 +61,7 @@
 
 .edit-hint {
   margin: 8px 0 0;
-  color: #555b64;
+  color: var(--color-muted);
   font-size: 0.75rem;
 }
 
@@ -76,9 +76,9 @@
 
 .edit-profile .skill-tags button {
   padding: 3px 7px;
-  border: 1px solid #d4d7db;
-  background: #ffffff;
-  color: #202328;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
   font: inherit;
   font-size: 0.875rem;
   cursor: pointer;
@@ -104,7 +104,7 @@
 
 .edit-error {
   margin: 12px 0 0;
-  color: #202328;
+  color: var(--color-text);
 }
 
 .photo-dialog {
@@ -118,8 +118,8 @@
   max-width: 360px;
   margin: 10vh auto 0;
   padding: 16px;
-  border: 1px solid #d4d7db;
-  background: #ffffff;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
 }
 
 .photo-panel .ui-button {

@@ -79,6 +79,28 @@ Remaining findings:
 - Deadline tabs (This Month/All), search and filtered results, discussion-topic results, and empty-data behavior need explicit state coverage review alongside the deferred result screens. Browse shows four example cards for 24 opportunities; document or demonstrate how the remaining items are reached. If Home lists should also be limited to two, its current three-deadline example needs a separate adjustment.
 - The Figma prototype was refreshed on October 26 with all 24 screens, the phone viewport, scrolling, and rebuilt hotspots (see [Prototype](#prototype)).
 
+### Sprint 4 color palette (#229)
+
+The implemented app uses a cool ink and baby-pink palette through the shared tokens in `front-end/src/index.css`. The October wireframes stay grayscale.
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--color-text` | `#2c2433` | Headings, body text, primary buttons |
+| `--color-muted` | `#5c5466` | Secondary text |
+| `--color-border` | `#e7d4de` | Borders and dividers |
+| `--color-surface` | `#ffffff` | Cards, fields, and button label text |
+| `--color-background` | `#f8eef2` | Page background |
+| `--color-accent-surface` | `#f6d0de` | Baby-pink chips, selected choices, deadline days, and photo placeholders |
+| `--color-accent-text` | `#7a2948` | Text on the baby-pink accent |
+| `--color-focus` | `#9e3a5c` | Focus rings and selected borders |
+| `--color-hover` | `#463c4c` | Primary button hover |
+| `--color-panel` | `#fdf2f6` | Match and analysis panels |
+| `--color-panel-border` | `#f0c6d4` | Panel and filter-chip borders |
+| `--color-disabled` | `#8a7c86` | Disabled control text |
+| `--color-disabled-border` | `#d4c3cb` | Disabled control borders |
+
+Text on white, on the page background, and on the baby-pink accent meets WCAG AA. Header, buttons, links, borders, and focus rings on auth, Home, Browse, job details, tracker, profile, and discussion use these tokens. Error text stays `#b42318`.
+
 ## Wireframes
 
 **Deferred state diagrams:** Open selector menus and visible action-result states still need design examples for full Part 0A coverage. The expanded tracker example covers the list-expansion pattern only. These manual designs and the phone outer frame are shelved for now; see the review findings above.
