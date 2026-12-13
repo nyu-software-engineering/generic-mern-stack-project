@@ -333,6 +333,48 @@ describe("[Elize] Events API #108", function () {
       .to.equal("VALIDATION_ERROR");
   });
 
+  it("restores all active events after clearing search and filters", async () => {
+    const filtered = await get("/api/events")
+      .query({
+        search: "tennis",
+        category: "Sports",
+        location: "Central Park",
+        date: "2026-11-25",
+      });
+
+    expect(filtered.status).to.equal(200);
+    expect(filtered.body).to.have.lengthOf(1);
+    expect(filtered.body[0].id).to.equal("event-1");
+
+    const cleared = await get("/api/events");
+
+    expect(cleared.status).to.equal(200);
+    expect(cleared.body).to.have.lengthOf(2);
+    expect(cleared.body.map((event) => event.id))
+      .to.have.members(["event-1", "event-2"]);
+  });
+
+  it("returns no results when search and location conflict", async () => {
+    const response = await get("/api/events")
+      .query({
+        search: "Tennis",
+        location: "Brooklyn",
+      });
+
+    expect(response.status).to.equal(200);
+    expect(response.body).to.deep.equal([]);
+  });
+
+  it("rejects repeated location filters", async () => {
+    const response = await get(
+      "/api/events?location=Central&location=Brooklyn"
+    );
+
+    expect(response.status).to.equal(400);
+    expect(response.body.error.code)
+      .to.equal("VALIDATION_ERROR");
+  });
+
 
   it("rejects impossible dates", async () => {
     const response = await get("/api/events?date=2026-02-30");

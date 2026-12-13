@@ -1,8 +1,8 @@
 import { expect } from "chai";
-import { createTestApp } from "./helpers/http.js";
-import { mockEventAuthentication } from "./helpers/eventAuth.js";
 import request from "supertest";
 import Event from "../src/models/Event.js";
+import { mockEventAuthentication } from "./helpers/eventAuth.js";
+import { createTestApp } from "./helpers/http.js";
 
 describe("[Elize] MongoDB Event Discovery", function () {
     const app = createTestApp();
@@ -189,6 +189,40 @@ describe("[Elize] MongoDB Event Discovery", function () {
             .set("Cookie", auth.cookie("user-alex"));
 
         expect(res.status).to.equal(400);
+        expect(capturedFilters).to.equal(undefined);
+    });
+
+    it("combines search with category, location and date filters", async function () {
+        const res = await request(app)
+            .get("/api/events")
+            .set("Cookie", auth.cookie("user-alex"))
+            .query({
+                search: "tennis",
+                category: "Sports",
+                location: "Central",
+                date: "2026-12-10",
+            });
+
+        expect(res.status).to.equal(200);
+        expect(capturedFilters.status).to.equal("active");
+        expect(capturedFilters.category).to.equal("Sports");
+        expect(capturedFilters.date).to.equal("2026-12-10");
+        expect(capturedFilters.location).to.deep.equal({
+            $regex: "Central",
+            $options: "i",
+        });
+        expect(capturedFilters.$or[0].title.$regex)
+            .to.equal("tennis");
+    });
+
+    it("rejects repeated location parameters", async function () {
+        const res = await request(app)
+            .get("/api/events?location=Central&location=Brooklyn")
+            .set("Cookie", auth.cookie("user-alex"));
+
+        expect(res.status).to.equal(400);
+        expect(res.body.error.code)
+            .to.equal("VALIDATION_ERROR");
         expect(capturedFilters).to.equal(undefined);
     });
 
