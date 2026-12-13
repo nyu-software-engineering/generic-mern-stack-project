@@ -4,6 +4,7 @@ const { body, matchedData, validationResult } = require("express-validator")
 const multer = require("multer")
 const { randomUUID } = require("node:crypto")
 const Profile = require("./models/Profile")
+const { uploadsFolder } = require("./config/uploads")
 
 const router = express.Router()
 const requireAuth = passport.authenticate("jwt", { session: false})
@@ -52,7 +53,7 @@ const photoTypes = { "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".
 
 const upload = multer({
     storage: multer.diskStorage({
-        destination: "uploads",
+        destination: uploadsFolder,
         filename: (req, file, cb) => cb(null, randomUUID() + photoTypes[file.mimetype])
     }),
     limits: { fileSize: 5 * 1024 * 1024 },

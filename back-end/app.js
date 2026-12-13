@@ -7,6 +7,7 @@ const cookieParser = require("cookie-parser")
 const jwt = require("jsonwebtoken")
 const passport = require("passport")
 const { jwtStrategy, sessionCookieName } = require("./config/jwt-config")
+const { uploadsFolder } = require("./config/uploads")
 const path = require("path")
 const categories = require("./categories.json")
 const { SORT_OPTIONS, sortServices } = require("./serviceSort")
@@ -28,7 +29,7 @@ const sessionCookieOptions = {
 const requireAuth = passport.authenticate("jwt", { session: false })
 
 const storage = multer.diskStorage({
-    destination: "uploads",
+    destination: uploadsFolder,
     filename: function (req,file,cb) {
         cb(null, `${Date.now()}${path.extname(file.originalname)}`)
     }
@@ -43,7 +44,7 @@ app.use(cookieParser())
 //use passport middleware
 app.use(passport.initialize())
 
-app.use("/api/uploads", express.static("uploads"))
+app.use("/api/uploads", express.static(uploadsFolder))
 
 // optional filter for GET /api/services that can be given at most once; an empty value means "no filter"
 const filterQuery = fields => query(fields).optional({ values: "falsy" })
