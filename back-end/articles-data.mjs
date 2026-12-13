@@ -68,3 +68,11 @@ export async function getArticleById(id) {
     id: article.arxivId,
   };
 }
+
+export async function getTopicsFromDB() {
+  const topics = await Article.distinct("topic", {
+    arxivId: /^\d{4}\.\d{4,5}$/,
+  });
+
+  return topics.sort();
+}

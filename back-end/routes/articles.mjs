@@ -1,7 +1,14 @@
 import express from "express";
-import { getArticlesFromDB } from "../articles-data.mjs";
+import {
+  getArticlesFromDB,
+  getArticleById,
+  getTopicsFromDB,
+} from "../articles-data.mjs";
 import { retrieveArticle } from "../services/article-retrieval.mjs";
 import { searchAvailableArticles } from "../services/article-search.mjs";
+import { sendIssueReportEmail } from "../services/email.mjs";
+import authenticateToken from "../middleware/authenticateToken.mjs";
+
 const router = express.Router();
 router.get("/", async (req, res) => {
   try {
@@ -48,6 +55,19 @@ router.get("/search", async (req, res) => {
   }
 });
 
+router.get("/topics", async (req, res) => {
+  try {
+    const topics = await getTopicsFromDB();
+
+    return res.json({ topics: topics });
+  } catch (err) {
+    console.error(err.message);
+    return res.status(503).json({
+      error: "Topics are not available",
+    });
+  }
+});
+
 router.get("/:id", async (req, res) => {
   const { id } = req.params;
 
@@ -69,4 +89,40 @@ router.get("/:id", async (req, res) => {
     });
   }
 });
+
+router.post("/:id/report", authenticateToken, async (req, res) => {
+  const body = req.body || {};
+  const message = typeof body.message === "string" ? body.message.trim() : "";
+
+  if (message === "") {
+    return res.status(400).json({ error: "Please describe the issue" });
+  }
+  if (message.length > 500) {
+    return res
+      .status(400)
+      .json({ error: "Please keep it under 500 characters" });
+  }
+
+  try {
+    const article = await getArticleById(req.params.id);
+    if (!article) {
+      return res.status(404).json({ error: "Article not found" });
+    }
+
+    await sendIssueReportEmail(
+      article.arxivId,
+      article.title,
+      message,
+      req.user.email,
+    );
+
+    return res.json({ message: "Thanks! Your report was sent." });
+  } catch (err) {
+    console.error(err.message);
+    return res.status(500).json({
+      error: "Could not send your report, please try again",
+    });
+  }
+});
+
 export default router;
