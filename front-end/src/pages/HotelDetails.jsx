@@ -11,7 +11,7 @@ function HotelDetails() {
   const [result, setResult] = useState(null);
 
   const { isSaved, toggleSaved } = useSaved();
-  const { isBookingSaved, toggleBookingSaved } = useCurBookings();
+  const { curBookings, isBookingSaved, toggleBookingSaved } = useCurBookings();
   const [checkIn, setCheckIn] = useState("");
   const [checkOut, setCheckOut] = useState("");
   const [checkInTime, setCheckInTime] = useState("");
@@ -91,6 +91,12 @@ function HotelDetails() {
 
   const saved = isSaved(hotel.id);
   const bookingSaved = isBookingSaved(hotel.id);
+  const conflict = curBookings.find(
+    (booking) =>
+      checkIn && checkOut && checkIn < checkOut &&
+      booking.checkIn && booking.checkOut && booking.checkIn < booking.checkOut &&
+      checkIn < booking.checkOut && checkOut > booking.checkIn,
+  );
   const bookingDateInputs = (
     <div className="booking-dates">
       <text>Enter Booking Times (Optional)</text>
@@ -122,6 +128,11 @@ function HotelDetails() {
           onChange={(e) => setCheckOutTime(e.target.value)}
         />
       </label>
+      {conflict && (
+        <p role="status">
+          ⚠ These dates overlap with your booking at {conflict.name}.
+        </p>
+      )}
     </div>
   );
 
