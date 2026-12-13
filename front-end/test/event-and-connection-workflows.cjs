@@ -209,6 +209,12 @@ async function main() {
       const replaced = await action(host.page, "PATCH", eventRoute, 200, () => button(host.page, "Save changes").click());
       assert.equal(replaced.capacity, 4);
       assert.equal(replaced.imageUrl, created.imageUrl);
+            await visit(guest.page, eventRoute, title);
+      await button(guest.page, "Leave Event").waitFor();
+
+      const refreshed = await api(guest.context, "GET", eventRoute, 200);
+      assert.equal(refreshed.capacity, 4);
+      assert.ok(refreshed.attendeeIds.includes(guest.id));
       await api(guest.context, "PATCH", eventRoute, 403, guest.id, { capacity: 10 });
     });
 

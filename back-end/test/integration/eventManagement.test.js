@@ -286,4 +286,76 @@ describe("[Elize] Event Editing and Cancellation API #106", function () {
     const savedEvent = await Event.findById("event-1");
     expect(savedEvent.title).to.equal("Persistent Event");
   });
+
+    it("verifies the complete event lifecycle", async () => {
+    const created = await authenticateRequest(
+      request(app).post("/api/events"),
+      organizerSession
+    ).send({
+      title: "Lifecycle Test Event",
+      description: "Testing the complete event lifecycle",
+      date: "2030-06-10",
+      startTime: "15:00",
+      endTime: "17:00",
+      timezone: "America/New_York",
+      location: "New York",
+      category: "Sports",
+      capacity: 1,
+    });
+
+    expect(created.status).to.equal(201);
+
+    const eventId = created.body.id;
+
+    const joined = await authenticateRequest(
+      request(app).post(`/api/events/${eventId}/rsvp`),
+      otherSession
+    );
+
+    expect(joined.status).to.equal(200);
+
+    const edited = await editEvent(eventId, {
+      title: "Updated Lifecycle Event",
+    });
+
+    expect(edited.status).to.equal(200);
+    expect(edited.body.attendeeIds).to.include(otherUser.id);
+
+    const original = await Event.findById(eventId).lean();
+
+    const unauthorizedEdit = await editEvent(
+      eventId,
+      { title: "Unauthorized" },
+      "user-jordan"
+    );
+
+    expect(unauthorizedEdit.status).to.equal(403);
+
+    const unauthorizedCancel = await cancelEvent(
+      eventId,
+      "user-jordan"
+    );
+
+    expect(unauthorizedCancel.status).to.equal(403);
+
+    const unchanged = await Event.findById(eventId).lean();
+    expect(unchanged).to.deep.equal(original);
+
+    const left = await authenticateRequest(
+      request(app).delete(`/api/events/${eventId}/rsvp`),
+      otherSession
+    );
+
+    expect(left.status).to.equal(200);
+    expect(left.body.attendeeIds).to.be.empty;
+
+    const cancelled = await cancelEvent(eventId);
+
+    expect(cancelled.status).to.equal(200);
+    expect(cancelled.body.status).to.equal("cancelled");
+
+    const saved = await Event.findById(eventId);
+    expect(saved.status).to.equal("cancelled");
+    expect(saved.title).to.equal("Updated Lifecycle Event");
+  });
 });
