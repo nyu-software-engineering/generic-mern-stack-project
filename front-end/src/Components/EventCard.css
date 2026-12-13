@@ -101,3 +101,15 @@
 @media (max-width: 350px) {
   .event-card-link { grid-template-columns: 55px minmax(0, 1fr); }
 }
+
+.event-card-available {
+  color: var(--doin-success);
+  font-size: .75rem;
+  font-weight: 700;
+}
+
+.event-card-unavailable {
+  color: var(--doin-text);
+  font-size: .75rem;
+  font-weight: 700;
+}
