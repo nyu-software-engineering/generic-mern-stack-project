@@ -17,6 +17,7 @@ describe("[Alpartun] Backend configuration", () => {
       nodeEnv: "development",
       port: 5000,
       host: undefined,
+      trustProxyIp: undefined,
       mongoUri: developmentUri,
       jwtSecret: Buffer.from(jwtSecret, "hex"),
       allowedOrigins: [localOrigin, "https://doin.example.invalid"],
@@ -45,6 +46,19 @@ describe("[Alpartun] Backend configuration", () => {
   it("rejects invalid listening addresses", () => {
     for (const APP_LISTEN_HOST of ["", "localhost", "127.0.0.1:5000", "https://127.0.0.1", "[::1]", "0.0.0.0/0", " 127.0.0.1"]) {
       expect(() => validateConfig({ ...validEnv, APP_LISTEN_HOST })).to.throw("APP_LISTEN_HOST");
+    }
+  });
+
+  it("accepts a single private IPv4 address for the production proxy peer", () => {
+    const production = { ...validEnv, NODE_ENV: "production", APP_ALLOWED_ORIGINS: "https://doin.example.invalid" };
+    for (const APP_TRUST_PROXY_IP of ["127.0.0.1", "10.10.0.1", "172.30.250.1", "192.168.1.1"]) {
+      expect(validateConfig({ ...production, APP_TRUST_PROXY_IP }).trustProxyIp).to.equal(APP_TRUST_PROXY_IP);
+    }
+    for (const APP_TRUST_PROXY_IP of [
+      "", "true", "1", "loopback", "localhost", "0.0.0.0", "127.0.0.2", "::1", "172.32.0.1",
+      "169.254.0.1", "192.168.1.1/32", "10.10.0.1,10.10.0.2", " 10.10.0.1", "10.10.0.999",
+    ]) {
+      expect(() => validateConfig({ ...production, APP_TRUST_PROXY_IP })).to.throw("APP_TRUST_PROXY_IP");
     }
   });
 

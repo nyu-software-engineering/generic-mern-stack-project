@@ -1,10 +1,11 @@
-import { isIP } from "node:net";
+import { isIP, isIPv4 } from "node:net";
 import { fileURLToPath } from "node:url";
 import dotenv from "dotenv";
 
 const envPath = fileURLToPath(new URL("../.env", import.meta.url));
 const mongoUriPattern = /^mongodb(\+srv)?:\/\/(?:[^/?#@\s]+@)?([^/?#@\s]+)(?:\/([^/?#\s]+)?)?(?:\?[^#\s]*)?$/;
 const mongoHostPattern = /^(?:[\w.%-]+|\[[\da-f:.]+\])(?::\d+)?$/i;
+const privateIpv4Prefix = /^(?:10\.|172\.(?:1[6-9]|2\d|3[01])\.|192\.168\.)/;
 
 function validateMongoUri(value, name, requireDatabase = false) {
   const match = mongoUriPattern.exec(value ?? "");
@@ -35,6 +36,12 @@ export function validateConfig(env) {
   const host = env.APP_LISTEN_HOST;
   if (host !== undefined && !isIP(host)) {
     throw new Error("APP_LISTEN_HOST must be an IPv4 or IPv6 address.");
+  }
+
+  const trustProxyIp = env.APP_TRUST_PROXY_IP;
+  if (trustProxyIp !== undefined && trustProxyIp !== "127.0.0.1"
+    && !(isIPv4(trustProxyIp) && privateIpv4Prefix.test(trustProxyIp))) {
+    throw new Error("APP_TRUST_PROXY_IP must be 127.0.0.1 or one private IPv4 address.");
   }
 
   const testDatabasePattern =
@@ -87,7 +94,7 @@ if (nodeEnv === "test" || env.TEST_MONGODB_URI) {
     }
   }
 
-  return { nodeEnv, port, host, mongoUri, jwtSecret, allowedOrigins };
+  return { nodeEnv, port, host, trustProxyIp, mongoUri, jwtSecret, allowedOrigins };
 }
 
 export function loadConfig() {
