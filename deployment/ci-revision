@@ -1,0 +1,44 @@
+#!/usr/bin/python3
+"""Emit the eligible CI run number and exact master SHA from a workflow_run event."""
+
+import json
+import os
+import re
+import sys
+from pathlib import Path
+
+REPOSITORY = "agile-students-fall2026/generic-mern-stack-project-doin"
+
+
+def eligible_revision(event, workflow_id):
+    run = event.get("workflow_run", {})
+    sha = run.get("head_sha", "")
+    sequence = run.get("run_number")
+    if not (
+        event.get("action") == "completed"
+        and event.get("repository", {}).get("full_name") == REPOSITORY
+        and (run.get("head_repository") or {}).get("full_name") == REPOSITORY
+        and run.get("workflow_id") == workflow_id
+        and run.get("event") == "push"
+        and run.get("head_branch") == "master"
+        and run.get("status") == "completed"
+        and run.get("conclusion") == "success"
+        and isinstance(sha, str) and re.fullmatch(r"[a-f0-9]{40}", sha)
+        and type(sequence) is int and 1 <= sequence <= 9_999_999_999
+    ):
+        raise ValueError("Ineligible CI run")
+    return sequence, sha
+
+
+if __name__ == "__main__":
+    try:
+        if os.environ.get("GITHUB_EVENT_NAME") != "workflow_run" or len(sys.argv) != 2:
+            raise ValueError("Expected a workflow_run event and the approved CI workflow ID")
+        event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
+        workflow_id = int(sys.argv[1])
+        if workflow_id < 1:
+            raise ValueError("Invalid workflow ID")
+        print(*eligible_revision(event, workflow_id))
+    except (OSError, KeyError, AttributeError, ValueError):
+        print("Release skipped: expected a successful push from the approved master CI workflow", file=sys.stderr)
+        sys.exit(1)

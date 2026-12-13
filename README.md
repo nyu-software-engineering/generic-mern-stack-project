@@ -47,7 +47,7 @@ Finding people who share your hobbies can be difficult, particularly when moving
 Use Node.js **22.22.0 or newer**, npm, and access to the team's MongoDB Atlas cluster. Install dependencies from the repository root.
 
 ```bash
-npm --prefix front-end install
+npm --prefix front-end ci
 npm --prefix back-end ci
 ```
 
@@ -164,6 +164,8 @@ Run `docker compose stop app`, then use `docker compose ps --all app`, `sudo ss 
 Check `systemctl show` against the saved states. If the unit was active, confirm systemd's Express process is the sole listener on `127.0.0.1:5000` and rerun the HTTPS health and session checks. If it was inactive, confirm the port is free. At the next approved reboot, verify that only the restored owner can listen on port 5000, that boot behavior matches the restored enablement, and that Compose remains stopped.
 
 For a local Compose smoke test, use a temporary runtime file with a fresh signing key and a disposable MongoDB instance reachable from the Compose bridge. Use a replica set for login that replaces an active session. Point a local HTTPS reverse proxy at the published loopback port and set `APP_ALLOWED_ORIGINS` to that exact HTTPS origin. Production Compose has a single app service and uses Atlas for persistence.
+
+The inactive Part B tools and activation requirements are documented in the [release runbook](docs/continuous-deployment.md).
 
 ## Back-end development
 
