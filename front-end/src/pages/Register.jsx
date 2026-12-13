@@ -156,8 +156,11 @@ export default function Register() {
               disabled={authPending}
               onChange={handleChange}
               aria-invalid={Boolean(errors.password)}
-              aria-describedby={errors.password ? "register-password-error" : undefined}
+              aria-describedby={errors.password ? "register-password-hint register-password-error" : "register-password-hint"}
             />
+            <p id="register-password-hint" className="auth-hint">
+              At least 8 characters, one uppercase letter, one number, and one special character.
+            </p>
             {errors.password && (
               <p id="register-password-error" className="doin-field-error" role="alert">
                 {errors.password}
