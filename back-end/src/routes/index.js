@@ -1,4 +1,5 @@
 import { json, Router } from "express";
+import mongoose from "mongoose";
 import { createAuthRouter } from "./auth.js";
 import connectionsRouter from "./connections.js";
 import eventCreationRouter from "./eventCreation.js";
@@ -16,6 +17,25 @@ export function createApiRouter(limitAuthentication) {
   router.use(json());
   router.get("/health", (_req, res) => {
     res.json({ status: "ok" });
+  });
+
+    router.get("/ready", async (_req, res) => {
+    res.set("Cache-Control", "no-store");
+
+    if (mongoose.connection.readyState !== 1) {
+      return res.status(503).json({ status: "not ready" });
+    }
+
+    try {
+      await mongoose.connection.db.admin().command(
+        { ping: 1 },
+        { signal: AbortSignal.timeout(1500) }
+      );
+
+      return res.json({ status: "ready" });
+    } catch {
+      return res.status(503).json({ status: "not ready" });
+    }
   });
 
   // Mount feature routers here as their tasks are implemented (paths omit /api).

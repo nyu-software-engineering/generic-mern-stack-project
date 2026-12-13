@@ -1,11 +1,13 @@
 import { expect } from "chai";
+import request from "supertest";
 import {
-  connectTestDatabase,
-  clearTestDatabase,
-  disconnectTestDatabase,
   assertTestConnection,
+  clearTestDatabase,
+  connectTestDatabase,
+  disconnectTestDatabase,
   getTestDatabaseConfig
 } from "../helpers/database.js";
+import { createTestApp } from "../helpers/http.js";
 
 describe("[Maurice] Database Integration", function () {
   this.timeout(30000);
@@ -92,5 +94,70 @@ describe("[Maurice] Database Integration", function () {
   it("rejects unverified database connections", () => {
     expect(() => assertTestConnection({}))
       .to.throw("No verified test database connection");
+  });
+    it("[Elize] returns ready when MongoDB is available", async () => {
+    const response = await request(createTestApp())
+      .get("/api/ready");
+
+    expect(response.status).to.equal(200);
+    expect(response.body).to.deep.equal({ status: "ready" });
+    expect(response.headers["cache-control"]).to.equal("no-store");
+  });
+
+  it("[Elize] returns 503 when the database ping fails", async () => {
+    const originalAdmin = connection.db.admin;
+
+    connection.db.admin = () => ({
+      command: async () => {
+        throw new Error("Database unavailable");
+      },
+    });
+
+    try {
+      const response = await request(createTestApp())
+        .get("/api/ready");
+
+      expect(response.status).to.equal(503);
+      expect(response.body).to.deep.equal({ status: "not ready" });
+    } finally {
+      connection.db.admin = originalAdmin;
+    }
+  });
+
+      it("[Elize] cancels a stalled database readiness request", async () => {
+    const originalAdmin = connection.db.admin;
+    let signal;
+
+    connection.db.admin = () => ({
+      command: async (_command, options) => {
+        signal = options.signal;
+
+        await new Promise((resolve, reject) => {
+          signal.addEventListener("abort", () => {
+            reject(signal.reason);
+          }, { once: true });
+        });
+      },
+    });
+
+    try {
+      const start = performance.now();
+
+      const response = await request(createTestApp())
+        .get("/api/ready")
+        .timeout(3000);
+
+      const elapsed = performance.now() - start;
+
+      expect(signal.aborted).to.equal(true);
+      expect(elapsed).to.be.at.least(1400);
+      expect(elapsed).to.be.below(2500);
+      expect(response.status).to.equal(503);
+      expect(response.body).to.deep.equal({
+        status: "not ready",
+      });
+    } finally {
+      connection.db.admin = originalAdmin;
+    }
   });
 });
