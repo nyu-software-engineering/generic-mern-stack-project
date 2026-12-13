@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: '22.22.3'
+
+jobs:
+  frontend:
+    name: Frontend checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+      - name: Install frontend dependencies
+        run: npm --prefix front-end ci --no-audit --no-fund
+      - name: Lint frontend
+        run: npm --prefix front-end run lint
+      - name: Build frontend for production
+        run: npm --prefix front-end run build
+      - name: Run frontend Node tests
+        shell: bash
+        run: |
+          report=$(mktemp)
+          trap 'rm -f "$report"' EXIT
+          # Import suites directly so Node does not count an empty test file as a pass.
+          node --test-reporter=tap --input-type=module - <<'JS' | tee "$report"
+          import { globSync } from 'node:fs';
+          import { pathToFileURL } from 'node:url';
+
+          for (const file of globSync('front-end/test/*.test.js').sort()) {
+            await import(pathToFileURL(file));
+          }
+          JS
+          if ! grep -Eq '^# pass [1-9][0-9]*$' "$report"; then
+            echo '::error::No frontend tests passed.'
+            exit 1
+          fi
+
+  backend:
+    name: Backend unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+      - name: Install backend dependencies
+        run: npm --prefix back-end ci --no-audit --no-fund
+      - name: Run backend unit tests
+        env:
+          NODE_ENV: test
+        run: npm --prefix back-end test -- --forbid-only --forbid-pending
+
+  required:
+    name: Required CI checks
+    needs: [frontend, backend]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Require both jobs to succeed
+        env:
+          FRONTEND_RESULT: ${{ needs.frontend.result }}
+          BACKEND_RESULT: ${{ needs.backend.result }}
+        run: |
+          if [[ "$FRONTEND_RESULT" != success || "$BACKEND_RESULT" != success ]]; then
+            echo "::error::Required jobs must both succeed (frontend: $FRONTEND_RESULT, backend: $BACKEND_RESULT)."
+            exit 1
+          fi
