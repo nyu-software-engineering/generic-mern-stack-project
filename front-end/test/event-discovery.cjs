@@ -80,7 +80,7 @@ async function filterResponse(page, expected, action) {
 async function capture(page, name) {
   await page.evaluate(async () => {
     await document.fonts.ready;
-    await Promise.all([...document.images].map((image) => image.decode().catch(() => {})));
+    await Promise.all([...document.images].map((image) => image.decode().catch(() => { })));
   });
   await page.screenshot({ path: path.join(output, name + ".png"), scale: "css" });
 }
@@ -219,9 +219,37 @@ async function main() {
       await toggle(guest).click();
       assert.match(await toggle(guest).innerText(), /Filters\s*3/);
       const chips = guest.getByRole("list", { name: "Active filters" });
-      assert.match((await chips.getByRole("listitem").allTextContents()).join("|"), /^Games\|Brooklyn\|Fri, Nov 27/);
+      assert.match(
+        (await chips.getByRole("listitem").allTextContents()).join("|"),
+        /^Games ×\|Brooklyn ×\|Fri, Nov 27 ×$/
+      );
       await heading(guest, "Board Game Night").waitFor();
       await capture(guest, "discover-active-filters");
+      const removed = await filterResponse(
+        guest,
+        {
+          search: "Board",
+          location: "Brooklyn",
+          date: "2026-11-27",
+        },
+        () => guest.getByRole("button", {
+          name: "Games, remove category filter",
+          exact: true,
+        }).click()
+      );
+
+      assert.deepEqual(removed.map((event) => event.id), ["event-2"]);
+
+      assert.equal(await chips.getByRole("listitem").count(), 2);
+
+      assert.equal(await guest.locator("#event-search").inputValue(), "Board");
+
+      assert.equal(
+        await toggle(guest).evaluate(
+          (node) => document.activeElement === node
+        ),
+        true
+      );
       await toggle(guest).click();
       const cleared = await filterResponse(guest, { search: "Board" }, () =>
         guest.getByRole("button", { name: "Clear filters", exact: true }).click());
@@ -254,6 +282,28 @@ async function main() {
       assert.deepEqual(absent, []);
       await results(guest).getByRole("status").filter({ hasText: "No events match your search." }).waitFor();
       assert.equal(await guest.locator(".event-card").count(), 0);
+      await filterResponse(guest, { search: "Board", date: "2026-11-29" }, () =>
+        guest.locator("#event-search").fill("Board")
+      );
+
+      await filterResponse(guest, { search: "Board" }, () =>
+        guest.getByRole("button", {
+          name: "Reset event filters",
+          exact: true,
+        }).click()
+      );
+
+      await heading(guest, "Board Game Night").waitFor();
+
+      assert.equal(
+        await guest.locator("#event-search").inputValue(),
+        "Board"
+      );
+
+      assert.equal(
+        await guest.getByRole("list", { name: "Active filters" }).count(),
+        0
+      );
     });
 
     await check("category outage keeps results visible and can be retried while filters are collapsed", async () => {

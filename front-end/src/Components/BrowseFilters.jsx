@@ -39,9 +39,9 @@ export default function BrowseFilters({ label, open, onToggle, active, onClear, 
                   type="button"
                   className="browse-remove-filter"
                   onClick={() => onRemove(name)}
-                  aria-label={`Remove ${name} filter`}
+                  aria-label={`${value}, remove ${name} filter`}
                 >
-                  {value} ×
+                  {value} <span aria-hidden="true">×</span>
                 </button>
               ) : (
                 value
