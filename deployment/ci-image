@@ -1,0 +1,32 @@
+#!/bin/bash
+set -euo pipefail
+
+if [[ $# != 2 || ! $2 =~ ^linux/(amd64|arm64)$ ]]; then
+    printf 'Usage: ci-image CI_WORKFLOW_ID linux/amd64|linux/arm64\n' >&2
+    exit 2
+fi
+
+tools_dir=$(dirname -- "$0")
+eligible=$(python3 "$tools_dir/ci-revision" "$1")
+read -r sequence revision <<< "$eligible"
+if [[ $(git rev-parse --verify HEAD) != "$revision" ]]; then
+    printf 'Checked-out commit differs from successful CI revision\n' >&2
+    exit 1
+fi
+
+compose_hash=$(git show "$revision:compose.yaml" | sha256sum)
+metadata=$(mktemp)
+trap 'rm -f "$metadata"' EXIT
+git archive --format=tar "$revision" |
+    docker buildx build --platform "$2" --file Dockerfile \
+        --tag "ghcr.io/agile-students-fall2026/generic-mern-stack-project-doin:$revision" \
+        --label "org.opencontainers.image.revision=$revision" \
+        --label "io.doin.ci-run-number=$sequence" \
+        --label "io.doin.compose-sha256=${compose_hash%% *}" \
+        --metadata-file "$metadata" --push - >&2
+digest=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["containerimage.digest"])' "$metadata")
+if [[ ! $digest =~ ^sha256:[a-f0-9]{64}$ ]]; then
+    printf 'Build did not return an immutable manifest digest\n' >&2
+    exit 1
+fi
+printf '%s %s %s\n' "$sequence" "$revision" "$digest"

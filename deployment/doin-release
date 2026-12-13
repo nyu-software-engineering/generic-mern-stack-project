@@ -1,0 +1,292 @@
+#!/usr/bin/python3 -I
+"""Install as a root-owned command. SSH callers supply one release request on stdin."""
+
+import fcntl
+import hashlib
+import http.client
+import json
+import os
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import time
+from contextlib import contextmanager
+from pathlib import Path
+
+REGISTRY = "ghcr.io/agile-students-fall2026/generic-mern-stack-project-doin"
+REVISION = r"[a-f0-9]{40}"
+DIGEST = r"sha256:[a-f0-9]{64}"
+SEQUENCE = r"[1-9][0-9]{0,9}"
+REQUEST = re.compile(rf"deploy ({SEQUENCE}) ({REVISION}) ({DIGEST})\n")
+RUNTIME = "/etc/doin/compose.env"
+PROBE_TIMEOUT = 30
+
+
+class ReleaseError(Exception):
+    pass
+
+
+def remote_command(line):
+    match = REQUEST.fullmatch(line)
+    if match is None:
+        raise ReleaseError("Invalid deployment request")
+    return ("deploy", *match.groups())
+
+
+def endpoint_ready(path, status):
+    connection = http.client.HTTPConnection("127.0.0.1", 5000, timeout=3)
+    try:
+        connection.request("GET", path)
+        with connection.getresponse() as response:
+            if response.status != 200:
+                return False
+            body = json.loads(response.read(4097))
+            return isinstance(body, dict) and body.get("status") == status
+    except (OSError, http.client.HTTPException, ValueError, RecursionError):
+        return False
+    finally:
+        connection.close()
+
+
+def verify_endpoints():
+    failure = "Health check failed"
+
+    def deadline_expired(_signum, _frame):
+        raise ReleaseError(failure)
+
+    # A socket timeout only bounds idle I/O. The CLI runs probes on its main thread.
+    previous_handler = signal.signal(signal.SIGALRM, deadline_expired)
+    try:
+        signal.setitimer(signal.ITIMER_REAL, PROBE_TIMEOUT)
+        while True:
+            failure = "Health check failed"
+            if endpoint_ready("/api/health", "ok"):
+                failure = "Readiness check failed"
+                if endpoint_ready("/api/ready", "ready"):
+                    return
+            time.sleep(2)
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, previous_handler)
+
+
+class ReleaseManager:
+    def __init__(self, root, base):
+        self.root = root
+        self.base = base
+        self.state_file = root / "state.json"
+        self.recovery_file = root / "recovery.json"
+
+    @contextmanager
+    def lock(self):
+        with (self.root / "release.lock").open("a") as lock:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError as error:
+                raise ReleaseError("Deployment busy, retry after the current release finishes") from error
+            yield
+
+    def docker(self, *args, capture=True, timeout=20):
+        # Bound command time and keep daemon output and application secrets off the SSH channel.
+        try:
+            result = subprocess.run(
+                ["/usr/bin/docker", "--host", "unix:///var/run/docker.sock", *args],
+                env={"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "HOME": "/root", "DOIN_ENV_FILE": RUNTIME},
+                cwd=self.root, stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                stdout=subprocess.PIPE if capture else subprocess.DEVNULL,
+                text=True, check=True, timeout=timeout,
+            )
+        except (OSError, subprocess.SubprocessError) as error:
+            operation = args[1] if args[0] == "image" else args[0]
+            raise ReleaseError(f"Docker {operation} operation failed") from error
+        return result.stdout.strip() if capture else None
+
+    def compose(self, base, override=None):
+        args = ["compose", "--project-name", "doin", "--env-file", "/dev/null", "-f", str(base)]
+        if override:
+            args += ["-f", str(override)]
+        return args
+
+    def running_image(self, args):
+        container = self.docker(*args, "ps", "-q", "app")
+        if not re.fullmatch(r"[a-f0-9]{12,64}", container):
+            raise ReleaseError("Expected exactly one running Doin app container")
+        return self.docker("inspect", "--format", "{{.Image}}", container)
+
+    def read(self):
+        # A visible state.json may have been replaced without a successful directory sync.
+        if self.recovery_file.exists():
+            return json.loads(self.recovery_file.read_text())
+        if not self.state_file.exists():
+            raise ReleaseError("Adopt a verified Compose release before deploying")
+        return json.loads(self.state_file.read_text())
+
+    def save(self, state):
+        self.write_state(self.state_file, state)
+
+    def write_state(self, path, state):
+        temp = path.with_suffix(".tmp")
+        with temp.open("w") as output:
+            json.dump(state, output)
+            output.flush()
+            os.fsync(output.fileno())
+        temp.replace(path)
+        self.sync_directory()
+
+    def sync_directory(self):
+        fd = os.open(self.root, os.O_DIRECTORY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+
+    def clear_recovery(self):
+        self.recovery_file.unlink(missing_ok=True)
+        self.sync_directory()
+
+    def check_space(self):
+        docker_root = self.docker("info", "--format", "{{.DockerRootDir}}")
+        if shutil.disk_usage(docker_root).free < 1024**3:
+            raise ReleaseError("Docker data filesystem needs at least 1 GiB free before pulling")
+
+    def pull(self, sequence, revision, digest, compose):
+        image = REGISTRY + "@" + digest
+        self.docker("pull", image, capture=False, timeout=300)
+        fields = self.docker(
+            "image", "inspect", "--format",
+            '{{.Id}} {{index .Config.Labels "org.opencontainers.image.revision"}} '
+            '{{index .Config.Labels "io.doin.ci-run-number"}} '
+            '{{index .Config.Labels "io.doin.compose-sha256"}}', image,
+        ).split()
+        config_hash = hashlib.sha256(compose.encode()).hexdigest()
+        if len(fields) != 4 or not re.fullmatch(DIGEST, fields[0]) or fields[1:] != [revision, str(sequence), config_hash]:
+            raise ReleaseError("Image revision, CI sequence, or approved Compose checksum mismatch")
+        return {"revision": revision, "image": image, "image_id": fields[0], "compose": compose}
+
+    def activate(self, release):
+        image_id = self.docker("image", "inspect", "--format", "{{.Id}}", release["image"])
+        if image_id != release["image_id"]:
+            raise ReleaseError("Local release image ID mismatch")
+        base = self.root / "compose.yaml"
+        override = self.root / "image.json"
+        base.write_text(release["compose"])
+        override.write_text(json.dumps({"services": {"app": {"image": release["image"], "pull_policy": "never"}}}))
+        args = self.compose(base, override)
+        self.docker(*args, "config", "--quiet")
+        self.docker(*args, "up", "--detach", "--no-deps", "--no-build", "--pull", "never",
+                    "--wait", "--wait-timeout", "60", "app", capture=False, timeout=110)
+        if self.running_image(args) != image_id:
+            raise ReleaseError("Running container does not match the requested image")
+        verify_endpoints()
+
+    def remove(self, image):
+        try:
+            self.docker("image", "rm", image, capture=False)
+        except ReleaseError:
+            print("Release image cleanup needs operator attention", file=sys.stderr)
+
+    def retire(self, image, state):
+        if image not in {entry["image"] for entry in (state["current"], state["previous"]) if entry}:
+            self.remove(image)
+
+    def recover(self, state):
+        pending = state["pending"]
+        if pending is None:
+            return
+        self.activate(state["current"])
+        restored = dict(state, pending=None)
+        self.save(restored)
+        self.clear_recovery()
+        self.retire(pending["image"], restored)
+        print(f"Restored and verified {state['current']['revision']}")
+
+    def switch(self, state, candidate, sequence):
+        retired = state["previous"]
+        recovery = dict(state, pending=candidate)
+        self.write_state(self.recovery_file, recovery)
+        promoted = dict(state, sequence=sequence, current=candidate, previous=state["current"], pending=None)
+        try:
+            self.activate(candidate)
+            self.save(promoted)
+        except (ReleaseError, OSError, KeyboardInterrupt) as failure:
+            print(str(failure) if isinstance(failure, ReleaseError) else "Candidate interrupted", file=sys.stderr)
+            try:
+                self.recover(recovery)
+            except (ReleaseError, OSError, KeyboardInterrupt) as error:
+                raise ReleaseError("Candidate rejected and rollback failed, run operator recovery") from error
+            raise ReleaseError("Candidate rejected, previous release restored") from failure
+        self.clear_recovery()
+        if retired:
+            self.retire(retired["image"], promoted)
+        print(f"Verified release {candidate['revision']} (CI sequence {sequence})")
+
+    def adopt(self, revision, sequence):
+        if self.state_file.exists() or self.recovery_file.exists():
+            raise ReleaseError("A baseline has already been adopted")
+        compose = self.base.read_bytes().decode()
+        image_id = self.running_image(self.compose(self.base))
+        if not re.fullmatch(DIGEST, image_id):
+            raise ReleaseError("Unexpected baseline image ID")
+        verify_endpoints()
+        image = "doin-release-baseline:" + revision
+        self.docker("image", "tag", image_id, image, capture=False)
+        self.save({"sequence": sequence, "current": {"revision": revision, "image": image, "image_id": image_id,
+                                                     "compose": compose}, "previous": None, "pending": None})
+        print(f"Adopted and verified baseline {revision} (CI sequence floor {sequence})")
+
+    def execute(self, args):
+        with self.lock():
+            if args[0] == "adopt":
+                self.adopt(args[1], int(args[2]))
+                return
+            state = self.read()
+            self.recover(state)
+            if args[0] == "rollback":
+                if state["previous"] is None:
+                    raise ReleaseError("No earlier verified release is retained")
+                self.switch(state, state["previous"], state["sequence"])
+            elif args[0] == "deploy":
+                seq, revision, digest = int(args[1]), args[2], args[3]
+                if seq <= state["sequence"]:
+                    raise ReleaseError("CI sequence is stale or already deployed")
+                compose = self.base.read_bytes().decode()
+                self.check_space()
+                try:
+                    candidate = self.pull(seq, revision, digest, compose)
+                except ReleaseError:
+                    self.retire(REGISTRY + "@" + digest, state)
+                    raise
+                self.switch(state, candidate, seq)
+
+
+def main():
+    os.umask(0o077)
+
+    def interrupted(_signum, _frame):
+        raise ReleaseError("Deployment interrupted")
+
+    signal.signal(signal.SIGTERM, interrupted)
+    signal.signal(signal.SIGHUP, interrupted)
+    try:
+        args = tuple(sys.argv[1:])
+        if not args:
+            args = remote_command(sys.stdin.read(160))
+        elif args not in {("recover",), ("rollback",)} and not (
+            len(args) == 3 and args[0] == "adopt" and re.fullmatch(REVISION, args[1])
+            and re.fullmatch(SEQUENCE, args[2])
+        ):
+            raise ReleaseError("Usage: doin-release [adopt REVISION CI_WATERMARK | recover | rollback]")
+        ReleaseManager(Path("/var/lib/doin-release"), Path("/etc/doin/release-compose.yaml")).execute(args)
+    except ReleaseError as error:
+        print(error, file=sys.stderr)
+        return 1
+    except (OSError, ValueError, KeyError, KeyboardInterrupt):
+        print("Release manager interrupted or unable to read or persist release state", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
