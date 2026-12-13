@@ -23,8 +23,31 @@ const HouseholdDashboard = () => {
     };
 
     fetchMembers();
-}, [householdId]);
+  }, [householdId]);
 
+  const [household, setHousehold] = useState(null);
+
+  useEffect(() => {
+    if (!householdId) return;
+    axios
+      .get(`/api/households/${householdId}`)
+      .then((response) => setHousehold(response.data))
+      .catch((error) => console.error("Error fetching household:", error));
+  }, [householdId]);
+
+
+
+  const [copied, setCopied] = useState(false);
+
+  const handleCopyInviteCode = async () => {
+    try {
+      await navigator.clipboard.writeText(household.invite_code);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch (error) {
+      console.error("Could not copy invite code:", error);
+    }
+  };
 
   const [balance, setBalance] = useState(null);
   const [protocols, setProtocols] = useState([]);
@@ -167,7 +190,30 @@ const HouseholdDashboard = () => {
   return (
     <div className="mainContainer">
       <Header page_title="Household Dashboard" backTo="/home" />
+      
+      <div className="sectionContainer householdBanner">
+        <div className="householdInfoRow">
 
+          <div>
+            <p className="householdLabel">YOUR HOUSEHOLD</p>
+            <h2 className="householdName">{household?.name || "Loading..."}</h2>
+          </div>
+
+          <div className="inviteCodeGroup">
+            {household?.invite_code && (
+              <span className="inviteCodeChip">{household.invite_code}</span>
+            )}
+            <button
+              type="button"
+              className="primaryButton"
+              onClick={handleCopyInviteCode}
+              disabled={!household?.invite_code}
+            >
+              {copied ? "Copied!" : "Copy Invite Code"}
+            </button>
+          </div>
+        </div>
+      </div>
         <div className="sectionContainer">
           <h2 className="sectionTitle">
             Members

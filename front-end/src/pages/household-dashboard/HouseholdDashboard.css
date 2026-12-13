@@ -263,3 +263,41 @@ body,
   box-sizing: border-box;
   margin-top: 8px;
 }
+
+.sectionContainer.householdBanner {
+  background: var(--sky);
+}
+
+.householdLabel {
+  margin: 0;
+  font-weight: 600;
+  color: var(--slate);
+  /* letter-spacing: 1px; */
+  color: var(--slate);
+  text-align: left;
+}
+
+.householdName {
+  margin: 2px 0 0;
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--slate);
+  text-align: left;
+}
+
+.inviteCodeGroup {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.inviteCodeChip {
+  padding: 6px 12px;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  color: var(--slate);
+  background: #ffffff;
+  border: 2px dashed var(--slate);
+  border-radius: 8px;
+}

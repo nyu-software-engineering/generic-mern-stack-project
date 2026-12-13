@@ -293,6 +293,32 @@ app.get("/api/households/:householdId/members", requireAuth, async (req, res, ne
   }
 });
 
+app.get("/api/households/:householdId", requireAuth, async (req, res, next) => {
+  try {
+    const householdId = Number(req.params.householdId);
+    if (!Number.isInteger(householdId)) {
+      return res.status(400).json({ error: "householdId must be a number" });
+    }
+    const isMember = await User.exists({ memberId: req.user.id, householdIds: householdId });
+    if (!isMember) {
+      return res.status(403).json({ error: "Only members of this household can view it." });
+    }
+
+    const household = await householdService.findHouseholdById(householdId);
+    if (!household) {
+      return res.status(404).json({ error: "Household not found." });
+    }
+
+    return res.json({
+      household_id: household.householdId,
+      name: household.name,
+      address: household.address,
+      invite_code: household.inviteCode,
+    });
+  } catch (error) {
+    return next(error);
+  }
+});
 
 app.delete(
   "/api/households/:householdId/members/:memberId",
