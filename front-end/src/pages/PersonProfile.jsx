@@ -36,7 +36,7 @@ export default function PersonProfile({ currentUser, relationships, refreshKey, 
   }
 
   const person = normalizePerson(personData.data, currentUser.interests);
-  const { data, loading, error, busy, actionError, pendingAction, disconnect, send, respond } = relationships;
+  const { data, loading, error, busy, actionError, pendingAction, disconnect, send, respond, refreshing , retry } = relationships;
   const connected = data?.connectedUsers.some((user) => user.id === personId);
   const incoming = data?.incomingRequests.find((request) => request.senderId === personId);
   const outgoing = data?.outgoingRequests.find((request) => request.recipientId === personId);
@@ -44,8 +44,24 @@ export default function PersonProfile({ currentUser, relationships, refreshKey, 
   return (
     <PersonDetails person={person} onBack={onBack} backLabel={backLabel} backAriaLabel={`Back to ${backLabel}`} headingRef={fallbackFocus}>
       {!confirmDisconnect && actionError && <p role="alert">{actionError}</p>}
-      {loading && <p role="status">Loading connection status...</p>}
-      {error && <p role="alert">{error}</p>}
+      {(loading || refreshing) && !error && (
+  <p role="status">Checking connection status...</p>
+)}
+
+{error && (
+  <>
+    <p role="alert">{error}</p>
+
+    <button
+      type="button"
+      className="doin-button doin-button--secondary"
+      onClick={retry}
+      disabled={busy}
+    >
+      Retry connections
+    </button>
+  </>
+)}
       {connected && (
         <div className="user-profile-secondary-actions">
           <p className="profile-connection-status"><Icon name="check" /> Connected</p>

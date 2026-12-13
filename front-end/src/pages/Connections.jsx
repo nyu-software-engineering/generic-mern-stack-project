@@ -41,7 +41,7 @@ function loadRequestProfiles(key, signal) {
 }
 
 export default function Connections({ userId, relationships, refreshKey }) {
-  const { data, error, actionError, busy, pendingAction, refreshing, send, respond } = relationships;
+  const { data, error, actionError, busy, pendingAction, refreshing, send, respond, retry } = relationships;
   const { connectedUsers = [], incomingRequests = [], outgoingRequests = [] } = data ?? {};
   const directory = useApiData(userId, loadDirectory, refreshKey);
   const availableUsers = directory.data ?? [];
@@ -82,7 +82,26 @@ export default function Connections({ userId, relationships, refreshKey }) {
     <main className="connections-page doin-page doin-page--app">
       <h1 className="doin-page-title">Connections</h1>
       {actionError && <p className="doin-field-error connection-message" role="alert">{actionError}</p>}
-      {error && <p className="doin-field-error connection-message" role="alert">{error}</p>}
+      {error && (
+  <div>
+    <p className="doin-field-error connection-message" role="alert">
+      {error}
+    </p>
+
+    <button
+      type="button"
+      className="doin-button doin-button--secondary"
+      onClick={retry}
+      disabled={busy}
+    >
+      Retry connections
+    </button>
+  </div>
+)}
+
+{!error && refreshing && (
+  <p role="status">Checking connection status...</p>
+)}
       {busy && <p className="doin-sr-only" role="status">Updating connections…</p>}
       {!error && loading && <p role="status">Loading connections...</p>}
       {!error && !loading && data && (

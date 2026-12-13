@@ -30,12 +30,12 @@ export default function useRelationships(userId, refreshKey, routeKey) {
   const [pendingAction, setPendingAction] = useState(null);
   const [actionError, setActionError] = useState(null);
   const activeRequest = useRef(null);
-  const busy = Boolean(pendingAction || invalidated);
+  const busy = Boolean(pendingAction || invalidated || refreshing);
 
   useEffect(() => () => activeRequest.current?.abort(), []);
 
   async function change(action, send) {
-    if (!userId || !data || busy || activeRequest.current) return false;
+    if (!userId || !data ||error || loading || busy || activeRequest.current) return false;
 
     const controller = new AbortController();
     activeRequest.current = controller;
@@ -49,7 +49,7 @@ export default function useRelationships(userId, refreshKey, routeKey) {
     } catch (error) {
       if (!controller.signal.aborted) {
         setActionError({ userId, routeKey, message: error.message });
-        if (error.status === 404 || error.status === 409) invalidate();
+        invalidate();
       }
       return false;
     } finally {
