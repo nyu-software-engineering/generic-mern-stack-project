@@ -159,3 +159,24 @@
 .browse-message h2 { font-weight: 700; }
 .browse-message-error { background: var(--doin-danger-surface); border-color: #cc8790; }
 .browse-message-error h2 { color: var(--doin-danger); }
+
+.browse-remove-filter {
+  background: transparent;
+  border: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  min-height: 44px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.browse-remove-filter:focus-visible {
+  outline: var(--doin-focus-width) solid var(--doin-focus-color);
+  outline-offset: 2px;
+}
+
+.browse-active-filters li {
+  max-width: 100%;
+  box-sizing: border-box;
+}

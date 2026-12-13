@@ -19,6 +19,6 @@
   font-size: .875rem;
 }
 
-@media (max-width: 350px) {
+@media (max-width: 400px) {
   .event-filter-fields { grid-template-columns: 1fr; }
 }

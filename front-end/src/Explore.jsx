@@ -5,12 +5,12 @@ import CatalogStatus from "./Components/CatalogStatus";
 import EventCard from "./Components/EventCard";
 import EventsTabs from "./Components/EventsTabs";
 import Icon from "./Components/Icon";
+import "./Explore.css";
 import { getEvents, searchEvents } from "./api";
 import { formatEventDate } from "./eventFormat";
 import useApiData from "./useApiData";
 import { useEventCategoryCatalog } from "./useCatalog";
 import { useOrigin, useViewState } from "./viewHistory";
-import "./Explore.css";
 
 const loadEvents = (_, signal) => getEvents(signal);
 const loadFilteredEvents = (query, signal) => searchEvents(JSON.parse(query), signal);
@@ -44,6 +44,11 @@ export default function Explore({ refreshKey, userId }) {
     filterSummary.current?.focus();
   }
 
+  function removeFilter(name) {
+    update({ [name]: "" });
+    filterSummary.current?.focus();
+  }
+
   return (
     <main className="explore doin-page doin-page--app">
       <header className="doin-title-row">
@@ -61,7 +66,8 @@ export default function Explore({ refreshKey, userId }) {
       </div>
 
       <BrowseFilters className="event-filters" label="Filters" open={open} onToggle={(open) => update({ open })}
-        active={activeFilters} summaryRef={filterSummary} onClear={clearFilters}>
+        active={activeFilters} summaryRef={filterSummary}
+        onClear={clearFilters} onRemove={removeFilter}>
         {catalog.data && (
           <fieldset>
             <legend>Category</legend>
@@ -124,9 +130,19 @@ export default function Explore({ refreshKey, userId }) {
               <EventCard key={event.id} event={event} joined={event.attendeeIds?.includes(userId)} />
             ))
             : <div className="browse-message event-results-message" role="status">
-                <h2>{hasQuery ? "No matches" : "No events yet"}</h2>
-                <p>{hasQuery ? "No events match your search." : "No events available yet."}</p>
-              </div>
+              <h2>{hasQuery ? "No matches" : "No events yet"}</h2>
+              <p>{hasQuery ? "No events match your search." : "No events available yet."}</p>
+
+              {activeFilters.length > 0 && (
+                <button
+                  type="button"
+                  className="doin-button doin-button--secondary"
+                  onClick={clearFilters}
+                >
+                  Reset event filters
+                </button>
+              )}
+            </div>
         )}
       </section>
     </main>

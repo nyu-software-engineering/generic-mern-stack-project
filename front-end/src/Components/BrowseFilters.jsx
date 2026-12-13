@@ -1,5 +1,5 @@
-import Icon from "./Icon";
 import "./BrowseFilters.css";
+import Icon from "./Icon";
 
 export function FilterChoice({ type, name, value, checked, onChange, children }) {
   return (
@@ -10,7 +10,7 @@ export function FilterChoice({ type, name, value, checked, onChange, children })
   );
 }
 
-export default function BrowseFilters({ label, open, onToggle, active, onClear, summaryRef, className = "", children }) {
+export default function BrowseFilters({ label, open, onToggle, active, onClear, onRemove, summaryRef, className = "", children }) {
   return (
     <>
       <details className={`browse-filters ${className}`} open={open}
@@ -32,7 +32,22 @@ export default function BrowseFilters({ label, open, onToggle, active, onClear, 
       </details>
       {active.length > 0 && (
         <ul className="browse-active-filters" aria-label="Active filters">
-          {active.map(([name, value]) => <li key={name}>{value}</li>)}
+          {active.map(([name, value]) => (
+            <li key={name}>
+              {onRemove ? (
+                <button
+                  type="button"
+                  className="browse-remove-filter"
+                  onClick={() => onRemove(name)}
+                  aria-label={`${value}, remove ${name} filter`}
+                >
+                  {value} <span aria-hidden="true">×</span>
+                </button>
+              ) : (
+                value
+              )}
+            </li>
+          ))}
         </ul>
       )}
     </>
