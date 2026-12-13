@@ -263,3 +263,64 @@ body,
   box-sizing: border-box;
   margin-top: 8px;
 }
+
+.sectionContainer.householdBanner {
+  background: var(--sky);
+}
+
+.householdLabel {
+  margin: 0;
+  font-weight: 600;
+  color: var(--slate);
+  /* letter-spacing: 1px; */
+  color: var(--slate);
+  text-align: left;
+}
+
+.householdName {
+  margin: 2px 0 0;
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--slate);
+  text-align: left;
+}
+
+.inviteCodeGroup {
+  display: flex;
+  align-items: stretch;
+}
+
+.inviteCodeChip {
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  color: var(--slate);
+  background: #ffffff;
+  border: 2px dashed var(--slate);
+  border-right: none;
+  border-radius: 8px 0 0 8px;
+}
+
+.inviteCopyButton {
+  border-radius: 0 8px 8px 0;
+}
+
+.householdInfoRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.householdInfoRow .primaryButton {
+  white-space: nowrap;
+}
+
+.householdInfoRow .primaryButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

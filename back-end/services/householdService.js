@@ -57,6 +57,12 @@ const findHouseholdsForMember = async (memberId, HouseholdModel = Household) => 
   return HouseholdModel.find({ members_ids: Number(memberId) })
 }
 
+const findHouseholdById = async (householdId, HouseholdModel = Household) => {
+  const id = Number(householdId)
+  if (!Number.isInteger(id)) return null
+  return HouseholdModel.findOne({ householdId: id })
+}
+
 module.exports = {
-    createHousehold, findHouseholdByInviteCode, joinHousehold, findHouseholdsForMember
+    createHousehold, findHouseholdByInviteCode, joinHousehold, findHouseholdsForMember, findHouseholdById
 }

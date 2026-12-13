@@ -1,5 +1,5 @@
 const { expect } = require("chai")
-const { createHousehold, findHouseholdByInviteCode, joinHousehold, findHouseholdsForMember} = require("../services/householdService")
+const { createHousehold, findHouseholdByInviteCode, joinHousehold, findHouseholdsForMember, findHouseholdById} = require("../services/householdService")
 const makeHouseholdModel = () => {
   const calls = []
   return {
@@ -126,3 +126,23 @@ describe("householdService.findHouseholdsForMember", () => {
     expect(list).to.have.lengthOf(1)
   })
 })
+describe("householdService.findHouseholdById", () => {
+  it("should look up the household by its numeric id", async () => {
+    const calls = []
+    const model = { findOne: async (filter) => { calls.push(filter); return { name: "Forster DB" } } }
+
+    const household = await findHouseholdById("101", model)
+
+    expect(calls[0]).to.deep.equal({ householdId: 101 })
+    expect(household.name).to.equal("Forster DB")
+  })
+
+  it("should return null without querying when the id is not a number", async () => {
+    const calls = []
+    const model = { findOne: async (filter) => { calls.push(filter); return {} } }
+
+    expect(await findHouseholdById("abc", model)).to.equal(null)
+    expect(calls).to.have.lengthOf(0)
+  })
+})
+

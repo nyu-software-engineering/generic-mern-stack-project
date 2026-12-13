@@ -197,3 +197,53 @@ describe("GET /api/households/:householdId/members", () => {
     expect(res).to.have.status(400)
   })
 })
+
+
+describe("GET /api/households/:householdId", () => {
+  afterEach(() => sinon.restore())
+
+  it("should return the household's name and invite code to a member", async () => {
+    sinon.stub(User, "exists").resolves({ _id: "u1" })
+    sinon.stub(householdService, "findHouseholdById").resolves({
+      householdId: 101, name: "Forster DB", address: "510 Testing Drive", inviteCode: "648811",
+    })
+
+    const res = await chai.request(server).get("/api/households/101").set(authHeaderFor(4))
+
+    expect(res).to.have.status(200)
+    expect(res.body).to.deep.equal({
+      household_id: 101, name: "Forster DB", address: "510 Testing Drive", invite_code: "648811",
+    })
+  })
+
+  it("should return 403 to someone outside the household", async () => {
+    sinon.stub(User, "exists").resolves(null)
+    const find = sinon.stub(householdService, "findHouseholdById")
+
+    const res = await chai.request(server).get("/api/households/101").set(authHeaderFor(9))
+
+    expect(res).to.have.status(403)
+    expect(find.called).to.equal(false)
+  })
+
+  it("should return 404 when the household does not exist", async () => {
+    sinon.stub(User, "exists").resolves({ _id: "u1" })
+    sinon.stub(householdService, "findHouseholdById").resolves(null)
+
+    const res = await chai.request(server).get("/api/households/999").set(authHeaderFor(4))
+
+    expect(res).to.have.status(404)
+  })
+
+  it("should return 400 when the id is not a number", async () => {
+    const res = await chai.request(server).get("/api/households/abc").set(authHeaderFor(4))
+
+    expect(res).to.have.status(400)
+  })
+
+  it("should return 401 when nobody is logged in", async () => {
+    const res = await chai.request(server).get("/api/households/101")
+
+    expect(res).to.have.status(401)
+  })
+})
