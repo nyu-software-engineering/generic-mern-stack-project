@@ -28,6 +28,7 @@ export default function EditProfile() {
   const showSuccess = useToast();
   const { pending, error, setError, submit } = useSubmission();
   const [loadError, setLoadError] = useState("");
+  const [errors, setErrors] = useState({});
   const [profileLoaded, setProfileLoaded] = useState(false);
   const [photoMenuOpen, setPhotoMenuOpen] = useState(false);
   const photoInputRef = useRef(null);
@@ -95,13 +96,22 @@ export default function EditProfile() {
       return;
     }
 
+    const newErrors = {};
+
     if (!name.trim()) {
-      setError("Please enter your full name.");
-      return;
+      newErrors.name = "Please enter your full name.";
     }
 
     if (!username.trim()) {
-      setError("Please choose a username.");
+      newErrors.username = "Please choose a username.";
+    }
+
+    setErrors(newErrors);
+
+    const firstInvalid = Object.keys(newErrors)[0];
+    if (firstInvalid) {
+      const input = e.currentTarget.elements.namedItem(firstInvalid);
+      requestAnimationFrame(() => input?.focus());
       return;
     }
 
@@ -143,11 +153,21 @@ export default function EditProfile() {
                 id="name_field"
                 type="text"
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  setErrors((previous) => ({ ...previous, name: "" }));
+                }}
                 name="name"
                 autoComplete="name"
                 required
+                aria-invalid={Boolean(errors.name)}
+                aria-describedby={errors.name ? "edit-profile-name-error" : undefined}
               />
+              {errors.name && (
+                <p id="edit-profile-name-error" className="doin-field-error" role="alert">
+                  {errors.name}
+                </p>
+              )}
             </div>
 
             <div className="edit-profile-field">
@@ -157,11 +177,21 @@ export default function EditProfile() {
                 id="username_field"
                 type="text"
                 value={username}
-                onChange={(e) => setUsername(e.target.value)}
+                onChange={(e) => {
+                  setUsername(e.target.value);
+                  setErrors((previous) => ({ ...previous, username: "" }));
+                }}
                 name="username"
                 autoComplete="username"
                 required
+                aria-invalid={Boolean(errors.username)}
+                aria-describedby={errors.username ? "edit-profile-username-error" : undefined}
               />
+              {errors.username && (
+                <p id="edit-profile-username-error" className="doin-field-error" role="alert">
+                  {errors.username}
+                </p>
+              )}
             </div>
             <div className="edit-profile-field">
               <label className="doin-label" htmlFor="location_field">Location</label>
