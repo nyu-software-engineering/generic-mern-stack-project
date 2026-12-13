@@ -314,4 +314,145 @@ describe("Post and Following API tests", function () {
 
 })
 
+describe("Like tests", () => {
+  it("should like a post", async () => {
+    const post = await Post.create({
+      username: "creator",
+      caption: "Testing likes"
+    })
+
+    const response = await request(app)
+      .patch(`/api/posts/${post.id}/like`)
+      .set("Authorization", `Bearer ${token}`)
+      .send({ liked: true })
+
+    expect(response.status).to.equal(200)
+    expect(response.body.liked).to.equal(true)
+    expect(response.body.likes).to.equal(1)
+  })
+
+  it("should save likes in MongoDB", async () => {
+    const post = await Post.create({
+      username: "creator",
+      caption: "Testing saved likes"
+    })
+
+    await request(app)
+      .patch(`/api/posts/${post.id}/like`)
+      .set("Authorization", `Bearer ${token}`)
+      .send({ liked: true })
+
+    const savedPost = await Post.findById(post.id)
+
+    expect(savedPost.likedBy.length).to.equal(1)
+  })
+
+  it("should unlike a post", async () => {
+    const post = await Post.create({
+      username: "creator",
+      caption: "Testing unlike"
+    })
+
+    await request(app)
+      .patch(`/api/posts/${post.id}/like`)
+      .set("Authorization", `Bearer ${token}`)
+      .send({ liked: true })
+
+    const response = await request(app)
+      .patch(`/api/posts/${post.id}/like`)
+      .set("Authorization", `Bearer ${token}`)
+      .send({ liked: false })
+
+    expect(response.status).to.equal(200)
+    expect(response.body.liked).to.equal(false)
+    expect(response.body.likes).to.equal(0)
+  })
+
+  it("should prevent duplicate likes", async () => {
+    const post = await Post.create({
+      username: "creator",
+      caption: "Testing duplicate likes"
+    })
+
+    await request(app)
+      .patch(`/api/posts/${post.id}/like`)
+      .set("Authorization", `Bearer ${token}`)
+      .send({ liked: true })
+
+    const response = await request(app)
+      .patch(`/api/posts/${post.id}/like`)
+      .set("Authorization", `Bearer ${token}`)
+      .send({ liked: true })
+
+    expect(response.body.likes).to.equal(1)
+  })
+
+  it("should reject unauthenticated likes", async () => {
+    const post = await Post.create({
+      username: "creator",
+      caption: "Testing authentication"
+    })
+
+    const response = await request(app)
+      .patch(`/api/posts/${post.id}/like`)
+      .send({ liked: true })
+
+    expect(response.status).to.equal(401)
+  })
+})
+
+describe("Search tests", () => {
+  it("should search posts by caption", async () => {
+    await Post.create({
+      username: "creator",
+      caption: "Pottery workshop"
+    })
+
+    const response = await request(app)
+      .get("/api/posts?search=pottery")
+
+    expect(response.status).to.equal(200)
+    expect(response.body.length).to.be.greaterThan(0)
+
+    response.body.forEach((post) => {
+      expect(
+        post.caption.toLowerCase().includes("pottery") ||
+        post.username.toLowerCase().includes("pottery")
+      ).to.equal(true)
+    })
+  })
+
+  it("should search posts by username", async () => {
+    await Post.create({
+      username: "searchcreator",
+      caption: "Testing search"
+    })
+
+    const response = await request(app)
+      .get("/api/posts?search=searchcreator")
+
+    expect(response.status).to.equal(200)
+    expect(response.body.length).to.be.greaterThan(0)
+    expect(response.body[0].username)
+      .to.equal("searchcreator")
+  })
+
+  it("should return no posts for an unmatched search", async () => {
+    const response = await request(app)
+      .get("/api/posts?search=zzznomatchzzz")
+
+    expect(response.status).to.equal(200)
+    expect(response.body.length).to.equal(0)
+  })
+
+  it("should search following posts", async () => {
+    const response = await request(app)
+      .get("/api/following?search=zzznomatchzzz")
+      .set("Authorization", `Bearer ${token}`)
+
+    expect(response.status).to.equal(200)
+    expect(response.body.posts.length).to.equal(0)
+  })
+})
+
 })
