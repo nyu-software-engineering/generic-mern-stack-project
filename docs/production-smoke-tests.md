@@ -4,39 +4,46 @@ Related to #279
 
 ## Readiness
 
-- GET /api/health checks whether the application is running.
-- GET /api/ready checks whether MongoDB is available.
-- Returns 503 if MongoDB is unavailable.
-- Database checks use a 1500ms timeout.
+- `GET /api/health` checks whether the application is running.
+- `GET /api/ready` checks whether MongoDB is available.
+- Returns HTTP 503 if MongoDB is unavailable.
+- Database requests use `AbortSignal.timeout(1500)`.
 
-## Local Test Results
+## Production Test Setup
 
-- Backend: 679 passed, 2 failed.
-- Integration: 188 passed, 0 failed.
-- All readiness tests passed.
+- Use two separate approved test accounts: Account A and Account B.
+- Use separate browser sessions over HTTPS.
+- Record the result of each test.
+- Do not use real user accounts or modify existing user data.
 
-The two backend failures were related to local macOS
-network binding. Linux verification is pending.
+## Production Smoke Tests
 
-## Manual Production Smoke Tests
-
-- [ ] Application loads over HTTPS.
-- [ ] Health and readiness endpoints respond correctly.
-- [ ] Login works.
-- [ ] Browse and create events.
-- [ ] Join and leave events.
-- [ ] Send and accept connection requests.
-- [ ] Data persists after refreshing.
-- [ ] Cancel test events and clean up test data.
-- [ ] Logout works.
+| Test | Expected Result | Result |
+|---|---|---|
+| Open application | Application loads over HTTPS | Pending |
+| Health endpoint | HTTP 200, status ok | Pending |
+| Readiness endpoint | HTTP 200, status ready | Pending |
+| Login | Both accounts log in successfully | Pending |
+| Create event | Account A creates a test event | Pending |
+| Discover event | Account B finds the event | Pending |
+| RSVP | Account B joins the event | Pending |
+| Refresh | RSVP persists for both accounts | Pending |
+| Edit event | Account B sees Account A's updated event after refreshing | Pending |
+| Connection request | Account A sends a request to Account B | Pending |
+| Accept connection | Account B accepts the request | Pending |
+| Connection persistence | Connection remains visible after both accounts refresh | Pending |
+| Leave event | Account B leaves and RSVP removal persists | Pending |
+| Cancel event | Account A cancels the event and it disappears from discovery | Pending |
+| Cleanup | Remove test connections and clean up test data using approved procedures | Pending |
+| Logout | Both accounts log out successfully | Pending |
 
 ## Release Verification
 
 - Deployment URL: Pending
-- Tested revision: Pending
+- Full deployed commit SHA: Pending
 - Date: Pending
 - Tester: Pending
-- Results: Pending
+- Overall result: Pending
+- Issues encountered: Pending
 
-Production testing will be completed after deployment
-using approved test accounts.
+Production verification must be completed after deployment. Any failed tests must be documented and communicated to the team.

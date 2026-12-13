@@ -29,7 +29,7 @@ export function createApiRouter(limitAuthentication) {
     try {
       await mongoose.connection.db.admin().command(
         { ping: 1 },
-        { timeoutMS: 1500 }
+        { signal: AbortSignal.timeout(1500) }
       );
 
       return res.json({ status: "ready" });

@@ -124,24 +124,38 @@ describe("[Maurice] Database Integration", function () {
     }
   });
 
-    it("[Elize] sets a timeout for database readiness checks", async () => {
+      it("[Elize] cancels a stalled database readiness request", async () => {
     const originalAdmin = connection.db.admin;
-    let timeout;
+    let signal;
 
     connection.db.admin = () => ({
       command: async (_command, options) => {
-        timeout = options.timeoutMS;
-        throw new Error("Database operation timed out");
+        signal = options.signal;
+
+        await new Promise((resolve, reject) => {
+          signal.addEventListener("abort", () => {
+            reject(signal.reason);
+          }, { once: true });
+        });
       },
     });
 
     try {
-      const response = await request(createTestApp())
-        .get("/api/ready");
+      const start = performance.now();
 
-      expect(timeout).to.equal(1500);
+      const response = await request(createTestApp())
+        .get("/api/ready")
+        .timeout(3000);
+
+      const elapsed = performance.now() - start;
+
+      expect(signal.aborted).to.equal(true);
+      expect(elapsed).to.be.at.least(1400);
+      expect(elapsed).to.be.below(2500);
       expect(response.status).to.equal(503);
-      expect(response.body).to.deep.equal({ status: "not ready" });
+      expect(response.body).to.deep.equal({
+        status: "not ready",
+      });
     } finally {
       connection.db.admin = originalAdmin;
     }
