@@ -192,24 +192,21 @@ const HouseholdDashboard = () => {
       <Header page_title="Household Dashboard" backTo="/home" />
       
       <div className="sectionContainer householdBanner">
+        <p className="householdLabel">YOUR HOUSEHOLD</p>
         <div className="householdInfoRow">
-
-          <div>
-            <p className="householdLabel">YOUR HOUSEHOLD</p>
-            <h2 className="householdName">{household?.name || "Loading..."}</h2>
-          </div>
-
+          <h2 className="householdName">{household?.name || "Loading..."}</h2>
           <div className="inviteCodeGroup">
             {household?.invite_code && (
               <span className="inviteCodeChip">{household.invite_code}</span>
             )}
             <button
               type="button"
-              className="primaryButton"
+              className="primaryButton inviteCopyButton"
               onClick={handleCopyInviteCode}
               disabled={!household?.invite_code}
+              aria-label="Copy invite code"
             >
-              {copied ? "Copied!" : "Copy Invite Code"}
+              {copied ? "Copied!" : "Copy"}
             </button>
           </div>
         </div>
