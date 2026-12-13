@@ -1,0 +1,29 @@
+name: Deploy
+
+# redeploys the droplet after CI passes on master
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [master]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    env:
+      DROPLET_HOST: ${{ secrets.DROPLET_HOST }}
+      DROPLET_USER: ${{ secrets.DROPLET_USER }}
+      DROPLET_SSH_KEY: ${{ secrets.DROPLET_SSH_KEY }}
+      APP_FOLDER: ${{ secrets.DROPLET_APP_FOLDER || 'CampusMart' }}
+    steps:
+      - name: Set up SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "$DROPLET_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "$DROPLET_HOST" >> ~/.ssh/known_hosts
+      - name: Pull the latest master and rebuild the containers
+        run: |
+          ssh "$DROPLET_USER@$DROPLET_HOST" "cd $APP_FOLDER && git pull origin master && docker compose up -d --build && docker image prune -f"
