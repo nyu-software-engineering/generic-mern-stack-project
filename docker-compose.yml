@@ -1,0 +1,21 @@
+# Starts the whole app: docker compose up -d --build
+# The back-end reads its settings from back-end/.env (see back-end/.env.example).
+services:
+  backend:
+    build: ./back-end
+    env_file: ./back-end/.env
+    volumes:
+      # keep uploaded photos when the container is rebuilt
+      - uploads:/app/uploads
+    restart: unless-stopped
+
+  frontend:
+    build: ./front-end
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  uploads:
