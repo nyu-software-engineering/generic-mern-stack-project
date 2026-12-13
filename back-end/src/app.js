@@ -18,13 +18,13 @@ export function createApp({
   config = { nodeEnv: "production", allowedOrigins: [] },
 } = {}) {
   const app = express();
-  const { nodeEnv, allowedOrigins, jwtSecret } = config;
+  const { nodeEnv, allowedOrigins, jwtSecret, trustProxyIp = "127.0.0.1" } = config;
   const production = nodeEnv === "production";
   app.locals.authConfig = { nodeEnv, allowedOrigins, jwtSecret };
   app.disable("x-powered-by");
 
   if (production) {
-    app.set("trust proxy", "127.0.0.1");
+    app.set("trust proxy", trustProxyIp);
     app.use(helmet({
       strictTransportSecurity: false, // The current public HTTPS origin is an IP address.
       xFrameOptions: { action: "deny" },

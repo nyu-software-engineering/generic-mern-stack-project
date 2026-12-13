@@ -131,9 +131,29 @@ describe("[Alpartun] Production HTTP security", () => {
     }
   });
 
+  it("trusts only the configured production proxy peer for separate client quotas", async () => {
+    const proxyAddress = "127.0.0.2";
+    const proxy = new Agent({ localAddress: proxyAddress });
+    const configured = request(createApp({ config: { ...config, trustProxyIp: proxyAddress } }));
+    try {
+      for (let attempt = 0; attempt < 10; attempt++) {
+        await auth(configured, "register").agent(proxy).send({}).expect(400);
+      }
+      await auth(configured, "register").agent(proxy).send({}).expect(429);
+      await auth(configured, "register", "192.0.2.20").agent(proxy).send({}).expect(400);
+
+      for (let attempt = 0; attempt < 10; attempt++) {
+        await auth(configured, "register", `192.0.2.${attempt + 20}`).send({}).expect(400);
+      }
+      await auth(configured, "register", "192.0.2.40").send({}).expect(429);
+    } finally {
+      proxy.destroy();
+    }
+  });
+
   it("leaves local and test runs without proxy trust, production CSP or auth quotas", async () => {
     for (const nodeEnv of ["development", "test"]) {
-      const app = createApp({ config: { ...config, nodeEnv } });
+      const app = createApp({ config: { ...config, nodeEnv, trustProxyIp: "172.30.250.1" } });
       assert.equal(app.get("trust proxy"), false);
       const local = request(app);
       await exhaust(local, "register", 10);

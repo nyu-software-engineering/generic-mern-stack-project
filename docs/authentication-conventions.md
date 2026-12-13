@@ -160,7 +160,7 @@ Each Express application creates a separate in-memory store for each endpoint. A
 
 ### Nginx reverse proxy
 
-Express trusts only the `127.0.0.1` peer in production, including its IPv4-mapped form. Development and test keep Express's default of ignoring forwarded headers. In the Droplet's HTTPS proxy location, configure Nginx to overwrite `X-Forwarded-For`, `X-Forwarded-Proto` and `X-Forwarded-Host`. The current `X-Forwarded-For $remote_addr` already replaces any incoming list. Add the `X-Forwarded-Host` override and clear the unused `Forwarded` header. [Express proxy guidance](https://expressjs.com/en/guide/behind-proxies/) · [Nginx header directives](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_set_header)
+By default Express trusts only the `127.0.0.1` peer in production, including its IPv4-mapped form. `APP_TRUST_PROXY_IP`, when set, replaces that address with one validated IPv4 peer. Configuration accepts `127.0.0.1` or a private IPv4 address. Development and test ignore forwarded headers. In the Droplet's HTTPS proxy location, have Nginx overwrite `X-Forwarded-For`, `X-Forwarded-Proto` and `X-Forwarded-Host` and clear `Forwarded`. [Express proxy guidance](https://expressjs.com/en/guide/behind-proxies/) · [Nginx header directives](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_set_header)
 
 ```nginx
 proxy_pass http://127.0.0.1:5000;
@@ -172,7 +172,9 @@ proxy_set_header X-Forwarded-Host $host;
 proxy_set_header Forwarded "";
 ```
 
-Set `APP_LISTEN_HOST=127.0.0.1` in the private production environment loaded by the Droplet's systemd service. Keep port 5000 private with the existing firewall. If `proxy_intercept_errors` is enabled, turn it off for this location so clients receive Express's JSON 429. With Docker Compose (#280 and #281), set `APP_LISTEN_HOST=0.0.0.0` inside the container and publish the port only on host loopback. Express inside the container might still see a bridge or gateway peer. Confirm the actual peer address and `req.ip` over the full path, trust only the verified proxy peer, and rerun the quota checks from two client networks before release.
+For systemd, set `APP_LISTEN_HOST=127.0.0.1` in its private environment and leave `APP_TRUST_PROXY_IP` unset. Production Compose is supported on native Linux Docker Engine. Express listens on `0.0.0.0:5000` inside the bridge, and Docker publishes `127.0.0.1:5000` on the host. The configured proxy peer is the bridge gateway `172.30.250.1`. Express trusts forwarded headers from any connection that arrives with that socket address. Host processes or other network paths can share the address. In local Docker Desktop tests, a container on the separate default bridge reached Express with the same socket peer as Nginx. [Docker Desktop networking](https://docs.docker.com/desktop/features/networking/)
+
+Keep the host port private and unrelated containers off the app bridge. On the Droplet, verify the real Nginx socket peer on the app bridge, check that unrelated containers cannot reach Express directly, and repeat the forwarding and quota checks from two external client networks. Abort cutover and reassess the network configuration if the peer differs or isolation fails. If `proxy_intercept_errors` is enabled, turn it off for this location so clients receive Express's JSON 429. [Compose migration](../README.md#droplet-cutover) · [Production verification](../back-end/TESTING.md#digitalocean-verification-267)
 
 ### Helmet and Content Security Policy
 
