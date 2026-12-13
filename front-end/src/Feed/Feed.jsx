@@ -9,11 +9,36 @@ function Feed() {
   const [searchTerm, setSearchTerm] = useState("")
 
   useEffect(() => {
-    fetch("/api/posts")
-      .then((response) => response.json())
-      .then((data) => setPosts(data))
-      .catch((error) => console.error("Error loading posts:", error))
-  }, [])
+  const controller = new AbortController()
+  const token = sessionStorage.getItem("hobbyhubToken")
+
+  const timer = setTimeout(() => {
+    fetch(`/api/posts?search=${encodeURIComponent(searchTerm)}`, {
+      headers: token ? {
+        Authorization: `Bearer ${token}`
+      } : {},
+      signal: controller.signal
+    })
+      .then(response => {
+        if (!response.ok) {
+          throw new Error("Failed to load posts")
+        }
+
+        return response.json()
+      })
+      .then(data => setPosts(data))
+      .catch(error => {
+        if (error.name !== "AbortError") {
+          console.error("Error loading posts:", error)
+        }
+      })
+  }, 300)
+
+  return () => {
+    clearTimeout(timer)
+    controller.abort()
+  }
+}, [searchTerm])
 
   const filteredPosts = posts.filter((post) =>
     post.username.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -40,7 +65,7 @@ function Feed() {
         </Link>
       </div>
 
-      {filteredPosts.map((post) => (
+      {posts.map((post) => (
         <Post key={post.id} post={post} />
       ))}
     </div>

@@ -5,19 +5,56 @@ import requireAuth from "../middleware/requireAuth.js"
 
 const router = express.Router()
 
-function formatPost(post) {
+function formatPost(post, userId) {
+  const likedBy = post.likedBy || []
+  const data = post.toObject()
+
+  delete data.likedBy
+
   return {
-    ...post.toObject(),
+    ...data,
     id: post._id.toString(),
-    time: post.createdAt.toLocaleString()
+    time: post.createdAt.toLocaleString(),
+    liked: likedBy.some(
+      id => id.toString() === userId
+    ),
+    likes: likedBy.length
   }
 }
 
-router.get("/", async (req, res) => {
-  try {
-    const posts = await Post.find().sort({ createdAt: -1 })
+router.get("/", (req, res, next) => {
+  if (req.headers.authorization) {
+    return requireAuth(req, res, next)
+  }
 
-    res.json(posts.map(formatPost))
+  next()
+}, async (req, res) => {
+  try {
+    const search = req.query.search || ""
+
+    if (typeof search !== "string" || search.length > 100) {
+      return res.status(400).json({
+        error: "Invalid search"
+      })
+    }
+
+    const safeSearch = search.trim().replace(
+      /[.*+?^${}()|[\]\\]/g, "\\$&"
+    )
+
+    const filter = safeSearch ? {
+      $or: [
+        { username: { $regex: safeSearch, $options: "i" } },
+        { caption: { $regex: safeSearch, $options: "i" } }
+      ]
+    } : {}
+
+    const posts = await Post.find(filter)
+      .sort({ createdAt: -1 })
+
+    res.json(posts.map(post =>
+      formatPost(post, req.user?.userId)
+    ))
   } catch (error) {
     res.status(500).json({
       error: "Error loading posts"
@@ -124,6 +161,59 @@ router.post("/:id/comments", requireAuth, async (req, res) => {
   } catch (error) {
     res.status(500).json({
       error: "Error adding comment"
+    })
+  }
+})
+
+router.patch("/:id/like", requireAuth, async (req, res) => {
+  const { liked } = req.body || {}
+
+  if (typeof liked !== "boolean") {
+    return res.status(400).json({
+      error: "Invalid like value"
+    })
+  }
+
+  if (!/^[a-fA-F0-9]{24}$/.test(req.params.id)) {
+    return res.status(400).json({
+      error: "Invalid post ID"
+    })
+  }
+
+  try {
+    const user = await User.findById(req.user.userId)
+
+    if (!user) {
+      return res.status(401).json({
+        error: "User not found"
+      })
+    }
+
+    const update = liked
+      ? { $addToSet: { likedBy: user._id } }
+      : { $pull: { likedBy: user._id } }
+
+    const post = await Post.findByIdAndUpdate(
+      req.params.id,
+      update,
+      { new: true }
+    )
+
+    if (!post) {
+      return res.status(404).json({
+        error: "Post not found"
+      })
+    }
+
+    res.json({
+      liked: post.likedBy.some(
+        id => id.toString() === user.id
+      ),
+      likes: post.likedBy.length
+    })
+  } catch (error) {
+    res.status(500).json({
+      error: "Error updating like"
     })
   }
 })

@@ -213,3 +213,35 @@
   padding: 8px 12px;
   cursor: pointer;
 }
+
+.post .comments-section {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 12px;
+  padding: 10px;
+  background: #f6f7fa;
+  border-radius: 8px;
+}
+
+.post .comment-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.post .comment-input input {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  padding: 8px;
+  background: white;
+  color: #202940;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+}
+
+.post .comment-button {
+  cursor: pointer;
+  pointer-events: auto;
+}

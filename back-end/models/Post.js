@@ -22,6 +22,10 @@ const postSchema = new mongoose.Schema({
   type: Boolean,
   default: false
 },
+likedBy: [{
+  type: mongoose.Schema.Types.ObjectId,
+  ref: "User"
+}],
 comments: [{
   username: {
     type: String,
