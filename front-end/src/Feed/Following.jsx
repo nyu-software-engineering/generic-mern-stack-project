@@ -10,7 +10,7 @@ function Following() {
   useEffect(() => {
   const token = sessionStorage.getItem("hobbyhubToken")
 
-  fetch("http://localhost:3000/api/following", {
+  fetch("/api/following", {
     headers: {
       Authorization: `Bearer ${token}`
     }

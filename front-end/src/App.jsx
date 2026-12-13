@@ -30,7 +30,7 @@ const App = () => {
     if (!token) {
       return
     }
-    fetch("http://localhost:3000/api/profile", {
+    fetch("/api/profile", {
       headers: {
         Authorization: `Bearer ${token}`
       }

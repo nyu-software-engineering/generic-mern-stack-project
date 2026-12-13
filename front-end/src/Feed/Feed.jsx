@@ -9,7 +9,7 @@ function Feed() {
   const [searchTerm, setSearchTerm] = useState("")
 
   useEffect(() => {
-    fetch("http://localhost:3000/api/posts")
+    fetch("/api/posts")
       .then((response) => response.json())
       .then((data) => setPosts(data))
       .catch((error) => console.error("Error loading posts:", error))

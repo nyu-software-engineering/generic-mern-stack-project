@@ -17,7 +17,7 @@ function Post({ post }) {
 
   try {
     const response = await fetch(
-      `http://localhost:3000/api/posts/${post.id}/comments`,
+      `/api/posts/${post.id}/comments`,
       {
         method: "POST",
         headers: {

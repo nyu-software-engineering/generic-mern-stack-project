@@ -1,7 +1,7 @@
 import{useState} from "react"
 import {Link} from "react-router-dom"
 import "./ProfileSettings.css"
-const API_BASE = "http://localhost:3000"
+const API_BASE = ""
 
 const ProfileSettings = ({user, onUpdateUser}) => {
     const[activeSection, setActiveSection] = useState(null)
