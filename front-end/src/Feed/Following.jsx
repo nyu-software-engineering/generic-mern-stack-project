@@ -8,28 +8,39 @@ function Following() {
   const [searchTerm, setSearchTerm] = useState("")
 
   useEffect(() => {
-  const token = sessionStorage.getItem("hobbyhubToken")
+    const controller = new AbortController()
+    const token = sessionStorage.getItem("hobbyhubToken")
 
-  fetch("http://localhost:3000/api/following", {
-    headers: {
-      Authorization: `Bearer ${token}`
+    const timer = setTimeout(() => {
+      fetch(`/api/following?search=${encodeURIComponent(searchTerm)}`, {
+        headers: {
+          Authorization: `Bearer ${token}`
+        },
+        signal: controller.signal
+      })
+        .then((response) => {
+          if (!response.ok) {
+            throw new Error("Failed to load following")
+          }
+
+          return response.json()
+        })
+        .then((data) => {
+          setPosts(data.posts)
+          setUpdates(data.updates)
+        })
+        .catch((error) => {
+          if (error.name !== "AbortError") {
+            console.error("Error loading following:", error)
+          }
+        })
+    }, 300)
+
+    return () => {
+      clearTimeout(timer)
+      controller.abort()
     }
-  })
-    .then((response) => {
-      if (!response.ok) {
-        throw new Error("Failed to load following")
-      }
-
-      return response.json()
-    })
-    .then((data) => {
-      setPosts(data.posts)
-      setUpdates(data.updates)
-    })
-    .catch((error) =>
-      console.error("Error loading following:", error)
-    )
-}, [])
+  }, [searchTerm])
 
   return (
     <div className="feed-page">
@@ -50,10 +61,9 @@ function Following() {
         ))}
       </div>
 
-      {filteredPosts.map((post) => (
+      {posts.map((post) => (
         <Post key={post.id} post={post} />
       ))}
-      
     </div>
   )
 }
