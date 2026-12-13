@@ -4,13 +4,15 @@
 
 Install the frontend and backend dependencies before running these commands from the repository root. [Project setup](../README.md#run-locally)
 
+GitHub Actions runs the frontend checks and backend unit tests for branch pushes and pull requests. [CI commands, release integration contract, and verification](../docs/continuous-integration.md)
+
 | Check | Command |
 | --- | --- |
 | Backend unit and isolated API tests | `npm --prefix back-end test` |
 | Backend unit coverage | `npm --prefix back-end run test:coverage` |
 | Atlas integration tests | `npm --prefix back-end run test:integration` |
 | Atlas integration coverage | `npm --prefix back-end run test:integration:coverage` |
-| Frontend unit tests | `node --test front-end/test/api-session.test.js front-end/test/event-format.test.js` |
+| Frontend unit tests | `node --test --experimental-test-isolation=none 'front-end/test/*.test.js'` |
 | Frontend lint | `npm --prefix front-end run lint` |
 | Frontend production build | `npm --prefix front-end run build` |
 
