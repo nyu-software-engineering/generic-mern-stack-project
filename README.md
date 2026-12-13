@@ -48,7 +48,7 @@ Use Node.js **22.22.0 or newer**, npm, and access to the team's MongoDB Atlas cl
 
 ```bash
 npm --prefix front-end install
-npm --prefix back-end install --package-lock=false
+npm --prefix back-end ci
 ```
 
 Set up the backend environment before starting Express. Run the API and Vite in separate terminals from the repository root. [Environment configuration](#environment-configuration)
@@ -73,6 +73,40 @@ npm --prefix back-end start
 ```
 
 With the default API port, open `http://localhost:5000` and include that origin in `APP_ALLOWED_ORIGINS`. A production deployment uses `NODE_ENV=production`, a separate database and signing key, and the exact HTTPS application origin.
+
+### Production image
+
+Build from the repository root with a local Linux Docker engine. The Dockerfile pins the Node base image, and `npm ci` installs the versions recorded in each application's lockfile. Express serves the built React app, `/api`, and `/static` in one container.
+
+```bash
+docker build -t doin:local .
+```
+
+Supply `MONGODB_URI`, `JWT_SECRET`, and `APP_ALLOWED_ORIGINS` at runtime. Keep production values in private configuration outside the repository. The image defaults to production mode and Express uses port 5000 by default. Bind Express to `0.0.0.0` inside the container and publish the port only on host loopback for local verification.
+
+For a local smoke test, use a fresh MongoDB container on a private Docker network. Run the following in Bash. The temporary signing key and database are only for this smoke test.
+
+```bash
+docker network create doin-smoke
+docker run -d --rm --name doin-smoke-db --network doin-smoke mongo:8
+JWT_SECRET="$(openssl rand -hex 32)" docker run -d --name doin-smoke-app \
+  --network doin-smoke -p 127.0.0.1:5000:5000 \
+  -e APP_LISTEN_HOST=0.0.0.0 -e APP_ALLOWED_ORIGINS=https://doin.example \
+  -e MONGODB_URI=mongodb://doin-smoke-db:27017/doin_smoke -e JWT_SECRET doin:local
+
+curl -fsS --retry 15 --retry-all-errors --retry-delay 1 --retry-max-time 30 \
+  --max-time 5 http://127.0.0.1:5000/api/health
+curl -fsS --max-time 5 http://127.0.0.1:5000/ | grep -F 'id="root"'
+curl -fsS --max-time 5 http://127.0.0.1:5000/static/images/event-default.svg | grep -m1 '<svg'
+docker exec doin-smoke-app id -u
+docker stop -t 10 doin-smoke-app
+docker inspect -f '{{.State.ExitCode}}' doin-smoke-app
+docker rm doin-smoke-app
+docker stop doin-smoke-db
+docker network rm doin-smoke
+```
+
+Expect a nonzero UID and exit code `0` after the bounded stop. The HTTP checks cover public routes. Browser sign-in in production requires HTTPS for the session cookie.
 
 ## Back-end development
 

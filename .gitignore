@@ -39,8 +39,9 @@ Thumbs.db
 # Typical Node.js artifacts #
 #############################
 
-# Lock file so we don't bloat the git log stats
+# Keep the backend lockfile for repeatable installs.
 package-lock.json
+!/back-end/package-lock.json
 
 # Logs
 logs
