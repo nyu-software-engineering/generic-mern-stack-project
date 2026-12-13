@@ -8,7 +8,6 @@ const jwt = require("jsonwebtoken")
 const passport = require("passport")
 const { jwtStrategy, sessionCookieName } = require("./config/jwt-config")
 const { uploadsFolder } = require("./config/uploads")
-const path = require("path")
 const categories = require("./categories.json")
 const { SORT_OPTIONS, sortServices } = require("./serviceSort")
 const { DAYS, TIMES_OF_DAY, filterServices } = require("./serviceFilter")
@@ -28,14 +27,23 @@ const sessionCookieOptions = {
 }
 const requireAuth = passport.authenticate("jwt", { session: false })
 
+const photoTypes = { "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp" }
+
+// the file name comes from the checked photo type, so an upload can never be served back as a page or script
 const storage = multer.diskStorage({
     destination: uploadsFolder,
     filename: function (req,file,cb) {
-        cb(null, `${Date.now()}${path.extname(file.originalname)}`)
+        cb(null, `${Date.now()}${photoTypes[file.mimetype]}`)
     }
 })
 
-const upload = multer({storage: storage})
+const upload = multer({
+    storage: storage,
+    limits: { fileSize: 5 * 1024 * 1024 },
+    fileFilter: (req, file, cb) => photoTypes[file.mimetype]
+        ? cb(null, true)
+        : cb(new multer.MulterError("LIMIT_UNEXPECTED_FILE", file.fieldname))
+})
 
 //make passport use jwt for authentication
 passport.use(jwtStrategy)
