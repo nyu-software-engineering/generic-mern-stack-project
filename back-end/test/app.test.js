@@ -148,8 +148,8 @@ describe('MapMaker Express API', () => {
     expect((await request('/api/login', 'POST', { email: user.email })).status).to.equal(400)
   })
 
-  it('receives chat forms without claiming AI is connected', async () => {
-    expect((await request('/api/chat', 'POST', { message: 'make it green' })).data.reply).to.include('not connected')
+  it('says chat AI is turned off without an API key', async () => {
+    expect((await request('/api/chat', 'POST', { message: 'add all of Europe' })).status).to.equal(503)
     expect((await request('/api/chat', 'POST', { message: '' })).status).to.equal(400)
   })
 
