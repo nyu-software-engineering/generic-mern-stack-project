@@ -1,4 +1,3 @@
-import { Link, useParams } from "react-router"
 import { useEffect, useState, useRef} from "react"
 import axios from "axios"
 import './Booking.css'
