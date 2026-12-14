@@ -138,6 +138,14 @@ function EditBooking(props) {
             <div className="edit-card-meta">
               {props.location && <span>{props.location}</span>}
             </div>
+            <iframe
+              title={props.name}
+              width="100%"
+              height="250"
+              style={{ border: 0, borderRadius: "12px", flexShrink: 0 }}
+              loading="lazy"
+              src={`https://maps.google.com/maps?q=${encodeURIComponent(`${props.name} ${props.location || ""}`)}&z=15&output=embed`}
+            />
             <div>
               <label htmlFor="edit-confirmation">Confirmation #:</label>
               <input

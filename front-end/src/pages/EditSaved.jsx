@@ -62,6 +62,14 @@ function EditSaved(props) {
               {props.location && <span>{props.location}</span>}
               {props.date && <span>{props.date}</span>}
             </div>
+            <iframe
+              title={props.name}
+              width="100%"
+              height="250"
+              style={{ border: 0, borderRadius: "12px", flexShrink: 0 }}
+              loading="lazy"
+              src={`https://maps.google.com/maps?q=${encodeURIComponent(`${props.name} ${props.location || ""}`)}&z=15&output=embed`}
+            />
             <label>
               Status:{" "}
               <select
