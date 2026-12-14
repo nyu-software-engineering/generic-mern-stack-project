@@ -344,4 +344,122 @@ describe("expenseService", () => {
 
     expect(result.expense.paidByMemberIds).to.deep.equal([1, 2]);
   });
+
+  it("creates exact custom percentage splits for selected roommates", async () => {
+    const ExpenseModel = makeExpenseModel();
+    const UserModel = makeUserModel(householdMembers);
+
+    const result = await createHouseholdExpense(
+      1,
+      {
+        name: "Internet",
+        amount: 100,
+        expenseType: "one-time",
+        recipientMode: "specific",
+        recipientMemberIds: [1, 2, 3],
+        splitMode: "custom",
+        recipientPercentages: [
+          { memberId: 1, percentage: "50" },
+          { memberId: 2, percentage: "30" },
+          { memberId: 3, percentage: "20" },
+        ],
+      },
+      1,
+      { ExpenseModel, UserModel },
+    );
+
+    expect(result.expense.splits).to.deep.equal([
+      { memberId: 1, amount: 50 },
+      { memberId: 2, amount: 30 },
+      { memberId: 3, amount: 20 },
+    ]);
+  });
+
+  it("allocates custom percentage rounding cents deterministically", async () => {
+    const ExpenseModel = makeExpenseModel();
+    const UserModel = makeUserModel(householdMembers);
+
+    const result = await createHouseholdExpense(
+      1,
+      {
+        name: "Utilities",
+        amount: 10,
+        expenseType: "one-time",
+        recipientMode: "specific",
+        recipientMemberIds: [1, 2, 3],
+        splitMode: "custom",
+        recipientPercentages: [
+          { memberId: 1, percentage: "33.33" },
+          { memberId: 2, percentage: "33.33" },
+          { memberId: 3, percentage: "33.34" },
+        ],
+      },
+      1,
+      { ExpenseModel, UserModel },
+    );
+
+    expect(result.expense.splits).to.deep.equal([
+      { memberId: 1, amount: 3.33 },
+      { memberId: 2, amount: 3.33 },
+      { memberId: 3, amount: 3.34 },
+    ]);
+  });
+
+  it("rejects custom percentages that do not total 100 percent", async () => {
+    const ExpenseModel = makeExpenseModel();
+    const UserModel = makeUserModel(householdMembers);
+
+    const result = await createHouseholdExpense(
+      1,
+      {
+        name: "Internet",
+        amount: 100,
+        expenseType: "one-time",
+        recipientMode: "specific",
+        recipientMemberIds: [1, 2],
+        splitMode: "custom",
+        recipientPercentages: [
+          { memberId: 1, percentage: "60" },
+          { memberId: 2, percentage: "30" },
+        ],
+      },
+      1,
+      { ExpenseModel, UserModel },
+    );
+
+    expect(result).to.deep.equal({
+      status: 400,
+      error: "Custom percentages must total exactly 100%",
+    });
+    expect(ExpenseModel.create.called).to.equal(false);
+  });
+
+  it("rejects a custom split containing a roommate outside the household", async () => {
+    const ExpenseModel = makeExpenseModel();
+    const UserModel = makeUserModel(householdMembers);
+
+    const result = await createHouseholdExpense(
+      1,
+      {
+        name: "Internet",
+        amount: 100,
+        expenseType: "one-time",
+        recipientMode: "specific",
+        recipientMemberIds: [1, 99],
+        splitMode: "custom",
+        recipientPercentages: [
+          { memberId: 1, percentage: "50" },
+          { memberId: 99, percentage: "50" },
+        ],
+      },
+      1,
+      { ExpenseModel, UserModel },
+    );
+
+    expect(result).to.deep.equal({
+      status: 400,
+      error: "Choose one or more valid household roommates for this expense",
+    });
+    expect(ExpenseModel.create.called).to.equal(false);
+  });
 });

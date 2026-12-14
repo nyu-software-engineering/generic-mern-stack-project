@@ -190,5 +190,50 @@ describe("balanceService", () => {
         status: 409,
         error: "A saved expense cannot be matched to this household's members",
     });
-});
+  });
+
+  it("uses custom saved splits in balances and debts", async () => {
+    const result = await loadHouseholdBalances(
+      1,
+      1,
+      makeModels({
+        members,
+        expenses: [
+          {
+            householdId: 1,
+            amount: 100,
+            paidByMemberIds: [1],
+            splits: [
+              { memberId: 1, amount: 50 },
+              { memberId: 2, amount: 30 },
+              { memberId: 3, amount: 20 },
+            ],
+          },
+        ],
+      }),
+    );
+
+    expect(result.balances).to.deep.equal([
+      { memberId: 1, name: "Ava Payer", owes: -50 },
+      { memberId: 2, name: "Ben Roommate", owes: 30 },
+      { memberId: 3, name: "Cam Roommate", owes: 20 },
+    ]);
+
+    expect(buildDebts(result.balances)).to.deep.equal([
+      {
+        fromMemberId: 2,
+        fromName: "Ben Roommate",
+        toMemberId: 1,
+        toName: "Ava Payer",
+        amount: 30,
+      },
+      {
+        fromMemberId: 3,
+        fromName: "Cam Roommate",
+        toMemberId: 1,
+        toName: "Ava Payer",
+        amount: 20,
+      },
+    ]);
+  });
 });

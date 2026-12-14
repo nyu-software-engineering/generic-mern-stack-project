@@ -217,4 +217,50 @@ describe("recurringBillService", () => {
     expect(ExpenseModel.findOneAndUpdate.calledOnce).to.equal(true);
     expect(bill.save.called).to.equal(false);
   });
+
+  it("copies custom percentage amounts into the current and future charges", async () => {
+    const bill = makeBill({
+      splits: [
+        { memberId: 1, amount: 720 },
+        { memberId: 2, amount: 480 },
+      ],
+    });
+
+    const RecurringBillModel = {
+      create: sinon.stub().resolves(bill),
+    };
+
+    const ExpenseModel = {
+      findOneAndUpdate: sinon.stub().resolves({}),
+    };
+
+    const UserModel = makeUserModel(members);
+
+    await createRecurringBill(
+      1,
+      {
+        name: "Rent",
+        amount: 1200,
+        recipientMode: "specific",
+        recipientMemberIds: [1, 2],
+        splitMode: "custom",
+        recipientPercentages: [
+          { memberId: 1, percentage: "60" },
+          { memberId: 2, percentage: "40" },
+        ],
+      },
+      1,
+      RecurringBillModel,
+      ExpenseModel,
+      UserModel,
+      new Date("2026-12-05T00:00:00.000Z"),
+    );
+
+    expect(RecurringBillModel.create.calledWithMatch({
+      splits: [
+        { memberId: 1, amount: 720 },
+        { memberId: 2, amount: 480 },
+      ],
+    })).to.equal(true);
+  });
 });
