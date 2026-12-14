@@ -229,7 +229,7 @@ export default function Article() {
   );
 
   if (loading) {
-    return <p>Loading Article...</p>;
+    return <p role="status" aria-live="polite">Loading Article...</p>;
   }
   if (error || !article) {
     return <p>{error ?? "Unable to load article."}</p>;

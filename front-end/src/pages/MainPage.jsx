@@ -176,6 +176,7 @@ export default function MainPage() {
                 </Link>
                 <button
                   type="button"
+                  aria-label={`Remove ${topic} topic`}
                   disabled={savingTopic}
                   onClick={() => handleRemoveTopic(topic)}
                   className="rounded-full px-2 py-1 text-gray-500 hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
@@ -243,7 +244,7 @@ export default function MainPage() {
           <h3 className="mb-4 text-xl font-bold">Today's Pick</h3>
 
           {loading ? (
-            <p className="text-gray-600">Loading today's article...</p>
+            <p role="status" aria-live="polite" className="text-gray-600">Loading today's article...</p>
           ) : article ? (
             <article className="overflow-hidden rounded-lg border border-gray-200 md:flex">
               {article.thumbnailUrl && (

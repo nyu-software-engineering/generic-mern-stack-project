@@ -4,12 +4,15 @@ const FavoriteButton = ({ isFavorite, onToggle }) => {
   return (
     <button
       onClick={onToggle}
+      type="button"
+      aria-label={isFavorite ? "Remove article from favorites" : "Add article to favorites"}
+      aria-pressed={isFavorite}
       className={`favorite-button rounded-md p-2.5 border text-center text-sm transition-all shadow-sm focus:shadow-none active:shadow-none disabled:pointer-events-none disabled:opacity-50 disabled:shadow-none ${
         isFavorite ? "is-favorite" : ""
       }`}
-      type="button"
     >
       <svg
+        aria-hidden="true"
         xmlns="http://www.w3.org/2000/svg"
         viewBox="0 0 24 24"
         fill="currentColor"
