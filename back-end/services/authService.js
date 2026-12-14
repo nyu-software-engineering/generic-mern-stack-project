@@ -10,6 +10,8 @@ const toUserDto = (user) => ({
   lastName: user.lastName,
   email: user.email,
   householdIds: user.householdIds || [],
+  venmoHandle: user.venmoHandle || "",
+  zelleHandle: user.zelleHandle || "",
 });
 
 // Checks the email and password against the accounts saved in MongoDB.
@@ -85,4 +87,5 @@ module.exports = {
   loginUser,
   registerUser,
   getUserById,
+  toUserDto,
 };
