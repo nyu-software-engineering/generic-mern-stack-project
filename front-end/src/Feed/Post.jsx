@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react"
+import { useState } from "react"
 
 function Post({ post }) {
   const [liked, setLiked] = useState(post.liked || false)
@@ -10,11 +10,6 @@ function Post({ post }) {
   const [showComments, setShowComments] = useState(false)
   const [commentError, setCommentError] = useState("")
 
-  useEffect(() => {
-  setLiked(post.liked || false)
-  setLikes(post.likes || 0)
-  setComments(post.comments || [])
-}, [post])
 
 async function handleLike() {
   const token = sessionStorage.getItem("hobbyhubToken")
@@ -45,7 +40,7 @@ async function handleLike() {
 
     setLiked(data.liked)
     setLikes(data.likes)
-  } catch (error) {
+  } catch {
     setLikeError("Unable to update like")
   } finally {
     setLikeLoading(false)
@@ -83,7 +78,7 @@ async function handleLike() {
 
     setComments(data)
     setCommentText("")
-  } catch (error) {
+  } catch {
     setCommentError("Unable to post comment")
   }
 }
