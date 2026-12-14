@@ -192,8 +192,9 @@ export default function addAuthRoutes(app, jwtSecret) {
           expires: Date.now() + 15 * 60 * 1000
         })
 
+        const clientUrl = process.env.CLIENT_URL || 'http://localhost:5173'
         console.log(
-          'Development password reset link: http://localhost:5173/reset-password?token=' + token
+          'Development password reset link: ' + clientUrl + '/reset-password?token=' + token
         )
       }
 

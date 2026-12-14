@@ -56,6 +56,27 @@ describe('Password Reset', () => {
     return new URL(resetLink).searchParams.get('token')
   }
 
+  it('uses CLIENT_URL for the reset link when it is set', async () => {
+    const email = 'reset-client-url@example.com'
+    await post('/api/register', { username: 'Reset User', email, password: 'oldpassword123' })
+
+    let resetLink = ''
+    const originalLog = console.log
+    console.log = (...args) => {
+      resetLink = args.join(' ')
+    }
+    process.env.CLIENT_URL = 'https://mapmaker.example.com'
+
+    try {
+      await post('/api/forgot-password', { email })
+    } finally {
+      console.log = originalLog
+      delete process.env.CLIENT_URL
+    }
+
+    expect(resetLink).to.include('https://mapmaker.example.com/reset-password?token=')
+  })
+
   it('rejects forgot password requests without an email', async () => {
     const response = await post('/api/forgot-password', {})
 
