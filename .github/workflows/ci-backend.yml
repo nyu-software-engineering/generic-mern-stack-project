@@ -1,0 +1,36 @@
+name: Back-end CI
+
+on:
+  push:
+    paths:
+      - "back-end/**"
+      - ".github/workflows/ci-backend.yml"
+  pull_request:
+    paths:
+      - "back-end/**"
+      - ".github/workflows/ci-backend.yml"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: back-end
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: back-end/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: npm test
