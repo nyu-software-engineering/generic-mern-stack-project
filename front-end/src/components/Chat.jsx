@@ -15,7 +15,7 @@ const Chat = () => {
     useEffect(() => {
     let active = true
     const token = sessionStorage.getItem("hobbyhubToken")
-    fetch("http://localhost:3000/api/chats", {
+    fetch("/api/chats", {
         headers: {
             Authorization: `Bearer ${token}`
         }
@@ -69,7 +69,7 @@ const Chat = () => {
             try{
                 const token = sessionStorage.getItem("hobbyhubToken")
                 const response = await fetch(
-                    `http://localhost:3000/api/chats/${selectedChat.id}/messages`,
+                    `/api/chats/${selectedChat.id}/messages`,
                     {
                         method: "POST",
                         headers: {

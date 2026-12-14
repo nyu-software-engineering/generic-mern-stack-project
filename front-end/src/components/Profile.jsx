@@ -5,7 +5,7 @@ const postID = [1,2,3,4,5,6]
 const Profile = ({user}) => {
     const fullName = `${user.name.first} ${user.name.last}`
     const pictureSrc = user.picture.large.startsWith("/")
-    ? `http://localhost:3000${user.picture.large}`
+    ? user.picture.large
     : user.picture.large
     
     return (
