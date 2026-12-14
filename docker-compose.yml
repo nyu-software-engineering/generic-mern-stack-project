@@ -1,0 +1,19 @@
+services:
+  backend:
+    build: ./back-end
+    env_file:
+      - ./back-end/.env
+    environment:
+      PORT: 3000
+    volumes:
+      - uploads:/app/uploads
+
+  frontend:
+    build: ./front-end
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      - backend
+
+volumes:
+  uploads:
