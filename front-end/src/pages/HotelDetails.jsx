@@ -130,7 +130,7 @@ function HotelDetails() {
       </label>
       {conflict && (
         <p role="status">
-          ⚠ These dates overlap with your booking at {conflict.name}.
+          These dates overlap with your booking at {conflict.name}.
         </p>
       )}
     </div>
@@ -148,9 +148,14 @@ function HotelDetails() {
         <section className="hotel-information">
           <h2>{hotel.name}</h2>
           {hotel.location && <p className="hotel-location">{hotel.location}</p>}
-          {hotel.googleMapsUri && (
-            <a href={hotel.googleMapsUri}>View on Google Maps</a>
-          )}
+          <iframe
+            title={hotel.name}
+            width="100%"
+            height="250"
+            style={{ border: 0, borderRadius: "12px" }}
+            loading="lazy"
+            src={`https://maps.google.com/maps?q=${encodeURIComponent(`${hotel.name} ${hotel.location || ""}`)}&z=15&output=embed`}
+          />
           <GoogleMapsAttribution attributions={hotel.attributions} />
           <button
             className={`hotel-save-button ${saved ? "is-saved" : ""}`}
