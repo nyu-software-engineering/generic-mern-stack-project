@@ -152,3 +152,31 @@
     color: white;
 }
 
+
+/* avatar with the user's initials instead of a placeholder photo */
+.profile-initials {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #576490;
+    color: #ffffff;
+    font-size: 36px;
+    font-weight: bold;
+    box-sizing: border-box;
+}
+
+.profile-households {
+    font-size: 14px;
+    color: #4e4d4d;
+    margin: 6px 0 0;
+}
+
+.profile-loading,
+.profile-error {
+    padding: 20px;
+    font-size: 16px;
+}
+
+.profile-error {
+    color: #b00020;
+}
