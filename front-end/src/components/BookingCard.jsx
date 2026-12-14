@@ -24,10 +24,11 @@ const daysUntil = (dateString) => {
 function BookingCard(props) {
   const days = daysUntil(props.checkIn);
   const daysUntilCheckout = daysUntil(props.checkOut);
+  const isToday = days === 0 || daysUntilCheckout === 0;
   const nights = numberOfNights(props.checkIn, props.checkOut);
   return (
     <article
-      className="card card-no-image card-clickable card-row"
+      className={`card card-no-image card-clickable card-row${isToday ? " card-today" : ""}`}
       onClick={props.onClick}
       role="button"
       tabIndex={0}
@@ -39,10 +40,14 @@ function BookingCard(props) {
       }}
     >
       <div className="card-countdown">
-        {days === null ? (
+        {isToday ? (
+          <span className="card-countdown-label">
+            {daysUntilCheckout === 0 ? "Check-out" : "Check-in"}
+            <br />
+            Today
+          </span>
+        ) : days === null ? (
           <span className="card-countdown-label">Date not set</span>
-        ) : days === 0 ? (
-          <span className="card-countdown-label">Today</span>
         ) : days < 0 ? (
           <span className="card-countdown-label">
             {daysUntilCheckout === null ? "Started" : daysUntilCheckout < 0 ? "Completed" : "Ongoing"}

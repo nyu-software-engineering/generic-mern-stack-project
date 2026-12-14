@@ -10,6 +10,10 @@
   border-radius: 8px;
 }
 
+.card-today {
+  border-color: lightcoral;
+}
+
 .image-and-edit {
   position: relative;
   flex: 3;
