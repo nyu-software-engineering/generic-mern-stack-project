@@ -141,19 +141,22 @@ describe("POST /api/households/:householdId/settle", () => {
         done()
       })
   })
-  it("should return 400 when paying more than the member owes", (done) => {
+  it("should return 400 when paying more than the selected creditor is owed", (done) => {
     chai
       .request(server)
       .post("/api/households/1/settle")
       .set(authHeaderFor(2))
       .send({ fromMemberId: 2, toMemberId: 1, amount: 400 })
       .end((err, res) => {
-        res.should.have.status(400)
-        res.body.should.have.property("error", "Jane Doe only owes $40.00")
+        res.should.have.status(400);
+        res.body.should.have.property(
+          "error",
+          "Jane Doe only owes Demo User $40.00",
+        );
 
-        done()
-      })
-  })
+        done();
+      });
+  });
 
   it("should return 404 when paying someone outside the household", (done) => {
     chai
@@ -167,4 +170,21 @@ describe("POST /api/households/:householdId/settle", () => {
         done()
       })
   })
+
+  it("rejects a payment to a household member who is not the payer's creditor", (done) => {
+    chai
+      .request(server)
+      .post("/api/households/1/settle")
+      .set(authHeaderFor(3))
+      .send({ fromMemberId: 3, toMemberId: 2, amount: 10 })
+      .end((err, res) => {
+        res.should.have.status(400);
+        res.body.should.have.property(
+          "error",
+          "Nollie Beckley does not currently owe Jane Doe",
+        );
+
+        done();
+      });
+  });
 })

@@ -471,9 +471,21 @@ app.post(
         });
       }
 
-      if (amount > payer.owes) {
+      const matchingDebt = buildDebts(result.balances).find(
+        (debt) =>
+          debt.fromMemberId === fromMemberId &&
+          debt.toMemberId === toMemberId,
+      );
+
+      if (!matchingDebt) {
         return res.status(400).json({
-          error: `${payer.name} only owes $${payer.owes.toFixed(2)}`,
+          error: `${payer.name} does not currently owe ${payee.name}`,
+        });
+      }
+
+      if (amount > matchingDebt.amount) {
+        return res.status(400).json({
+          error: `${payer.name} only owes ${payee.name} $${matchingDebt.amount.toFixed(2)}`,
         });
       }
 

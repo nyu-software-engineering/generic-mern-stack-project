@@ -8,3 +8,23 @@
   width: 100%;
   margin-top: 16px;
 }
+
+.settlementGroup + .settlementGroup {
+  margin-top: 20px;
+}
+
+.settlementHeading {
+  margin: 0 0 8px;
+  color: var(--slate);
+  font-size: 17px;
+}
+
+.settleOwes {
+  color: #8f1d1d;
+  font-weight: 600;
+}
+
+.settleOwed {
+  color: #26734d;
+  font-weight: 600;
+}
