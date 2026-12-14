@@ -40,11 +40,6 @@ function Feed() {
   }
 }, [searchTerm])
 
-  const filteredPosts = posts.filter((post) =>
-    post.username.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    post.caption.toLowerCase().includes(searchTerm.toLowerCase())
-  )
-
   return (
     <div className="feed-page">
       <input
