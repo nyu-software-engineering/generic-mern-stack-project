@@ -1,16 +1,12 @@
 import { expect } from "chai"
 import request from "supertest"
 import mongoose from "mongoose"
-import { MongoMemoryServer } from "mongodb-memory-server"
 import jwt from "jsonwebtoken"
 import app from "../app.js"
 import Post from "../models/Post.js"
 import User from "../models/User.js"
 
 describe("Post and Following API tests", function () {
-  this.timeout(60000)
-
-  let mongoServer
   let token
   let user
   let previousSecret
@@ -19,8 +15,7 @@ describe("Post and Following API tests", function () {
     previousSecret = process.env.JWT_SECRET
     process.env.JWT_SECRET = "test-only-secret"
 
-    mongoServer = await MongoMemoryServer.create()
-    await mongoose.connect(mongoServer.getUri())
+    await mongoose.connect(process.env.MONGODB_URI, { dbName: "posts_test" })
 
     const creator = await User.create({
       username: "creator",
@@ -58,11 +53,8 @@ describe("Post and Following API tests", function () {
 
   after(async function () {
     try {
+      await mongoose.connection.dropDatabase()
       await mongoose.disconnect()
-
-      if (mongoServer) {
-        await mongoServer.stop()
-      }
     } finally {
       if (previousSecret === undefined) {
         delete process.env.JWT_SECRET

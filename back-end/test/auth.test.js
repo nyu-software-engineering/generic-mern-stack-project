@@ -2,21 +2,17 @@ import { expect } from "chai"
 import request from "supertest"
 import app from "../app.js"
 import mongoose from "mongoose"
-import { MongoMemoryServer } from "mongodb-memory-server"
 import jwt from "jsonwebtoken"
 
 describe("Authentication API", () => {
-  let mongoServer
-
   before(async () => {
     process.env.JWT_SECRET = "test-only-jwt-secret-for-auth-tests"
-    mongoServer = await MongoMemoryServer.create()
-    await mongoose.connect(mongoServer.getUri())
+    await mongoose.connect(process.env.MONGODB_URI, { dbName: "auth_test" })
   })
 
   after(async () => {
+    await mongoose.connection.dropDatabase()
     await mongoose.disconnect()
-    await mongoServer.stop()
   })
 
   const testUser = {

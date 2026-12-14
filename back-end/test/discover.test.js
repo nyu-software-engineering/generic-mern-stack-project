@@ -1,4 +1,3 @@
-import "dotenv/config"
 import { expect } from "chai"
 import request from "supertest"
 import mongoose from "mongoose"
@@ -11,7 +10,6 @@ import hobbies from "../data/hobbies.js"
 import events from "../data/events.js"
 
 describe("Discover routes", function () {
-  this.timeout(10000)
     let token
 
   // connecting to a separate test database and fill it with the starting data

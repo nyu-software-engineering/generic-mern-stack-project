@@ -2,21 +2,18 @@ import { expect } from "chai"
 import request from "supertest"
 import app from "../app.js"
 import mongoose from "mongoose"
-import { MongoMemoryServer } from "mongodb-memory-server"
 import jwt from "jsonwebtoken"
 import User from "../models/User.js"
 import Hobby from "../models/Hobby.js"
 import Event from "../models/Event.js"
 
 describe("My Hobbies API", () => {
-  let mongoServer
   let token
 
   before(async () => {
     process.env.JWT_SECRET = "test-only-jwt-secret"
 
-    mongoServer = await MongoMemoryServer.create()
-    await mongoose.connect(mongoServer.getUri())
+    await mongoose.connect(process.env.MONGODB_URI, { dbName: "my_hobbies_test" })
       const user = await User.create({
       username: "myhobbies-test",
       name: "Test User",
@@ -54,8 +51,8 @@ describe("My Hobbies API", () => {
   })
 
   after(async () => {
+    await mongoose.connection.dropDatabase()
     await mongoose.disconnect()
-    await mongoServer.stop()
   })
       
   it("GET /api/my-hobbies returns joined hobbies and events", async () => {

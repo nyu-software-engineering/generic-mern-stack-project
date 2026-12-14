@@ -1,4 +1,3 @@
-import "dotenv/config"
 import { expect } from "chai"
 import request from "supertest"
 import mongoose from "mongoose"
@@ -7,7 +6,6 @@ import app from "../app.js"
 import User from "../models/User.js"
 
 describe("Profile editing routes", function () {
-    this.timeout(10000)
     let testUser
     let otherUser
     let token
