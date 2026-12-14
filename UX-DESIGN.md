@@ -223,6 +223,7 @@ Location controls remain assigned to #64 and are temporarily absent from this im
 
 The full page for one job listing.
 
+- Browse cards and Job Details show location and work arrangement together, followed by the term when listed (#230).
 - The info box at the top has the deadline, posting date, visa sponsorship / work authorization info, and pay.
 - **Save to Tracker** adds the job to the user's tracker (see screen 12). Once it's saved, the button changes to show the current stage, like "In Tracker: Saved", and tapping it opens the application in **My Tracker**.
 - **Apply on Company Site** opens the company's official application page in a new tab. CareerHive doesn't handle the actual application just yet.

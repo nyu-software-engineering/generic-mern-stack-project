@@ -1,6 +1,6 @@
 
 import { useState } from 'react'
-import { formatJobDate, formatSponsorship, formatWorkArrangement, getApplicationHref } from '../jobs/formatters.js'
+import { formatJobDate, formatJobLocation, formatSponsorship, getApplicationHref } from '../jobs/formatters.js'
 import JobMatch from './JobMatch.jsx'
 import './JobDetails.css'
 import { PostItem } from './Discussion.jsx'
@@ -93,14 +93,13 @@ export default function JobDetails({
         <div>
           <h1 id="job-title">{job.title}</h1>
           <p className="job-company">{job.company}</p>
-          <p className="job-location">{job.location}{job.term ? ` · ${job.term}` : ''}</p>
+          <p className="job-location">{formatJobLocation(job)}</p>
         </div>
       </header>
 
       <dl className="job-metadata">
         <div><dt>Deadline</dt><dd>{formatJobDate(job.deadline) ?? 'Not listed'}</dd></div>
         <div><dt>Posted</dt><dd>{formatJobDate(job.postedAt) ?? 'Not listed'}</dd></div>
-        <div><dt>Work arrangement</dt><dd>{formatWorkArrangement(job.workArrangement) ?? 'Not listed'}</dd></div>
         <div><dt>Work authorization</dt><dd>{job.workAuthorization || formatSponsorship(job.sponsorsVisa)}</dd></div>
         <div><dt>Pay</dt><dd>{job.pay || 'Not listed'}</dd></div>
       </dl>

@@ -281,7 +281,7 @@ test('work arrangement controls update cards, zero-result counts, and clear inde
   await mount()
   const cards = () => [...document.querySelectorAll('.job-card')]
   await waitFor(() => cards().length === 6)
-  assert.match(cards()[4].textContent, /Work arrangement not listed/)
+  assert.match(cards()[4].querySelector('.job-location').textContent, /New York, NY · Work arrangement not listed/)
 
   await click(buttonNamed('Filters'))
   await click(checkboxNamed('Hybrid'))
@@ -293,10 +293,10 @@ test('work arrangement controls update cards, zero-result counts, and clear inde
   await click(buttonNamed('Show 0 Results'))
   await click(document.querySelector('button[aria-label="Remove Full-time entry-level filter"]'))
   assert.equal(cards().length, 1)
-  assert.match(cards()[0].textContent, /Remote/)
+  assert.equal(cards()[0].querySelector('.job-location').textContent, 'New York, NY · Remote · Summer 2027')
   await click(cards()[0])
   await waitFor(() => document.querySelector('h1')?.textContent === jobs[1].title)
-  assert.match(document.querySelector('.job-metadata').textContent, /Work arrangementRemote/)
+  assert.equal(document.querySelector('.job-details .job-location').textContent, 'New York, NY · Remote · Summer 2027')
   await click(document.querySelector('a.job-back'))
   await waitFor(() => cards().length === 1)
   await click(document.querySelector('button[aria-label="Remove Remote filter"]'))

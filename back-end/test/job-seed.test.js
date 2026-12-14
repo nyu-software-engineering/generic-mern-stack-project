@@ -8,7 +8,7 @@ describe('job catalog seed', () => {
   it('refreshes sample fields by stable ID without duplicating or removing other data', async () => {
     const existing = { id: jobs[0].id, deadline: '2026-11-13', sourceNote: 'Keep this' }
     const entryLevel = jobs.find(job => job.jobType === 'entry-level')
-    const legacyEntry = { id: entryLevel.id, term: 'Old internship term' }
+    const legacyEntry = { id: entryLevel.id, term: 'Old internship term', workArrangement: 'unknown' }
     const unrelated = { id: 'other-job', title: 'Other job' }
     const records = new Map([[existing.id, existing], [legacyEntry.id, legacyEntry], [unrelated.id, unrelated]])
     const createIndex = mock.method(Job.collection, 'createIndex', async () => 'id_1')
@@ -27,10 +27,14 @@ describe('job catalog seed', () => {
       expect([...records.keys()]).to.have.members([...jobs.map(job => job.id), unrelated.id])
       expect(records.get(unrelated.id)).to.deep.equal(unrelated)
       expect(records.get(legacyEntry.id)).not.to.have.property('term')
+      expect(records.get(legacyEntry.id).workArrangement).to.equal('hybrid')
       expect(records.get(existing.id)).to.include({ deadline: '2027-01-13', sourceNote: 'Keep this', workArrangement: 'hybrid' })
       expect(Object.fromEntries(records.get(existing.id).match.skillWeights)).to.deep.equal({ React: 46, Python: 46, Git: 8 })
       expect(records.get(jobs.at(-1).id)).to.include({ deadline: null, workArrangement: 'remote' })
-      expect(records.get('coffee-design-intern').workArrangement).to.equal('unknown')
+      for (const { id } of jobs) {
+        expect(records.get(id).location).to.match(/\S/)
+        expect(records.get(id).workArrangement).to.be.oneOf(['remote', 'hybrid', 'on-site'])
+      }
       expect(createIndex.mock.calls[0].arguments).to.deep.equal([{ id: 1 }, { unique: true }])
     } finally {
       createIndex.mock.restore()
