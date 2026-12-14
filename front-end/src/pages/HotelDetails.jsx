@@ -130,7 +130,7 @@ function HotelDetails() {
       </label>
       {conflict && (
         <p role="status">
-          ⚠ These dates overlap with your booking at {conflict.name}.
+          These dates overlap with your booking at {conflict.name}.
         </p>
       )}
     </div>
