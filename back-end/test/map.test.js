@@ -2,16 +2,12 @@ import { expect } from "chai"
 import request from "supertest"
 import app from "../app.js"
 import mongoose from "mongoose"
-import { MongoMemoryServer } from "mongodb-memory-server"
 import Event from "../models/Event.js"
 
 describe("Map API", () => {
-  let mongoServer
-
   before(async () => {
-    mongoServer = await MongoMemoryServer.create()
-    await mongoose.connect(mongoServer.getUri())
-        await Event.create({
+    await mongoose.connect(process.env.MONGODB_URI, { dbName: "map_test" })
+    await Event.create({
       id: 1,
       hobbyId: 1,
       hobby: "Bouldering",
@@ -27,8 +23,8 @@ describe("Map API", () => {
   })
 
   after(async () => {
+    await mongoose.connection.dropDatabase()
     await mongoose.disconnect()
-    await mongoServer.stop()
   })
 
   it("should return all events", async () => {
