@@ -34,10 +34,17 @@ const ExpenseList = () => {
   const [loading, setLoading] = useState(Boolean(householdId))
   const [creating, setCreating] = useState(false)
   const [settlingExpenseId, setSettlingExpenseId] = useState(null)
+  const [memberSearch, setMemberSearch] = useState("")
 
   const selectedExpense = expenses.find(
     (expense) => expense.id === selectedExpenseId,
   )
+
+  const filteredMembers = members.filter((member) => {
+    const fullName = `${member.firstName} ${member.lastName}`.toLowerCase()
+
+    return fullName.includes(memberSearch.trim().toLowerCase())
+  })
 
   const expenseTypeLabel = {
     "one-time": "One-time expense",
@@ -150,6 +157,7 @@ const ExpenseList = () => {
       setMembers(data.members ?? []);
       setSelectedExpenseId(result.expense?.id ?? null);
       setFormData(EMPTY_FORM);
+      setMemberSearch("");
     } catch {
       setPageError("Could not create the one-time expense. Please try again.")
     } finally {
@@ -414,17 +422,38 @@ const ExpenseList = () => {
             </label>
 
             {formData.recipientMode === "specific" && (
-              <div className="recipientCheckboxes">
-                {members.map((member) => (
-                  <label className="recipientCheckbox" key={member.id}>
-                    <input
-                      type="checkbox"
-                      checked={formData.recipientMemberIds.includes(member.id)}
-                      onChange={() => handleRecipientChange(member.id)}
-                    />
-                    {member.firstName} {member.lastName}
-                  </label>
-                ))}
+              <div className="recipientSelector">
+                <label className="expenseLabel" htmlFor="memberSearch">
+                  Search roommates
+                </label>
+
+                <input
+                  className="textField recipientSearch"
+                  id="memberSearch"
+                  type="search"
+                  value={memberSearch}
+                  onChange={(event) => setMemberSearch(event.target.value)}
+                  placeholder="Search by name"
+                />
+
+                {filteredMembers.length === 0 ? (
+                  <p className="recipientSearchEmpty" role="status">
+                    No roommates match your search.
+                  </p>
+                ) : (
+                  <div className="recipientCheckboxes">
+                    {filteredMembers.map((member) => (
+                      <label className="recipientCheckbox" key={member.id}>
+                        <input
+                          type="checkbox"
+                          checked={formData.recipientMemberIds.includes(member.id)}
+                          onChange={() => handleRecipientChange(member.id)}
+                        />
+                        {member.firstName} {member.lastName}
+                      </label>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 
