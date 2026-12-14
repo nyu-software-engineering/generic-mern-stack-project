@@ -118,3 +118,7 @@ CareerHive/
 ├── CONTRIBUTING.md
 └── UX-DESIGN.md
 ```
+
+## Continuous integration
+
+[GitHub Actions](./.github/workflows/ci.yml) runs on every push and pull request. It runs the back-end tests and the front-end tests, lint and build, using a temporary MongoDB instead of Atlas, so no secrets are needed.

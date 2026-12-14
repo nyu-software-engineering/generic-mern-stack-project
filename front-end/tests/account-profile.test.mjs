@@ -78,15 +78,18 @@ after(async () => {
 function Capture() { const next = useAppState(); useEffect(() => { state = next }, [next]); return null }
 const tick = () => new Promise(resolve => setTimeout(resolve, 10))
 async function waitFor(check) {
-  for (let i = 0; i < 150; i++) { if (check()) return; await act(tick) }
+  for (let i = 0; i < 500; i++) { if (check()) return; await act(tick) }
   assert.fail(document.body.textContent)
 }
 async function mount() { await act(async () => root.render(createElement(StrictMode, null,
   createElement(AppState, null, createElement(Capture), createElement(App))))) }
 async function navigate(path) { await act(async () => { window.location.hash = '#' + path; await tick() }) }
 async function click(text) {
-  const button = [...document.querySelectorAll('button,a')].find(item => item.textContent.trim() === text)
-  assert.ok(button, text)
+  let button
+  await waitFor(() => {
+    button = [...document.querySelectorAll('button,a')].find(item => item.textContent.trim() === text)
+    return button
+  })
   await act(async () => { button.click(); await tick() })
 }
 async function type(input, text) {
@@ -98,7 +101,10 @@ async function type(input, text) {
   })
 }
 async function submit(values) {
-  for (const [id, value] of Object.entries(values)) await type(document.getElementById(id), value)
+  for (const [id, value] of Object.entries(values)) {
+    await waitFor(() => document.getElementById(id))
+    await type(document.getElementById(id), value)
+  }
   await act(async () => {
     document.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }))
     await tick()
@@ -106,6 +112,8 @@ async function submit(values) {
 }
 const signup = name => submit({ 'signup-name': name, 'signup-email': name + '@example.test',
   'signup-password': 'demo-password', 'signup-confirm': 'demo-password' })
+// The profile arrives before sign up finishes, so wait until the next page is on screen.
+const signupFinished = () => waitFor(() => document.querySelector('h1')?.textContent === 'Set Up Your Profile')
 
 test('requests and completes password recovery through Express with retry and link errors', async () => {
   const email = 'ui-recovery@example.test'
@@ -168,7 +176,7 @@ test('requests and completes password recovery through Express with retry and li
 
 test('discussion posts await Express, preserve failed drafts and survive a fresh read', async () => {
   await mount(); await waitFor(() => state.status === 'ready')
-  await signup('DiscussionWriter'); await waitFor(() => window.location.hash === '#/profile-setup')
+  await signup('DiscussionWriter'); await signupFinished()
   let jobs
   await act(async () => { jobs = await (await fetch('/api/jobs')).json() })
   const path = '/api/discussions/' + jobs[0].id
@@ -217,7 +225,7 @@ async function select(name, value) {
 
 test('signup dropdowns save through Express, retain failed drafts and reopen in Edit Profile', async () => {
   await mount(); await waitFor(() => state.status === 'ready')
-  await signup('Dropdowns'); await waitFor(() => window.location.hash === '#/profile-setup')
+  await signup('Dropdowns'); await signupFinished()
   const graduation = `${new Date().getFullYear() + 2}-05-01`
   await select('major', 'Computer Science')
   await select('graduationDate', graduation)
@@ -269,7 +277,7 @@ test('signup dropdowns save through Express, retain failed drafts and reopen in 
 
 test('dropdowns preserve existing profile values that are outside the demo choices', async () => {
   await mount(); await waitFor(() => state.status === 'ready')
-  await signup('Existingchoices'); await waitFor(() => window.location.hash === '#/profile-setup')
+  await signup('Existingchoices'); await signupFinished()
   await act(async () => state.saveProfile({ ...state.profile, major: 'Physics', graduationDate: '2035-07-15', workAuthorization: 'Existing saved status', locations: ['Remote'] }))
   await navigate('/profile/edit')
   for (const [name, value] of Object.entries({ major: 'Physics', graduationDate: '2035-07-15', workAuthorization: 'Existing saved status' })) {
@@ -289,7 +297,7 @@ test('dropdowns preserve existing profile values that are outside the demo choic
 
 test('Setup and Edit Profile prevent another edit or save while a profile write is pending', async () => {
   await mount(); await waitFor(() => state.status === 'ready')
-  await signup('Pendingchoices'); await waitFor(() => window.location.hash === '#/profile-setup')
+  await signup('Pendingchoices'); await signupFinished()
   for (const [path, save, leave, destination] of [
     ['/profile-setup', 'Save and continue', 'Skip for now', '#/home'],
     ['/profile/edit', 'Save Changes', 'Cancel', '#/profile'],
@@ -310,7 +318,7 @@ test('Setup and Edit Profile prevent another edit or save while a profile write 
 
 test('leaving and reopening Edit Profile cannot bypass an in-flight save or cause stale navigation', async () => {
   await mount(); await waitFor(() => state.status === 'ready')
-  await signup('Reopenchoices'); await waitFor(() => window.location.hash === '#/profile-setup')
+  await signup('Reopenchoices'); await signupFinished()
   await click('Skip for now'); await waitFor(() => window.location.hash === '#/home')
   await navigate('/profile/edit'); await select('major', 'Computer Science')
   holdSave = new Promise(resolve => { releaseSave = resolve })
@@ -332,7 +340,7 @@ test('signup, edit, reload, logout and login keep the account identity through E
   await mount()
   await waitFor(() => state.status === 'ready')
   await signup('Journey')
-  await waitFor(() => window.location.hash === '#/profile-setup')
+  await signupFinished()
   assert.equal(state.profile.name, 'Journey')
   assert.equal(state.profile.email, 'journey@example.test')
   assert.equal(state.profile.major, '')
@@ -364,7 +372,7 @@ test('signup, edit, reload, logout and login keep the account identity through E
   assert.equal(state.profile.name, 'Edited Journey')
   assert.equal(state.profile.id, id)
   await navigate('/signup'); await signup('Another')
-  await waitFor(() => window.location.hash === '#/profile-setup')
+  await signupFinished()
   assert.equal(state.profile.name, 'Another')
   assert.notEqual(state.profile.id, id)
   assert.equal(state.profile.major, '')
@@ -375,7 +383,7 @@ test('late startup profile reads cannot replace a newly signed-up identity', asy
   holdStartup = new Promise(resolve => { releaseStartup = resolve })
   await mount()
   await signup('Startup')
-  await waitFor(() => window.location.hash === '#/profile-setup')
+  await signupFinished()
   assert.equal(state.profile.name, 'Startup')
   await act(async () => { releaseStartup(); await tick() })
   assert.equal(state.profile.name, 'Startup')
@@ -383,13 +391,14 @@ test('late startup profile reads cannot replace a newly signed-up identity', asy
 
 test('a late profile save cannot replace an account selected afterwards', async () => {
   await mount(); await waitFor(() => state.status === 'ready')
-  await signup('Oldaccount'); await waitFor(() => state.profile.name === 'Oldaccount')
+  await signup('Oldaccount'); await signupFinished()
   holdSave = new Promise(resolve => { releaseSave = resolve })
   let save
   await act(async () => { save = state.saveProfile({ ...state.profile, name: 'Old edited name' }).catch(error => error) })
   await waitFor(() => heldSaves === 1)
   await navigate('/signup'); await signup('Newaccount')
   await waitFor(() => state.profile.name === 'Newaccount')
+  await signupFinished()
   let result
   await act(async () => { releaseSave(); result = await save })
   assert.match(result.message, /account changed/)
@@ -398,7 +407,7 @@ test('a late profile save cannot replace an account selected afterwards', async 
 
 test('failed logout keeps the profile and shows the error inside the open menu', async () => {
   await mount(); await waitFor(() => state.status === 'ready')
-  await signup('Logoutfailure'); await waitFor(() => state.profile.name === 'Logoutfailure')
+  await signup('Logoutfailure'); await signupFinished()
   await click('Menu'); failLogout = true; await click('Log Out')
   await waitFor(() => document.querySelector('dialog [role="alert"]'))
   assert.equal(document.querySelector('dialog [role="alert"]').textContent, 'Logout unavailable')
@@ -571,9 +580,7 @@ test('discussion retries a lost response without duplicate posts', async () => {
   await waitFor(() => state.status === 'ready')
 
   await signup('DiscussionRetry')
-  await waitFor(() =>
-    state.profile.email === 'discussionretry@example.test'
-  )
+  await signupFinished()
 
   const jobId = 'brightspace-software-intern'
   const path = '/api/discussions/' + jobId
