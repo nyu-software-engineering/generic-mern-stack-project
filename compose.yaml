@@ -1,0 +1,29 @@
+services:
+  back-end:
+    build:
+      context: .
+      dockerfile: back-end/Dockerfile
+    environment:
+      PORT: 3000
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?}
+      JWT_SECRET: ${JWT_SECRET:?}
+      DB_URL: ${DB_URL:?}
+    restart: unless-stopped
+
+  front-end:
+    build:
+      context: .
+      dockerfile: front-end/Dockerfile
+      args:
+        VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?}
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy_data:/data
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
