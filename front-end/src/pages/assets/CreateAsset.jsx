@@ -6,8 +6,6 @@ import "./CreateAsset.css";
 import HeaderButtons from "../../components/Header";
 import { getCurrentUser } from "../login/authApi";
 
-const API_URL = "";
-
 const CreateAsset = () => {
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
@@ -23,7 +21,7 @@ const CreateAsset = () => {
 
   useEffect(() => {
     axios
-      .get(`${API_URL}/api/households/${getCurrentUser()?.householdId}/members`)
+      .get(`/api/members`)
       .then((response) => setMembers(response.data))
       .catch((err) => console.error("Error getting members:", err));
   }, []);
@@ -62,7 +60,7 @@ const CreateAsset = () => {
     if (image) data.append("image", image);
 
     axios
-      .post(`${API_URL}/api/assets`, data)
+      .post(`/api/assets`, data)
       .then(() => {
         navigate("/assets");
       })
