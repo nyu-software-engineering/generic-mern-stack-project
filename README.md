@@ -69,7 +69,8 @@ npm run dev
 
 The server will be available at http://localhost:3000. To run it without automatic restarts, use `npm start` instead of `npm run dev`.
 
-### Front-end
+MONGODB_URI=your_mongodb_atlas_connection_string
+JWT_SECRET=your_jwt_secret
 
 In a second terminal, run:
 
@@ -130,3 +131,9 @@ Keep `NODE_ENV` unset until the site is served over HTTPS: in production mode, s
   - `DROPLET_USER`: the SSH user, for example `root`
   - `DROPLET_SSH_KEY`: a private key whose public key is in the Droplet's `~/.ssh/authorized_keys`
   - `DROPLET_APP_FOLDER` (optional): where the repository is cloned on the Droplet, `CampusMart` by default
+## Live Deployment
+
+CampusMart is deployed on a DigitalOcean Droplet.
+
+[Access CampusMart](http://104.248.5.102:3000)
+
