@@ -1,11 +1,17 @@
 :root {
-  --color-text: #202328;
-  --color-muted: #555b64;
-  --color-border: #d4d7db;
+  --color-text: #2c2433;
+  --color-muted: #5c5466;
+  --color-border: #e7d4de;
   --color-surface: #ffffff;
-  --color-accent-surface: #f6edcc;
-  --color-accent-text: #634900;
-  --color-focus: #7b5900;
+  --color-background: #f8eef2;
+  --color-accent-surface: #f6d0de;
+  --color-accent-text: #7a2948;
+  --color-focus: #9e3a5c;
+  --color-hover: #463c4c;
+  --color-panel: #fdf2f6;
+  --color-panel-border: #f0c6d4;
+  --color-disabled: #8a7c86;
+  --color-disabled-border: #d4c3cb;
   --page-title-size: 1.5rem;
   --space-2: 8px;
   --space-3: 12px;
@@ -23,8 +29,17 @@ body {
   margin: 0;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color: var(--color-text);
-  background: var(--color-surface);
+  background: var(--color-background);
   line-height: 1.5;
+}
+
+a {
+  color: var(--color-accent-text);
+}
+
+a:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
 }
 
 .app {
@@ -40,11 +55,11 @@ body {
   align-items: center;
   gap: 16px;
   padding: 20px 0 16px;
-  border-bottom: 1px solid #d4d7db;
+  border-bottom: 1px solid var(--color-border);
 }
 
 .app-header a {
-  color: #202328;
+  color: var(--color-text);
   font-size: 1.125rem;
   font-weight: 750;
   letter-spacing: -0.04em;
@@ -54,12 +69,12 @@ body {
 
 .demo-notice {
   margin: 14px 0 24px;
-  color: #555b64;
+  color: var(--color-muted);
   font-size: 0.75rem;
 }
 
 .app-header a:focus-visible {
-  outline: 3px solid #7b5900;
+  outline: 3px solid var(--color-focus);
   outline-offset: 3px;
 }
 
@@ -82,7 +97,7 @@ body {
 }
 
 .ui-button:hover {
-  background: #444950;
+  background: var(--color-hover);
   color: var(--color-surface);
 }
 

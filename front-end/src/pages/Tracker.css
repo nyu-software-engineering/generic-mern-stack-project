@@ -254,7 +254,7 @@
 }
 
 .application-dialog::backdrop {
-  background: rgb(32 35 40 / 45%);
+  background: color-mix(in srgb, var(--color-text) 45%, transparent);
 }
 
 .application-dialog h2 {

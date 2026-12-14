@@ -69,7 +69,7 @@
 }
 
 .home-link {
-    color: #202328;
+    color: var(--color-text);
     font-size: 0.875rem;
     text-underline-offset: 3px;
 }
@@ -84,14 +84,14 @@
     display: grid;
     gap: 4px;
     padding: 12px;
-    border: 1px solid #d4d7db;
-    background: #ffffff;
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
     color: inherit;
     text-decoration: none;
 }
 
 .home-total span:first-child {
-    color: #555b64;
+    color: var(--color-muted);
     font-size: 0.875rem;
 }
 
@@ -102,7 +102,7 @@
 }
 
 .home-total:hover {
-    border-color: #7b5900;
+    border-color: var(--color-focus);
 }
 
 .home-profile {
@@ -122,14 +122,14 @@
     display: block;
     margin-bottom: 12px;
     padding: 16px;
-    border: 1px solid #d4d7db;
-    background: #ffffff;
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
     color: inherit;
     text-decoration: none;
 }
 
 .home-recommendation:hover {
-    border-color: #7b5900;
+    border-color: var(--color-focus);
 }
 
 .home-job-heading {
@@ -164,15 +164,15 @@
 
 .home-job-location,
 .home-job-summary {
-    color: #555b64;
+    color: var(--color-muted);
 }
 
 .home-job-match {
     display: inline-block;
     margin: 14px 0 8px;
     padding: 3px 7px;
-    background: #f6edcc;
-    color: #634900;
+    background: var(--color-accent-surface);
+    color: var(--color-accent-text);
     font-size: 0.75rem;
     font-weight: 600;
 }
@@ -182,8 +182,8 @@
     gap: 4px;
     margin-bottom: 12px;
     padding: 12px;
-    border: 1px solid #d4d7db;
-    background: #ffffff;
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
     color: inherit;
     text-decoration: none;
 }
@@ -215,8 +215,8 @@
 
 .home-calendar-nav button,
 .home-calendar-day {
-    border: 1px solid #d4d7db;
-    background: #ffffff;
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
     color: inherit;
     font: inherit;
 }
@@ -236,7 +236,7 @@
 
 .home-calendar-weekdays {
     margin-bottom: 4px;
-    color: #555b64;
+    color: var(--color-muted);
     font-size: 0.75rem;
 }
 
@@ -249,22 +249,22 @@
 }
 
 .home-calendar-day.has-deadline {
-    background: #f6edcc;
+    background: var(--color-accent-surface);
     font-weight: 700;
 }
 
 .home-calendar-day.is-today {
-    border-color: #7b5900;
+    border-color: var(--color-focus);
     font-weight: 700;
 }
 
 .home-calendar-day[aria-pressed="true"] {
-    outline: 2px solid #202328;
+    outline: 2px solid var(--color-text);
 }
 
 .home-calendar-nav button:focus-visible,
 .home-calendar-day:focus-visible {
-    outline: 3px solid #7b5900;
+    outline: 3px solid var(--color-focus);
     outline-offset: 2px;
 }
 

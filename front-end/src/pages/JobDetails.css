@@ -5,7 +5,7 @@
 .job-back {
   display: inline-block;
   margin-bottom: 24px;
-  color: #484e56;
+  color: var(--color-muted);
   font-size: 0.875rem;
   text-underline-offset: 3px;
 }
@@ -34,7 +34,7 @@
   gap: 14px;
   padding: 16px;
   margin: 0 0 20px;
-  border: 1px solid #d4d7db;
+  border: 1px solid var(--color-border);
   font-size: 0.875rem;
 }
 
@@ -45,7 +45,7 @@
 }
 
 .job-metadata dt {
-  color: #555b64;
+  color: var(--color-muted);
 }
 
 .job-metadata dd {
@@ -64,10 +64,10 @@
   display: block;
   min-height: 44px;
   padding: 12px;
-  border: 1px solid #202328;
+  border: 1px solid var(--color-text);
   border-radius: 0;
-  background: #fff;
-  color: #202328;
+  background: var(--color-surface);
+  color: var(--color-text);
   font: inherit;
   font-size: 0.875rem;
   font-weight: 600;
@@ -77,18 +77,18 @@
 }
 
 .job-actions a:hover {
-  background: #f6edcc;
+  background: var(--color-accent-surface);
 }
 
 .job-actions button:not(:disabled) {
-  background: #202328;
-  color: #fff;
+  background: var(--color-text);
+  color: var(--color-surface);
   cursor: pointer;
 }
 
 .job-action-note {
   margin: 12px 0 24px;
-  color: #555b64;
+  color: var(--color-muted);
   font-size: 0.75rem;
   line-height: 1.6;
 }
@@ -96,8 +96,8 @@
 .job-match-section {
   padding: 16px;
   margin-top: 24px;
-  background: #faf8ef;
-  border: 1px solid #e1d8ba;
+  background: var(--color-panel);
+  border: 1px solid var(--color-panel-border);
 }
 
 .job-section-heading {
@@ -138,7 +138,7 @@
   padding: 8px 0;
   border: 0;
   background: transparent;
-  color: #202328;
+  color: var(--color-text);
   font: inherit;
   font-size: 0.875rem;
   text-decoration: underline;
@@ -147,12 +147,12 @@
 }
 
 .job-details button:disabled {
-  color: #666b73;
-  border-color: #b6bac0;
+  color: var(--color-disabled);
+  border-color: var(--color-disabled-border);
   cursor: not-allowed;
 }
 
 .job-details :is(a, button):focus-visible {
-  outline: 3px solid #7b5900;
+  outline: 3px solid var(--color-focus);
   outline-offset: 3px;
 }
