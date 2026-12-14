@@ -79,7 +79,7 @@ export default function Favorite() {
         <section className="space-y-4">
           {error && <p className="mb-4 text-red-600">{error}</p>}
           {loading ? (
-            <p>Loading favourites...</p>
+            <p role="status" aria-live="polite">Loading favourites...</p>
           ) : favorites.length === 0 ? (
             <p>You haven't saved any papers yet</p>
           ) : (

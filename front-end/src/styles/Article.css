@@ -1,6 +1,6 @@
 .article-content {
   line-height: 1.8;
-  color: #374151;
+  color: CanvasText;
   overflow-wrap: break-word;
 }
 
@@ -41,11 +41,12 @@
   max-width: 100%;
   height: auto;
   margin: 1rem auto;
+  background-color: #fff;
 }
 
 .article-content figcaption {
   font-size: 0.875rem;
-  color: #6b7280;
+  color: CanvasText;
   margin-top: 0.75rem;
 }
 

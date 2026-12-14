@@ -4,14 +4,15 @@ const FavoriteButton = ({ isFavorite, onToggle }) => {
   return (
     <button
       onClick={onToggle}
-      className={`rounded-md p-2.5 border text-center text-sm transition-all shadow-sm hover:shadow-lg focus:shadow-none active:shadow-none disabled:pointer-events-none disabled:opacity-50 disabled:shadow-none ${
-        isFavorite
-          ? "bg-gray-200 border-gray-200 text-red-600 hover:bg-gray-300 focus:bg-gray-300 active:bg-gray-300"
-          : "bg-gray-200 border-gray-200 text-white hover:bg-gray-300 focus:bg-gray-300 active:bg-gray-300"
-      }`}
       type="button"
+      aria-label={isFavorite ? "Remove article from favorites" : "Add article to favorites"}
+      aria-pressed={isFavorite}
+      className={`favorite-button rounded-md p-2.5 border text-center text-sm transition-all shadow-sm focus:shadow-none active:shadow-none disabled:pointer-events-none disabled:opacity-50 disabled:shadow-none ${
+        isFavorite ? "is-favorite" : ""
+      }`}
     >
       <svg
+        aria-hidden="true"
         xmlns="http://www.w3.org/2000/svg"
         viewBox="0 0 24 24"
         fill="currentColor"

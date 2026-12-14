@@ -66,7 +66,7 @@ export default function Intermediate() {
     }, [id]);
 
     if (loading) {
-        return <p>Loading Article...</p>;
+        return <p role="status" aria-live="polite">Loading Article...</p>;
     }
     if (error || !article) {
         return <p>{error ?? "Unable to load article."}</p>;
@@ -96,7 +96,10 @@ export default function Intermediate() {
 
             <main className="mx-auto w-full max-w-4xl px-6 py-10">
                 <div className="flex-1 mb-4 grid grid-cols-2">
-                    <button onClick = {() => navigate(`/articles/${article.id}/`,
+                    <button
+                        type="button"
+                        aria-label="View original article"
+                        onClick = {() => navigate(`/articles/${article.id}/`,
                         { state: { article } }
                     )}
                         className="bg-purple-600 text-white py-3 font-semibold hover:bg-purple-700">
@@ -132,8 +135,11 @@ export default function Intermediate() {
                     </p>
 
                     <div className="grid flex-1 grid-cols-3">
-                        <div className="bg-white px-5"></div>
-                        <button onClick = {() => navigate(`/articles/${article.id}/dejargoned/b`,
+                        <div className="px-5"></div>
+                        <button
+                            type="button"
+                            aria-label="View beginner explanation"
+                            onClick = {() => navigate(`/articles/${article.id}/dejargoned/b`,
                             { state: { article } }
                         )}
                             className="bg-purple-600 text-white px-5 font-semibold hover:bg-purple-700">
@@ -191,12 +197,15 @@ export default function Intermediate() {
                 ) : (
                     <div className="m-4 text-center">
                         <button
+                            type="button"
+                            aria-label={submitting ? "Submitting de-jargon request" : requestSubmitted ? "De-jargon request submitted" : "De-jargon this article"}
                             onClick={submitDejargonRequest}
                             disabled={submitting || requestSubmitted}
                             className={`${requestSubmitted || submitting ? "bg-gray-600" : "bg-purple-600 hover:bg-purple-700"} px-5 py-3 font-semibold text-white disabled:cursor-not-allowed`}
                         >
                             {submitting && (
                                 <span
+                                    aria-hidden="true"
                                     className="mr-2 inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent align-[-0.125em]"
                                 />
                             )}
