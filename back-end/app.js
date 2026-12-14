@@ -12,6 +12,8 @@ const editAssetRouter = require("./services/edit_asset");
 const authService = require("./services/authService");
 const { registerValidators, loginValidators } = require("./validators/authValidators");
 const passwordResetService = require("./services/passwordResetService");
+const profileService = require("./services/profileService");
+const { updateProfileValidators } = require("./validators/profileValidators");
 const {
   forgotPasswordValidators,
   resetPasswordValidators,
@@ -165,6 +167,21 @@ app.post("/api/reset-password", resetPasswordValidators, async (req, res) => {
 app.get("/api/me", requireAuth, async (req, res, next) => {
   try {
     const user = await authService.getUserById(req.user.id);
+
+    if (!user) {
+      return res.status(404).json({ error: "Account not found" });
+    }
+
+    return res.json({ user });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+// Saves changes from the profile page (name and preferred payment) for the logged-in user.
+app.patch("/api/me", requireAuth, updateProfileValidators, async (req, res, next) => {
+  try {
+    const user = await profileService.updateProfile(req.user.id, req.body);
 
     if (!user) {
       return res.status(404).json({ error: "Account not found" });
