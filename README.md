@@ -99,6 +99,8 @@ Run `npm install` on first setup or when dependencies change. Press **Ctrl+C** i
 
 ### 5. Build and test
 
+On every push and pull request, GitHub Actions runs the [CI workflow](.github/workflows/ci.yml) to build the frontend and run the backend tests.
+
 To build the frontend, run `npm run build` in `front-end`. To run backend tests, run `npm test` in `back-end`, and run `npm run coverage` to see code coverage. The tests use an in-memory MongoDB database, so they never touch Atlas, and they run without the Google API key or sending real emails. See the [backend README](back-end/readme.txt) for coverage.
 
 ### Current pages
