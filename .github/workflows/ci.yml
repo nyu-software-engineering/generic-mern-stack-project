@@ -30,3 +30,32 @@ jobs:
       - name: Test back end
         run: npm test
         working-directory: back-end
+
+  front-end:
+    runs-on: ubuntu-latest
+    services:
+      mongodb:
+        image: mongo:8
+        ports:
+          - 27017:27017
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      # Front end tests start the Express app, so they need its packages too.
+      - name: Install back end
+        run: npm install
+        working-directory: back-end
+      - name: Install front end
+        run: npm install
+        working-directory: front-end
+      - name: Test front end
+        run: npm test
+        working-directory: front-end
+      - name: Lint front end
+        run: npm run lint
+        working-directory: front-end
+      - name: Build front end
+        run: npm run build
+        working-directory: front-end
