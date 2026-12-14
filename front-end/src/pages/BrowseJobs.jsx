@@ -1,6 +1,6 @@
 import './BrowseJobs.css'
 import { useId, useState } from 'react'
-import { formatJobDate, formatMatchScore, formatSponsorship, formatWorkArrangement } from '../jobs/formatters.js'
+import { formatJobDate, formatJobLocation, formatMatchScore, formatSponsorship, formatWorkArrangement } from '../jobs/formatters.js'
 import { DEADLINES, DEFAULT_FILTERS, JOB_TYPES, filterJobs, getJobLocations, searchJobs, sortJobs } from '../jobs/browse.js'
 import JobFilters from './JobFilters.jsx'
 
@@ -18,14 +18,11 @@ function JobCard({ job, getJobHref, matchLabel }) {
           <div>
             <h2>{job.title}</h2>
             <p className="job-company">{job.company}</p>
-            <p className="job-location">
-              {job.location}{job.term ? ` · ${job.term}` : ''}
-            </p>
+            <p className="job-location">{formatJobLocation(job)}</p>
           </div>
         </div>
         <div className="job-card-facts">
           <span className="job-match">{matchLabel}</span>
-          <span>{formatWorkArrangement(job.workArrangement) ?? 'Work arrangement not listed'}</span>
           <span>{sponsorship}</span>
           {deadline
             ? <time dateTime={job.deadline}>Due {deadline}</time>

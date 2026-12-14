@@ -8,6 +8,11 @@ export function formatWorkArrangement(value) {
   return WORK_ARRANGEMENTS.find((choice) => choice.value === value)?.label
 }
 
+export function formatJobLocation({ location, workArrangement, term }) {
+  const arrangement = formatWorkArrangement(workArrangement) ?? 'Work arrangement not listed'
+  return [location, arrangement, term].filter(Boolean).join(' · ')
+}
+
 export function formatJobDate(value) {
   if (!value) return null
   const date = new Date(value)
