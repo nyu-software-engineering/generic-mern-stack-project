@@ -18,11 +18,18 @@ export default function MapEditor({ onRenameMap }) {
   const [instruction, setInstruction] = useState('')
   const [message, setMessage] = useState('')
   const [exportOpen, setExportOpen] = useState(false)
+  const [pending, setPending] = useState(false)
+  const request = useRef(null)
   const mapRef = useRef(null)
   const imageRef = useRef(null)
   const colors = STYLES.find(({ id }) => id === map.styleId) || STYLES[0]
 
   useEffect(() => { if (location.state?.map) openMap(location.state.map) }, [location.state?.map, openMap])
+
+  // Stop waiting for the AI when the editor closes, so answer doesn't change other maps
+  useEffect(() => {
+    return () => request.current?.abort()
+  }, [])
 
   function toggleCountry(id) {
     const selected = map.selectedCountries
@@ -67,14 +74,30 @@ export default function MapEditor({ onRenameMap }) {
     else handled = false
 
     setInstruction('')
+    if (handled) {
+      setMessage('Map updated.')
+      return
+    }
+    if (map.asset) {
+      navigate('/chat', { state: { message: command } })
+      return
+    }
+
+    setMessage('Asking the AI...')
+    setPending(true)
+    const controller = new AbortController()
+    request.current = controller
     try {
-      const { reply } = await api('/chat', { method: 'POST', body: { message: command } })
-      if (handled) setMessage('Map updated.')
-      else navigate('/chat', { state: { message: command, reply } })
+      const body = { message: command, selectedCountries: map.selectedCountries }
+      const { reply, selectedCountries } = await api('/chat', { method: 'POST', body, signal: controller.signal })
+      updateMap({ selectedCountries })
+      setMessage(reply)
     } catch (err) {
+      if (controller.signal.aborted) return
       setInstruction((current) => current || command)
       setMessage(err.message)
     }
+    setPending(false)
   }
 
   async function download() {
@@ -163,7 +186,7 @@ export default function MapEditor({ onRenameMap }) {
             onChange={(event) => setInstruction(event.target.value)}
             maxLength={140}
           />
-          <button disabled={!instruction.trim()}>Send</button>
+          <button disabled={pending || !instruction.trim()}>Send</button>
         </form>
 
         {message && (
