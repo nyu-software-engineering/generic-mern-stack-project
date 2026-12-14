@@ -107,6 +107,17 @@ To serve built files from Express, run `npm run build` in `front-end/`, then `np
 
 For the Sprint 2 password reset demo, build the frontend and run `PASSWORD_RESET_DEMO=1 npm start` in `back-end/`. Open `http://127.0.0.1:3000`, sign up as `reset-demo@example.test` with a test password, then sign out and select **Forgot password?**. Open the reset link printed in the backend terminal, set a new password, and log in again. The demo listens only on loopback and is off by default. Restarting Express clears the demo account, sessions and reset links. Real email delivery is planned for Sprint 3.
 
+## Running with Docker
+
+The image builds the front end and serves it from Express. It contains no secrets, so pass the `.env` values when starting it:
+
+```bash
+docker build -t careerhive .
+docker run --rm -p 3000:3000 --env-file back-end/.env careerhive
+```
+
+Open http://localhost:3000. Write `.env` values without quotes, because Docker keeps quotes as part of the value. The image runs in production mode, where the sign-in cookie is only sent over HTTPS, so a public deployment needs HTTPS for sign-in to work.
+
 ## Repository Structure
 
 ```
