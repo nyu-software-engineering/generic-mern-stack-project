@@ -1,6 +1,6 @@
 # CampusMart
 
-**Live site:** _add the droplet address here once the app is deployed_
+**Live site:** http://157.245.217.216
 ## About This Project
 **CampusMart** is a **student-to-student** service marketplace where students can offer their skills and find help from other students.
 
