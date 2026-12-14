@@ -1,0 +1,11 @@
+.git
+.claude*
+.swarm
+**/.claude-flow
+**/.env*
+**/node_modules
+**/coverage
+**/dist
+**/*.db
+ux-design
+docs
