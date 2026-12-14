@@ -40,6 +40,8 @@ describe("registerUser", () => {
       lastName: "Rivera",
       email: "sam@example.com",
       householdIds: [],
+      venmoHandle: "",
+      zelleHandle: "",
     })
     expect(UserModel.create.calledOnce).to.equal(true)
   })

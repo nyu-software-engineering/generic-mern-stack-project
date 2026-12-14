@@ -180,3 +180,66 @@
 .profile-error {
     color: #b00020;
 }
+
+/* profile edit forms (name and preferred payment) */
+.settings-value {
+    font-size: 13px;
+    color: #4e4d4d;
+    text-align: right;
+    margin-left: 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.settings-form {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    background-color: #ffffff;
+    border: 1px solid #576490;
+    border-radius: 5px;
+    padding: 15px;
+}
+
+.settings-form label {
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.settings-form input {
+    padding: 8px 10px;
+    border: 1px solid #576490;
+    border-radius: 5px;
+    font-size: 15px;
+    margin-bottom: 6px;
+}
+
+.settings-form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.settings-form-actions button {
+    border: 2px solid #576490;
+    border-radius: 8px;
+    padding: 6px 14px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.settings-save {
+    background-color: #576490;
+    color: #ffffff;
+}
+
+.profile-success {
+    color: #2e7d4f;
+    font-weight: bold;
+    margin: 0;
+}
+
+.settings-button > span:first-child {
+    white-space: nowrap;
+}

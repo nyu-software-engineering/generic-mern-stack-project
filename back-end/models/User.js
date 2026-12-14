@@ -36,6 +36,19 @@ const userSchema = new mongoose.Schema(
       type: [Number],
       default: [],
     },
+    // preferred payment handles shown to roommates when they settle up
+    venmoHandle: {
+      type: String,
+      trim: true,
+      maxlength: 31,
+      default: "",
+    },
+    zelleHandle: {
+      type: String,
+      trim: true,
+      maxlength: 100,
+      default: "",
+    },
     // forgot password: only a hash of the one-time reset token is saved, plus when it stops working
     resetTokenHash: {
       type: String,

@@ -47,6 +47,8 @@ describe("loginUser", () => {
       lastName: "User",
       email: "demo@splitlease.com",
       householdIds: [1],
+      venmoHandle: "",
+      zelleHandle: "",
     })
   })
 
