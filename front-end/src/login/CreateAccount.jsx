@@ -60,7 +60,7 @@ function CreateAccount() {
       }
 
       window.location.href = "/login";
-    } catch (error) {
+    } catch {
       setError("Unable to connect to the server. Please try again.");
     }
   };

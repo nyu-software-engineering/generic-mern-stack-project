@@ -3,8 +3,7 @@ import "./CreateEvent.css"
 
 function CreateEvent() {
   const [location, setLocation] = useState("")
-  const [date, setDate] = useState("")
-const [time, setTime] = useState("")
+  const [time, setTime] = useState("")
   const [capacity, setCapacity] = useState("")
   const [caption, setCaption] = useState("")
 

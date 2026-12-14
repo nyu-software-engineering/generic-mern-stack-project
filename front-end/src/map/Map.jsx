@@ -49,6 +49,7 @@ function Map() {
     <div className="map-page">
       <h1>Explore Events</h1>
       <p>Find hobby events happening near you!</p>
+      {error && <p className="map-error">{error}</p>}
 
       <div className="map-filters">
         <button
