@@ -123,6 +123,17 @@ describe('Password Reset API', function () {
             expect(newResponse.status).to.equal(200);
         });
 
+        it ('rejects a short new password', async function () {
+            const token = await getToken();
+
+            const response = await request(app)
+                .post('/api/auth/reset-password')
+                .send({ token, newPassword: 'short' });
+
+            expect(response.status).to.equal(400);
+            expect(response.body.error).to.equal('New password must be at least 8 characters');
+        });
+
         it ('rejects an expired token', async function () {
             const token = await getToken();
 
