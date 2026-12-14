@@ -74,4 +74,13 @@ describe("error responses", () => {
         expect(response.status).to.equal(400)
         expect(response.body.error).to.equal("Could not upload the photo")
     })
+
+    it("returns a JSON 400 when the uploaded file is not a photo", async () => {
+        const response = await request.execute(app).post("/api/services")
+            .field("title", "Portraits")
+            .attach("photos", Buffer.from("<script>alert(1)</script>"), { filename: "sample.html", contentType: "text/html" })
+
+        expect(response.status).to.equal(400)
+        expect(response.body.error).to.equal("Could not upload the photo")
+    })
 })

@@ -7,6 +7,7 @@ const cookieParser = require("cookie-parser")
 const jwt = require("jsonwebtoken")
 const passport = require("passport")
 const { jwtStrategy, sessionCookieName } = require("./config/jwt-config")
+const { uploadsFolder } = require("./config/uploads")
 const path = require("path")
 const categories = require("./categories.json")
 const { SORT_OPTIONS, sortServices } = require("./serviceSort")
@@ -27,14 +28,23 @@ const sessionCookieOptions = {
 }
 const requireAuth = passport.authenticate("jwt", { session: false })
 
+const photoTypes = { "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp" }
+
+// the file name comes from the checked photo type, so an upload can never be served back as a page or script
 const storage = multer.diskStorage({
-    destination: "uploads",
+    destination: uploadsFolder,
     filename: function (req,file,cb) {
-        cb(null, `${Date.now()}${path.extname(file.originalname)}`)
+        cb(null, `${Date.now()}${photoTypes[file.mimetype]}`)
     }
 })
 
-const upload = multer({storage: storage})
+const upload = multer({
+    storage: storage,
+    limits: { fileSize: 5 * 1024 * 1024 },
+    fileFilter: (req, file, cb) => photoTypes[file.mimetype]
+        ? cb(null, true)
+        : cb(new multer.MulterError("LIMIT_UNEXPECTED_FILE", file.fieldname))
+})
 
 //make passport use jwt for authentication
 passport.use(jwtStrategy)
@@ -43,7 +53,7 @@ app.use(cookieParser())
 //use passport middleware
 app.use(passport.initialize())
 
-app.use("/api/uploads", express.static("uploads"))
+app.use("/api/uploads", express.static(uploadsFolder))
 
 // optional filter for GET /api/services that can be given at most once; an empty value means "no filter"
 const filterQuery = fields => query(fields).optional({ values: "falsy" })
