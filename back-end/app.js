@@ -1,4 +1,5 @@
 const express = require("express")
+const mongoose = require("mongoose")
 const bcrypt = require("bcryptjs")
 const multer = require("multer")
 const Service = require("./Service")
@@ -352,6 +353,15 @@ app.get("/api/categories", (req, res) => {
 })
 
 app.use("/api/bookings", require("./bookingRoutes"))
+
+// lets the deployment check that the server is running and can reach the database
+app.get("/api/health", (req, res) => {
+    const databaseConnected = mongoose.connection.readyState === mongoose.ConnectionStates.connected
+    res.status(databaseConnected ? 200 : 503).json({
+        status: databaseConnected ? "ok" : "unavailable",
+        database: databaseConnected ? "connected" : "disconnected"
+    })
+})
 
 // unknown API routes get a JSON error instead of the default HTML page
 app.use("/api", (req, res) => {
