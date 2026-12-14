@@ -14,6 +14,11 @@ export default function ServiceDetails({ services }) {
   return <div className="booking-content">
     <h1>{service.title}</h1><h2>${service.price} / {service.priceUnit}</h2>
     <p><Link to={`/providers/${service.userId}`}>{service.provider}</Link> · {service.category}</p>
+    <p className="booking-note">
+      {service.numReviews > 0 && typeof service.rating === 'number'
+        ? `${Number(service.rating.toFixed(2))} / 5 · ${service.numReviews} ${service.numReviews === 1 ? 'review' : 'reviews'}`
+        : 'No reviews yet'}
+    </p>
     <img className="booking-hero" src={service.workSample || `https://picsum.photos/seed/${service.id}/900/550`} alt={service.title} />
     <h2>About this service</h2><p>{service.description || `${service.title} offered by ${service.provider}.`}</p>
     <h2>Availability</h2><p>Contact the provider to confirm availability.</p>

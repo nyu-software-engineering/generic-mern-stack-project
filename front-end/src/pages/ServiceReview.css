@@ -1,0 +1,7 @@
+.booking-button.review-jump {
+  position: fixed;
+  right: 20px;
+  bottom: calc(84px + env(safe-area-inset-bottom));
+  margin: 0;
+  z-index: 1;
+}
