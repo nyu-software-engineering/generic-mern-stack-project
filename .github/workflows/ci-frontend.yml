@@ -1,0 +1,37 @@
+name: Front-end CI
+
+on:
+  push:
+    paths:
+      - "front-end/**"
+      - ".github/workflows/ci-frontend.yml"
+  pull_request:
+    paths:
+      - "front-end/**"
+      - ".github/workflows/ci-frontend.yml"
+
+jobs:
+  lint-and-build:
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: front-end
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
