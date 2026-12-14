@@ -131,6 +131,21 @@ Keep `NODE_ENV` unset until the site is served over HTTPS: in production mode, s
   - `DROPLET_USER`: the SSH user, for example `root`
   - `DROPLET_SSH_KEY`: a private key whose public key is in the Droplet's `~/.ssh/authorized_keys`
   - `DROPLET_APP_FOLDER` (optional): where the repository is cloned on the Droplet, `CampusMart` by default
+
+### Restart the backend
+```bash
+cd ~/generic-mern-stack-project-CampusMart
+git pull origin master
+
+cd front-end
+npm install
+npm run build
+
+cd ../back-end
+npm install
+pm2 restart campusmart --update-env
+```
+
 ## Live Deployment
 
 CampusMart is deployed on a DigitalOcean Droplet.
