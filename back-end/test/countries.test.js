@@ -119,6 +119,16 @@ describe('Country answers from Claude', () => {
     expect(lastRequest.system).to.include('GBR United Kingdom')
     expect(lastRequest.output_config.format.type).to.equal('json_schema')
   })
+
+  it('returns an empty list when Claude declines', async () => {
+    fakeReply = () => ({ stop_reason: 'refusal', content: [] })
+
+    const response = await ask('Which countries drive on the left?')
+
+    expect(response.status).to.equal(200)
+    expect(response.data.description).to.include('declined')
+    expect(response.data.selectedCountries).to.deep.equal([])
+  })
 })
 
 describe('Saving country answers', () => {

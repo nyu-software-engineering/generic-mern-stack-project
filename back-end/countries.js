@@ -17,13 +17,13 @@ const replyFormat = {
 }
 
 // Translate countries into text like "FJI Fiji," "TZA Tanzania," etc, so LLM can read map
-function listCountries(mapCountries) {
+export function listCountries(mapCountries) {
   const names = mapCountries.map(country => country.id + ' ' + country.properties.name)
 
   return names.join(', ')
 }
 
-function keepMapCountries(codes, mapCountries) {
+export function keepMapCountries(codes, mapCountries) {
   const known = mapCountries.map(country => country.id)
   const kept = []
 
@@ -36,12 +36,14 @@ function keepMapCountries(codes, mapCountries) {
   return kept
 }
 
-async function askClaude(anthropic, question, countryList) {
-  const instructions = 'You answer questions about countries for a world map app. '
+function questionInstructions(countryList) {
+  return 'You answer questions about countries for a world map app. '
     + 'Reply with a short answer of one or two sentences and the codes of the countries that answer the question. '
     + 'Only use codes from this list: ' + countryList + '. '
     + 'If the question is not about countries, or you are not sure, return an empty list and say why in the answer.'
+}
 
+export async function askClaude(anthropic, instructions, question) {
   const response = await anthropic.messages.create({
     model: claudeModel,
     max_tokens: 16000,
@@ -54,7 +56,7 @@ async function askClaude(anthropic, question, countryList) {
   }, { timeout: 20000 })
 
   if (response.stop_reason === 'refusal') {
-    return { answer: 'The AI declined to answer this question.', countries: [] }
+    return null
   }
 
   for (const block of response.content) {
@@ -94,10 +96,14 @@ export default function addCountryRoutes(app, mapCountries, anthropic, persistAn
 
     let reply
     try {
-      reply = await askClaude(anthropic, question, countryList)
+      reply = await askClaude(anthropic, questionInstructions(countryList), question)
     } catch (error) {
       console.error('Claude request failed:', error.message)
       return res.status(502).json({ error: 'The AI did not answer. Please try again.' })
+    }
+
+    if (!reply) {
+      reply = { answer: 'The AI declined to answer this question.', countries: [] }
     }
 
     const answer = {
