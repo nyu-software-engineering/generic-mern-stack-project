@@ -398,6 +398,7 @@ test('a late profile save cannot replace an account selected afterwards', async 
   await waitFor(() => heldSaves === 1)
   await navigate('/signup'); await signup('Newaccount')
   await waitFor(() => state.profile.name === 'Newaccount')
+  await signupFinished()
   let result
   await act(async () => { releaseSave(); result = await save })
   assert.match(result.message, /account changed/)
