@@ -1,4 +1,3 @@
-import "dotenv/config"
 import {expect} from "chai"
 import request from "supertest"
 import mongoose from "mongoose"

@@ -1,4 +1,3 @@
-import "dotenv/config"
 import { expect } from "chai"
 import request from "supertest"
 import mongoose from "mongoose"
@@ -10,7 +9,6 @@ import Chat from "../models/Chat.js"
 import Message from "../models/Message.js"
 
 describe("Chat routes", function () {
-    this.timeout(20000)
     let testUser
     let otherUser
     let outsideUser
