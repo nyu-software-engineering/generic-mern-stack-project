@@ -33,14 +33,6 @@ const userSchema = new mongoose.Schema(
     favoriteTopics: [
       {
         type: String,
-        enum: [
-          "Artificial Intelligence",
-          "Human-Computer Interaction",
-          "Software Engineering",
-          "Cybersecurity & Privacy",
-          "Technology & Society",
-          "Other",
-        ],
       },
     ],
   },

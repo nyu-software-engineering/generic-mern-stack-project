@@ -24,14 +24,6 @@ const articleSchema = new mongoose.Schema(
     topic: {
       type: String,
       required: true,
-      enum: [
-        "Artificial Intelligence",
-        "Human-Computer Interaction",
-        "Software Engineering",
-        "Cybersecurity & Privacy",
-        "Technology & Society",
-        "Other",
-      ],
     },
     version: {
       type: String,
@@ -102,7 +94,7 @@ const articleSchema = new mongoose.Schema(
       },
     ],
     dejargoned: {
-      isDejargoned: { type:Boolean,default: false },
+      isDejargoned: { type: Boolean, default: false },
       beginner: {
         whatHappened: { type: String, default: "" },
         whyItMatters: { type: String, default: "" },
@@ -117,7 +109,7 @@ const articleSchema = new mongoose.Schema(
       dejargonWords: { type: [String], default: [] },
     },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 const Article = mongoose.model("Article", articleSchema);

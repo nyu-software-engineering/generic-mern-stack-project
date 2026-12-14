@@ -5,22 +5,18 @@ import ArticleCard from "./ArticleCard";
 import BackButton from "./Back_Button";
 import useFavorites from "../hooks/useFavorites";
 
-const topics = [
-  "All",
-  "Artificial Intelligence",
-  "Human-Computer Interaction",
-  "Software Engineering",
-  "Cybersecurity & Privacy",
-  "Technology & Society",
-  "Other",
-];
 const numArticles = 10;
 let cachedArticles = null;
+
 const Catalog = () => {
   const [articles, setArticles] = useState(cachedArticles ?? []);
   const [loading, setLoading] = useState(cachedArticles === null);
   const [error, setError] = useState(null);
   const [searchParams, setSearchParams] = useSearchParams();
+
+  const topicNames = [...new Set(articles.map((article) => article.topic))];
+  topicNames.sort();
+  const topics = ["All", ...topicNames];
 
   const searchTerm = searchParams.get("q") || "";
   const requestedTopic = searchParams.get("topic");

@@ -15,14 +15,7 @@ function haveTopicsChanged(previousTopics, nextTopics) {
 
 export default function MainPage() {
   const [username, setUsername] = useState("");
-  const allTopics = [
-    "Artificial Intelligence",
-    "Human-Computer Interaction",
-    "Software Engineering",
-    "Cybersecurity & Privacy",
-    "Technology & Society",
-    "Other",
-  ];
+  const [allTopics, setAllTopics] = useState([]);
   const [topics, setTopics] = useState([]);
   const [isTopicPickerOpen, setIsTopicPickerOpen] = useState(false);
   const [savingTopic, setSavingTopic] = useState(false);
@@ -174,6 +167,17 @@ export default function MainPage() {
     };
   }, []);
 
+  useEffect(() => {
+    axios
+      .get("/api/articles/topics")
+      .then((response) => {
+        setAllTopics(response.data.topics);
+      })
+      .catch((err) => {
+        console.error(err);
+      });
+  }, []);
+
   return (
     <div className="min-h-screen bg-white">
       <header className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
@@ -248,7 +252,7 @@ export default function MainPage() {
         </section>
 
         {isTopicPickerOpen && (
-          <div className="fixed inset-0 z-10 flex items-center justify-center bg-black/50 p-4">
+          <div className="fixed inset-0 z-10 flex items-center justify-center bg-black/50 p-8">
             <section
               role="dialog"
               aria-modal="true"
@@ -268,7 +272,7 @@ export default function MainPage() {
                   &times;
                 </button>
               </div>
-              <div className="flex flex-wrap gap-3">
+              <div className="flex flex-wrap gap-3 overflow-y-auto">
                 {availableTopics.length > 0 ? (
                   availableTopics.map((topic) => (
                     <button

@@ -5,6 +5,7 @@ import DOMPurify from "dompurify";
 import { getArticle } from "../services/articleCache";
 import useFavorites from "../hooks/useFavorites";
 import FavoriteButton from "./Favorite_Button";
+import axios from "axios";
 import "../styles/Article.css";
 
 const sanitizeOptions = {
@@ -179,6 +180,10 @@ export default function Article() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [activeWord, setActiveWord] = useState(null);
+  const [isReportOpen, setIsReportOpen] = useState(false);
+  const [reportMessage, setReportMessage] = useState("");
+  const [reportStatus, setReportStatus] = useState("");
+  const [sendingReport, setSendingReport] = useState(false);
   const { favoriteIds, toggle } = useFavorites();
 
   useEffect(() => {
@@ -264,6 +269,34 @@ export default function Article() {
       top: Math.max(8, Math.min(rect.bottom + 8, window.innerHeight - 160)),
       left: Math.max(8, Math.min(rect.left, window.innerWidth - 272)),
     });
+  };
+
+  const handleReportSubmit = (event) => {
+    event.preventDefault(); // stop browser from reloading the page
+    const token = localStorage.getItem("token");
+    setSendingReport(true);
+    setReportStatus("");
+
+    axios
+      .post(
+        `/api/articles/${article.id}/report`,
+        { message: reportMessage },
+        { headers: { Authorization: "Bearer " + token } }
+      )
+      .then((response) => {
+        setReportMessage("");
+        setReportStatus(response.data.message);
+      })
+      .catch((err) => {
+        console.error(err);
+        const data = err.response?.data;
+        setReportStatus(
+          data?.error || data?.message || "Could not reach the server."
+        );
+      })
+      .finally(() => {
+        setSendingReport(false);
+      });
   };
 
   // format the list of authors to be readable
@@ -358,6 +391,18 @@ export default function Article() {
             {article.readingTimeMinutes} min read
           </p>
         </div>
+                <div className="m-2 text-left">
+          <button
+            type="button"
+            className="cursor-pointer text-sm font-semibold text-purple-600 hover:underline"
+            onClick={() => {
+              setReportStatus("");
+              setIsReportOpen(true);
+            }}
+          >
+            Report an issue
+          </button>
+        </div>
         <div className="mb-2 text-base text-left">
           {article.bodyHTML ? (
             <div
@@ -388,6 +433,62 @@ export default function Article() {
             </button>
           </div>
         )}
+
+        {isReportOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+            <section
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="report-title"
+              className="w-full max-w-md rounded-lg bg-white p-6 text-left shadow-xl"
+            >
+              <h3 id="report-title" className="mb-3 text-xl font-bold">
+                Report an issue
+              </h3>
+              <form onSubmit={handleReportSubmit}>
+                <label
+                  htmlFor="report-message"
+                  className="mb-2 block text-sm font-medium"
+                >
+                  What's wrong with this article?
+                </label>
+                <textarea
+                  id="report-message"
+                  autoFocus
+                  rows={4}
+                  maxLength={500}
+                  placeholder="e.g. a jargon explanation is wrong, or images don't load"
+                  className="w-full rounded-lg border border-gray-300 p-3"
+                  value={reportMessage}
+                  onChange={(event) => setReportMessage(event.target.value)}
+                />
+                <p className="mb-3 text-right text-xs text-gray-500">
+                  {reportMessage.length}/500
+                </p>
+                {reportStatus && (
+                  <p className="mb-3 text-sm text-gray-700">{reportStatus}</p>
+                )}
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    className="cursor-pointer rounded-lg border border-gray-300 px-4 py-2"
+                    onClick={() => setIsReportOpen(false)}
+                  >
+                    Close
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={sendingReport || reportMessage.trim() === ""}
+                    className="cursor-pointer rounded-lg bg-purple-600 px-4 py-2 font-semibold text-white hover:bg-purple-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {sendingReport ? "Sending..." : "Send"}
+                  </button>
+                </div>
+              </form>
+            </section>
+          </div>
+        )}
+
       </main>
     </div>
   );

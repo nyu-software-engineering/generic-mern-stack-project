@@ -4,15 +4,7 @@ import jwt from "jsonwebtoken";
 import User from "../models/User.mjs";
 import authenticateToken from "../middleware/authenticateToken.mjs";
 import { sendPasswordResetEmail } from "../services/email.mjs";
-
-const favoriteTopicOptions = [
-  "Artificial Intelligence",
-  "Human-Computer Interaction",
-  "Software Engineering",
-  "Cybersecurity & Privacy",
-  "Technology & Society",
-  "Other",
-];
+import { getTopicsFromDB } from "../articles-data.mjs";
 
 const router = express.Router();
 const SALT_ROUNDS = 10;
@@ -147,17 +139,24 @@ router.get("/users/me", authenticateToken, (req, res) => {
 
 router.put("/users/me/favorite-topics", authenticateToken, async (req, res) => {
   const topics = req.body?.topics;
-  if (
-    !Array.isArray(topics) ||
-    topics.some((topic) => !favoriteTopicOptions.includes(topic))
-  ) {
-    return res.status(400).json({
-      success: false,
-      message: "Provide an array of valid favorite topics",
-    });
-  }
 
   try {
+    const topicOptions = await getTopicsFromDB();
+
+    if (
+      !Array.isArray(topics) ||
+      topics.some(
+        (topic) =>
+          !topicOptions.includes(topic) &&
+          !req.user.favoriteTopics.includes(topic),
+      )
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Provide an array of valid favorite topics",
+      });
+    }
+
     req.user.favoriteTopics = [...new Set(topics)];
     await req.user.save();
     return res.json({ success: true, favoriteTopics: req.user.favoriteTopics });
