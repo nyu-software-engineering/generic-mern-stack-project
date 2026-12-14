@@ -38,3 +38,33 @@ From `back-end/`:
 - [Contributing guidelines](./CONTRIBUTING.md)
 - [Product Backlog / Issues](https://github.com/agile-students-fall2026/generic-mern-stack-project-hobbyhub/issues)
 - [License](./LICENSE.md)
+
+## Running with Docker
+
+### Requirements
+- Docker Desktop installed and running
+- A `.env` file in the `back-end` folder containing a valid
+  MONGODB_URI and JWT_SECRET
+
+### Starting the application
+
+From the root directory, run:
+
+```bash
+docker compose up --build
+```
+
+Open http://localhost:8080 in your browser.
+
+Docker Compose runs the frontend using Nginx and the
+backend using Node.js. The backend connects to the
+existing MongoDB Atlas database.
+
+### Stopping the application
+
+```bash
+docker compose down
+```
+
+Environment variables and node_modules are excluded
+from the Docker images using .dockerignore files.
