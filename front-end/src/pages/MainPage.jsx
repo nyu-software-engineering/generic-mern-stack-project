@@ -231,6 +231,7 @@ export default function MainPage() {
                 </Link>
                 <button
                   type="button"
+                  aria-label={`Remove ${topic} topic`}
                   disabled={savingTopic}
                   onClick={() => handleRemoveTopic(topic)}
                   className="rounded-full px-2 py-1 text-gray-500 hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
@@ -256,7 +257,7 @@ export default function MainPage() {
               role="dialog"
               aria-modal="true"
               aria-labelledby="topic-picker-title"
-              className="flex max-h-full w-full flex-col rounded-lg bg-white p-6 shadow-xl"
+              className="topic-picker-dialog w-full max-w-md rounded-lg bg-white p-6 shadow-xl"
             >
               <div className="mb-4 flex items-center justify-between">
                 <h3 id="topic-picker-title" className="text-xl font-bold">
@@ -317,11 +318,11 @@ export default function MainPage() {
           )}
 
           {loading ? (
-            <p className="text-gray-600">Loading today's article...</p>
+            <p role="status" aria-live="polite" className="text-gray-600">Loading today's article...</p>
           ) : article ? (
             <article className="overflow-hidden rounded-lg border border-gray-200 md:flex">
               {article.thumbnailUrl && (
-                <div className="flex min-h-48 items-center justify-center bg-purple-50 md:w-1/3">
+                <div className="article-image-background flex min-h-48 items-center justify-center md:w-1/3">
                   <img
                     className="h-full w-full object-cover"
                     src={article.thumbnailUrl}

@@ -14,7 +14,7 @@ const ArticleCard = (props) => {
         >
           {imgSrc ? (
             <img
-              className="w-24 h-24 shrink-0 rounded-lg object-cover"
+              className="article-image-background w-24 h-24 shrink-0 rounded-lg object-cover"
               alt=""
               src={imgSrc}
             />

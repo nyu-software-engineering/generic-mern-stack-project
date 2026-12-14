@@ -234,7 +234,7 @@ export default function Article() {
   );
 
   if (loading) {
-    return <p>Loading Article...</p>;
+    return <p role="status" aria-live="polite">Loading Article...</p>;
   }
   if (error || !article) {
     return <p>{error ?? "Unable to load article."}</p>;
@@ -371,7 +371,7 @@ export default function Article() {
         </div>
         {article.thumbnailUrl && (
           <img
-            className="mb-2 object-contain w-full max-h-96"
+            className="article-image-background mb-2 object-contain w-full max-h-96"
             src={article.thumbnailUrl}
             alt={article.title}
             onError={(e) => {
