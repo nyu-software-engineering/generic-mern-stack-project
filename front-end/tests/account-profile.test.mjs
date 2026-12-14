@@ -398,7 +398,8 @@ test('a late profile save cannot replace an account selected afterwards', async 
 
 test('failed logout keeps the profile and shows the error inside the open menu', async () => {
   await mount(); await waitFor(() => state.status === 'ready')
-  await signup('Logoutfailure'); await waitFor(() => state.profile.name === 'Logoutfailure')
+  await signup('Logoutfailure')
+  await waitFor(() => state.status === 'ready' && window.location.hash === '#/profile-setup')
   await click('Menu'); failLogout = true; await click('Log Out')
   await waitFor(() => document.querySelector('dialog [role="alert"]'))
   assert.equal(document.querySelector('dialog [role="alert"]').textContent, 'Logout unavailable')
