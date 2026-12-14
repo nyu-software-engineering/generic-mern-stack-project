@@ -5,16 +5,17 @@ import './Booking.css'
 
 export default function ServiceReviews({ services, updateService }) {
     const {serviceId} = useParams()
-    const [reviews, setReviews] = useState(null)
+    // remembers which listing the reviews belong to, so another listing's reviews never show while the new ones load
+    const [loadedReviews, setLoadedReviews] = useState({ serviceId: null, reviews: null })
+    const reviews = loadedReviews.serviceId === serviceId ? loadedReviews.reviews : null
     const [submitting, setSubmitting] = useState(false)
 
     useEffect(() => {
         let ignore = false
-        setReviews(null)
 
         async function getReviews(){
             const response = await axios.get(`/api/services/${serviceId}/reviews`)
-            if (!ignore) setReviews(response.data)
+            if (!ignore) setLoadedReviews({ serviceId, reviews: response.data })
         }
         
         getReviews()
@@ -37,15 +38,17 @@ export default function ServiceReviews({ services, updateService }) {
 
         const url = `/api/services/${serviceId}/reviews`
         setSubmitting(true)
-        
-        const response = await axios.post(url, {rating, text})
-        updateService(service.id, response.data)
-        form.reset()
 
-        const refreshed = await axios.get(url)
-        setReviews(refreshed.data)
-        
-        setSubmitting(false)
+        try {
+            const response = await axios.post(url, {rating, text})
+            updateService(service.id, response.data)
+            form.reset()
+
+            const refreshed = await axios.get(url)
+            setLoadedReviews({ serviceId, reviews: refreshed.data })
+        } finally {
+            setSubmitting(false)
+        }
     }
 
     return (
