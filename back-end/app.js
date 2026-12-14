@@ -348,6 +348,16 @@ app.use("/api", (req, res) => {
     res.status(404).json({ error: "Not found" })
 })
 
+if (process.env.NODE_ENV === "production") {
+    const frontendPath = path.join(__dirname, "../front-end/dist")
+
+    app.use(express.static(frontendPath))
+
+    app.get(/.*/, (req, res) => {
+        res.sendFile(path.join(frontendPath, "index.html"))
+    })
+}
+
 // errors thrown in any route, such as a lost database connection, become a JSON error without internal details
 app.use((error, req, res, next) => {
     if (res.headersSent) {
