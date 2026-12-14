@@ -153,48 +153,44 @@ router.post("/", validateProtocolProposal, async (req, res) => {
 // POST, approves a new protocol
 router.post("/:id/approve", validateApproval, async (req, res) => {
     try {
-        if (
-            protocol.proposed_by_id === approved_by ||
-            protocol.approved_by.includes(approved_by)
-            ) {
-            return res
-                .status(400)
-                .json({ error: "You have already approved this protocol." });
-        }
         const { approved_by } = req.body;
         const protocol = await Protocol.findById(req.params.id);
-    
+
         if (!protocol) {
-          return res.status(404).json({ error: "Protocol not found." });
+            return res.status(404).json({ error: "Protocol not found." });
         }
-    
+
         if (
-          protocol.status === "approved" ||
-          protocol.approvals >= protocol.member_count
+            protocol.status === "approved" ||
+            protocol.approvals >= protocol.member_count
         ) {
-          return res
+            return res
             .status(400)
             .json({ error: "Protocol is already fully approved." });
         }
-    
-        if (protocol.approved_by.includes(approved_by)) {
-          return res
+
+        if (
+            protocol.proposed_by_id === approved_by ||
+            protocol.approved_by.includes(approved_by)
+        ) {
+            return res
             .status(400)
             .json({ error: "You have already approved this protocol." });
         }
-    
+
         protocol.approved_by.push(approved_by);
         protocol.approvals = protocol.approved_by.length;
         protocol.status = calcStatus(protocol.approvals, protocol.member_count);
-    
+
         await protocol.save();
-    
+
         return res.status(200).json(protocol);
     } catch (err) {
         console.error("Error approving protocol:", err);
         return res.status(500).json({ error: "Failed to approve protocol." });
-      }
+    }
 });
+
 
 const validateDisapprove = [
     param("id").isMongoId().withMessage("Invalid protocol ID"),
