@@ -1,8 +1,10 @@
 import express from "express";
 import { mongoose } from "mongoose";
 import { createPurchaseSchema, errorMessage } from "../../shared/schemas.js";
-import { listingSchema, locationSchema, purchaseSchema } from "../lib/db.js";
 import { requireAuth } from "../middleware/requireAuth.js";
+import { Listing } from "../models/Listing.js";
+import "../models/Location.js";
+import { Purchase } from "../models/Purchase.js";
 
 const router = express.Router();
 
@@ -14,16 +16,12 @@ router.post("/api/purchases", requireAuth, async (req, res) => {
   if (!mongoose.isValidObjectId(result.data.listingId)) {
     return res.status(404).json({ message: "Listing not found" });
   }
-  const dbListingModel =
-    mongoose.models.listing || mongoose.model("listing", listingSchema);
-  const listing = await dbListingModel
-    .findOne({ _id: result.data.listingId })
-    .exec();
+  const listing = await Listing.findOne({ _id: result.data.listingId }).exec();
   if (!listing) {
     return res.status(404).json({ message: "Listing not found" });
   }
   const online = listing.fulfillment === "online";
-  const claimed = await dbListingModel.findOneAndUpdate(
+  const claimed = await Listing.findOneAndUpdate(
     online
       ? { _id: listing._id, status: "active", quantity: { $gt: 0 } }
       : { _id: listing._id, status: "active" },
@@ -37,9 +35,7 @@ router.post("/api/purchases", requireAuth, async (req, res) => {
     claimed.status = "sold";
     await claimed.save();
   }
-  const dbPurchaseModel =
-    mongoose.models.purchase || mongoose.model("purchase", purchaseSchema);
-  const purchase = new dbPurchaseModel({
+  const purchase = new Purchase({
     listingId: result.data.listingId,
     buyer: req.user._id,
     diningHall: result.data.diningHallId,
@@ -48,8 +44,7 @@ router.post("/api/purchases", requireAuth, async (req, res) => {
     createdAt: new Date().toISOString(),
   });
   await purchase.save();
-  const populatedData = await dbPurchaseModel
-    .findOne({ _id: purchase._id })
+  const populatedData = await Purchase.findOne({ _id: purchase._id })
     .populate("buyer")
     .populate({
       path: "listingId",
@@ -78,15 +73,9 @@ router.post("/api/purchases", requireAuth, async (req, res) => {
 
 async function findOwnPurchase(req) {
   if (!mongoose.isValidObjectId(req.params.id)) return null;
-  const dbPurchaseModel =
-    mongoose.models.purchase || mongoose.model("purchase", purchaseSchema);
-  const dbListingModel =
-    mongoose.models.listing || mongoose.model("listing", listingSchema);
-  const purchase = await dbPurchaseModel.findOne({ _id: req.params.id }).exec();
+  const purchase = await Purchase.findOne({ _id: req.params.id }).exec();
   if (!purchase) return null;
-  const listing = await dbListingModel
-    .findOne({ _id: purchase.listingId })
-    .exec();
+  const listing = await Listing.findOne({ _id: purchase.listingId }).exec();
   const isBuyer = purchase.buyer?.equals(req.user._id);
   const isSeller = listing?.seller?.equals(req.user._id);
   return isBuyer || isSeller ? purchase : null;
@@ -95,11 +84,7 @@ async function findOwnPurchase(req) {
 router.get("/api/purchases/:id", requireAuth, async (req, res) => {
   const own = await findOwnPurchase(req);
   if (!own) return res.status(404).json({ message: "Purchase not found" });
-  const dbPurchaseModel =
-    mongoose.models.purchase || mongoose.model("purchase", purchaseSchema);
-  if (!mongoose.models.location) mongoose.model("location", locationSchema);
-  const purchase = await dbPurchaseModel
-    .findOne({ _id: own._id })
+  const purchase = await Purchase.findOne({ _id: own._id })
     .populate("buyer")
     .populate("diningHall")
     .populate({
@@ -115,9 +100,7 @@ router.get("/api/purchases/:id", requireAuth, async (req, res) => {
 });
 
 async function putBackOnMarket(listingId) {
-  const dbListingModel =
-    mongoose.models.listing || mongoose.model("listing", listingSchema);
-  const listing = await dbListingModel.findOne({ _id: listingId }).exec();
+  const listing = await Listing.findOne({ _id: listingId }).exec();
   if (!listing) return;
   if (listing.fulfillment === "online") {
     listing.quantity = (listing.quantity ?? 0) + 1;

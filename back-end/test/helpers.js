@@ -1,11 +1,9 @@
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
 import { locations } from "../../shared/locations.js";
-import { listingSchema, purchaseSchema } from "../lib/db.js";
+import { Listing } from "../models/Listing.js";
+import { Purchase } from "../models/Purchase.js";
 import { User } from "../models/User.js";
-
-const model = (name, schema) =>
-  mongoose.models[name] || mongoose.model(name, schema);
 
 export const unknownId = () => new mongoose.Types.ObjectId().toString();
 
@@ -22,7 +20,7 @@ export async function login(subId = "buyer") {
 }
 
 export function seedListing(seller, overrides = {}) {
-  return model("listing", listingSchema).create({
+  return Listing.create({
     fulfillment: "in_person",
     seller: seller._id,
     price: 850,
@@ -41,7 +39,7 @@ export function seedListing(seller, overrides = {}) {
 }
 
 export function seedPurchase(listing, buyer) {
-  return model("purchase", purchaseSchema).create({
+  return Purchase.create({
     listingId: listing._id,
     buyer: buyer._id,
     status: "pending",

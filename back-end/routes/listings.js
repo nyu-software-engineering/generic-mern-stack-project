@@ -7,8 +7,10 @@ import {
   errorMessage,
   fulfillments,
 } from "../../shared/schemas.js";
-import { listingSchema, locationSchema, purchaseSchema } from "../lib/db.js";
 import { requireAuth } from "../middleware/requireAuth.js";
+import { Listing } from "../models/Listing.js";
+import { Location } from "../models/Location.js";
+import { Purchase } from "../models/Purchase.js";
 import "../models/User.js";
 
 const router = express.Router();
@@ -33,10 +35,6 @@ router.get("/api/listings", async (req, res) => {
     return res.status(400).json({ message: errorMessage(result.error) });
   }
   const { fulfillment, diningHall, from, to } = result.data;
-  const listingsModel =
-    mongoose.models.listing || mongoose.model("listing", listingSchema);
-  const locationModel =
-    mongoose.models.location || mongoose.model("location", locationSchema);
 
   const filter = { status: "active" };
   if (fulfillment) filter.fulfillment = fulfillment;
@@ -53,10 +51,9 @@ router.get("/api/listings", async (req, res) => {
     };
   }
 
-  const listings = await listingsModel
-    .find(filter)
+  const listings = await Listing.find(filter)
     .populate("seller")
-    .populate({ path: "diningHalls", model: locationModel })
+    .populate({ path: "diningHalls", model: Location })
     .exec();
   return res.json(listings);
 });
@@ -66,11 +63,7 @@ router.get("/api/listings/:id", async (req, res) => {
     return res.status(404).json({ message: "Listing not found" });
   }
   // const listing = listingData.find((l) => l.id === req.params.id);
-  const dbListingModel =
-    mongoose.models.listing || mongoose.model("listing", listingSchema);
-  if (!mongoose.models.location) mongoose.model("location", locationSchema);
-  const listing = await dbListingModel
-    .findOne({ _id: req.params.id })
+  const listing = await Listing.findOne({ _id: req.params.id })
     .populate("seller")
     .populate({
       path: "diningHalls",
@@ -87,16 +80,11 @@ router.get("/api/listings/:id/purchases", requireAuth, async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) {
     return res.status(404).json({ message: "Listing not found" });
   }
-  const dbPurchaseModel =
-    mongoose.models.purchase || mongoose.model("purchase", purchaseSchema);
-  const dbListingModel =
-    mongoose.models.listing || mongoose.model("listing", listingSchema);
-  const listing = await dbListingModel.findOne({ _id: req.params.id }).exec();
+  const listing = await Listing.findOne({ _id: req.params.id }).exec();
   if (!listing?.seller?.equals(req.user._id)) {
     return res.status(404).json({ message: "Listing not found" });
   }
-  const purchases = await dbPurchaseModel
-    .find({ listingId: req.params.id })
+  const purchases = await Purchase.find({ listingId: req.params.id })
     .sort({ createdAt: -1 })
     .populate("buyer")
     .populate({
@@ -118,9 +106,7 @@ router.post("/api/listings", requireAuth, async (req, res) => {
   }
   const body = result.data;
   const inPerson = body.fulfillment === "in_person";
-  const dbListingModel =
-    mongoose.models.listing || mongoose.model("listing", listingSchema);
-  let listing = new dbListingModel({
+  let listing = new Listing({
     fulfillment: body.fulfillment,
     seller: req.user._id,
     price: body.price,
@@ -139,15 +125,10 @@ router.post("/api/listings", requireAuth, async (req, res) => {
 });
 
 router.get("/api/me/listings", requireAuth, async (req, res) => {
-  const dbListingModel =
-    mongoose.models.listing || mongoose.model("listing", listingSchema);
-
-  const locationModel =
-    mongoose.models.location || mongoose.model("location", locationSchema);
-
-  const mylistings = await dbListingModel
-    .find({ seller: req.user._id })
-    .populate({ path: "diningHalls", model: locationModel });
+  const mylistings = await Listing.find({ seller: req.user._id }).populate({
+    path: "diningHalls",
+    model: Location,
+  });
 
   return res.json(mylistings);
 });

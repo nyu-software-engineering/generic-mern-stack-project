@@ -1,8 +1,10 @@
 import express from "express";
 import { mongoose } from "mongoose";
 import { createReviewSchema, errorMessage } from "../../shared/schemas.js";
-import { listingSchema, purchaseSchema, reviewSchema } from "../lib/db.js";
 import { requireAuth } from "../middleware/requireAuth.js";
+import "../models/Listing.js";
+import { Purchase } from "../models/Purchase.js";
+import { Review } from "../models/Review.js";
 import { User } from "../models/User.js";
 
 const router = express.Router();
@@ -12,24 +14,19 @@ router.post("/api/review", requireAuth, async (req, res) => {
   if (!result.success) {
     return res.status(400).json({ message: errorMessage(result.error) });
   }
-  const dbPurchaseModel =
-    mongoose.models.purchase || mongoose.model("purchase", purchaseSchema);
-  const dbReviewModel =
-    mongoose.models.review || mongoose.model("review", reviewSchema);
-  if (!mongoose.models.listing) mongoose.model("listing", listingSchema);
   if (!mongoose.isValidObjectId(result.data.purchaseId)) {
     return res.status(404).json({ message: "Purchase not found" });
   }
-  const targetPurchase = await dbPurchaseModel
-    .findOne({ _id: result.data.purchaseId })
-    .populate({
-      path: "listingId",
-      model: "listing",
-      populate: {
-        path: "seller",
-        model: "user",
-      },
-    });
+  const targetPurchase = await Purchase.findOne({
+    _id: result.data.purchaseId,
+  }).populate({
+    path: "listingId",
+    model: "listing",
+    populate: {
+      path: "seller",
+      model: "user",
+    },
+  });
   if (!targetPurchase) {
     return res.status(404).json({ message: "Purchase not found" });
   }
@@ -40,7 +37,7 @@ router.post("/api/review", requireAuth, async (req, res) => {
     return res.status(403).json({ message: "Not part of this purchase" });
   }
   const target = isSeller ? targetPurchase.buyer : sellerId;
-  const alreadyReviewed = await dbReviewModel.exists({
+  const alreadyReviewed = await Review.exists({
     author: req.user._id,
     purchaseId: targetPurchase._id,
   });
@@ -49,7 +46,7 @@ router.post("/api/review", requireAuth, async (req, res) => {
       .status(409)
       .json({ message: "You already reviewed this purchase" });
   }
-  const review = new dbReviewModel({
+  const review = new Review({
     author: req.user._id,
     target: target,
     purchaseId: result.data.purchaseId,
@@ -59,9 +56,10 @@ router.post("/api/review", requireAuth, async (req, res) => {
   });
   await review.save();
   // get average rating of target user and update their rating
-  const reviews = await dbReviewModel
-    .find({ target: target, rating: { $ne: -1 } })
-    .exec();
+  const reviews = await Review.find({
+    target: target,
+    rating: { $ne: -1 },
+  }).exec();
   const avgRating =
     reviews.reduce((acc, r) => acc + r.rating, 0) / reviews.length;
   const targetUser = await User.findOne({ _id: target }).exec();
