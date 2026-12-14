@@ -107,10 +107,6 @@ To serve built files from Express, run `npm run build` in `front-end/`, then `np
 
 For the Sprint 2 password reset demo, build the frontend and run `PASSWORD_RESET_DEMO=1 npm start` in `back-end/`. Open `http://127.0.0.1:3000`, sign up as `reset-demo@example.test` with a test password, then sign out and select **Forgot password?**. Open the reset link printed in the backend terminal, set a new password, and log in again. The demo listens only on loopback and is off by default. Restarting Express clears the demo account, sessions and reset links. Real email delivery is planned for Sprint 3.
 
-## Continuous integration
-
-[GitHub Actions](./.github/workflows/ci.yml) runs on every push and pull request. It runs the back-end tests and the front-end tests, lint and build, using a temporary MongoDB instead of Atlas, so no secrets are needed.
-
 ## Repository Structure
 
 ```
@@ -122,3 +118,7 @@ CareerHive/
 ├── CONTRIBUTING.md
 └── UX-DESIGN.md
 ```
+
+## Continuous integration
+
+[GitHub Actions](./.github/workflows/ci.yml) runs on every push and pull request. It runs the back-end tests and the front-end tests, lint and build, using a temporary MongoDB instead of Atlas, so no secrets are needed.
