@@ -13,8 +13,12 @@ export const createHouseholdExpense = async (householdId, form) => {
     description: form.description,
     amount: form.amount,
     recipientMode: form.recipientMode,
+    splitMode: form.splitMode,
     ...(form.recipientMode === "specific"
       ? { recipientMemberIds: form.recipientMemberIds }
+      : {}),
+    ...(form.splitMode === "custom"
+      ? { recipientPercentages: form.recipientPercentages }
       : {}),
     ...(isRecurring
       ? { frequency: "monthly" }
@@ -29,7 +33,7 @@ export const createHouseholdExpense = async (householdId, form) => {
     const { data } = await axios.post(endpoint, payload);
     return data;
   } catch (error) {
-    if (error.response?.status === 400) {
+    if (error.response?.data?.errors) {
       return { errors: error.response.data.errors };
     }
 
