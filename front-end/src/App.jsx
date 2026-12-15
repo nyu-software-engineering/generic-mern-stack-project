@@ -124,10 +124,10 @@ function App() {
 
             {/* Search page */}
             <Route path="/search" element={<Search services={services} />} />
-            
+
             {/* Booking page */}
-            <Route path="/services/:serviceId" element={<ServiceDetails services={services} />} />
-            <Route path="/services/:serviceId/request" element={<BookingRequest addBooking={addBooking} services={services} />} />
+            <Route path="/services/:serviceId" element={<ServiceDetails services={services} profile={profile} />} />
+            <Route path="/services/:serviceId/request" element={<BookingRequest addBooking={addBooking} services={services} profile={profile} />} />
             <Route path="/bookings" element={<Bookings bookings={bookings} services={services} />} />
             <Route path="/bookings/:bookingId" element={<BookingDetails bookings={bookings} updateBooking={updateBooking} services={services} />} />
             <Route path="/bookings/:bookingId/reschedule" element={<BookingRequest bookings={bookings} updateBooking={updateBooking} services={services} />} />
