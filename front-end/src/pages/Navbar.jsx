@@ -7,17 +7,22 @@ export default function Navbar() {
     }`;
 
   return (
-    <header className="border-b-4 border-double border-[var(--text-h)] bg-[var(--bg)]">
-      {" "}
-      <div className="mx-auto flex max-w-[1126px] items-center justify-between px-15 py-5">
-        <NavLink
-          to="/mainpage"
-          className="font-serif text-2xl tracking-tight text-[var(--text-h)]"
-        >
-          Jargonot
-        </NavLink>
+    <header className="bg-[var(--bg)]">
+      <div className="mx-auto max-w-5xl px-12">
+        <div className="pt-7 pb-5 text-center">
+          <NavLink
+            to="/mainpage"
+            className="font-serif text-6xl font-bold tracking-tight"
+          >
+            Jargonot
+          </NavLink>
 
-        <nav className="flex items-center gap-8">
+          <p className="!mt-2 font-serif text-sm italic text-[var(--text)]">
+            Research, made readable
+          </p>
+        </div>
+
+        <nav className="flex items-center justify-center gap-9 border-t border-b-4 border-double border-[var(--text-h)] py-3">
           <NavLink to="/mainpage" className={navClass}>
             Home
           </NavLink>

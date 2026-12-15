@@ -182,28 +182,24 @@ export default function MainPage() {
 
   return (
     <div className="min-h-screen bg-[var(--bg)]">
-      <Navbar />
-
+      <Navbar username={username} />
       <main className="mx-auto max-w-5xl px-12 pb-20">
         {/* Hero */}
-        <section className="pt-14 pb-14 text-center">
-          {" "}
-          <p className="!mb-5 text-sm capitalize text-[var(--text)]">
-            Welcome back, {username}.
-          </p>
-          <h1 className="!m-0 !text-6xl leading-[1.05] tracking-tight">
-            Read research,
-            <span className="block italic text-[var(--accent)]">
-              not jargon.
-            </span>
+        <section className="pt-12 pb-12 text-center">
+          {username && (
+            <p className="!mb-5 text-xs text-[var(--text)]">
+              Welcome back, <span className="capitalize">{username}</span>
+            </p>
+          )}
+
+          <h1 className="!my-0 !mx-auto max-w-[620px] !text-6xl leading-[1.05] tracking-tight">
+            Read research,{" "}
+            <span className="italic text-[var(--accent)]">not jargon.</span>
           </h1>
-          <p className="!mt-6 text-base text-[var(--text)]">
-            {" "}
-            Search any paper or idea and read it in plain English.
-          </p>
+
           {/* Search */}
-          <form onSubmit={handleSearch} className="mx-auto mt-9 max-w-xl">
-            <div className="flex items-center gap-3 rounded-xl border border-[var(--border)] bg-white px-4 shadow-sm">
+          <form onSubmit={handleSearch} className="mx-auto mt-10 max-w-2xl">
+            <div className="flex items-center gap-3 border border-[var(--text)] bg-white p-1 pl-4">
               <svg
                 width="18"
                 height="18"
@@ -211,7 +207,6 @@ export default function MainPage() {
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="1.5"
-                className="shrink-0 text-[var(--text)]"
                 aria-hidden="true"
               >
                 <circle cx="11" cy="11" r="7" />
@@ -221,50 +216,54 @@ export default function MainPage() {
               <input
                 id="search-input"
                 aria-label="Search a topic or article"
-                className="w-full bg-transparent py-4 text-sm outline-none"
+                className="min-w-0 flex-1 bg-transparent py-3 text-sm outline-none"
                 type="text"
                 placeholder="Search a topic, term or paper"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
+
+              <button
+                type="submit"
+                className="bg-[var(--text-h)] px-6 py-3 text-xs font-bold uppercase tracking-wider text-white hover:bg-[var(--accent)]"
+              >
+                Search
+              </button>
             </div>
           </form>
           {/* Your Topics */}
-          <div className="mx-auto mt-5 flex max-w-3xl justify-center">
-            <div className="inline-flex flex-wrap items-center justify-center gap-1 rounded-lg bg-[var(--surface-secondary)] p-1">
-              {topics.map((topic) => (
-                <div
-                  key={topic}
-                  className="flex items-center rounded-md transition-colors hover:bg-white"
+          <div className="mx-auto mt-5 flex flex-wrap items-center justify-center gap-5 text-xs">
+            <span className="font-semibold">Following</span>
+
+            {topics.map((topic) => (
+              <div key={topic} className="flex items-center gap-3">
+                <Link
+                  to={`/articles?topic=${encodeURIComponent(topic)}`}
+                  className="text-[var(--text)] hover:text-[var(--accent)]"
                 >
-                  <Link
-                    to={`/articles?topic=${encodeURIComponent(topic)}`}
-                    className="px-3 py-2 text-xs text-[var(--text-h)]"
-                  >
-                    {topic}
-                  </Link>
+                  {topic}
+                </Link>
 
-                  <button
-                    type="button"
-                    aria-label={`Remove ${topic} topic`}
-                    disabled={savingTopic}
-                    onClick={() => handleRemoveTopic(topic)}
-                    className="pr-2 text-sm text-[var(--text)] hover:text-[var(--accent)] disabled:opacity-50"
-                  >
-                    ×
-                  </button>
-                </div>
-              ))}
+                <button
+                  type="button"
+                  aria-label={`Remove ${topic} topic`}
+                  disabled={savingTopic}
+                  onClick={() => handleRemoveTopic(topic)}
+                  className="text-[var(--text)] hover:text-[var(--accent)] disabled:opacity-50"
+                >
+                  ×
+                </button>
+              </div>
+            ))}
 
-              <button
-                type="button"
-                aria-label="Add topic"
-                onClick={() => setIsTopicPickerOpen(true)}
-                className="rounded-md px-4 py-1 text-lg text-[var(--text)] hover:bg-white"
-              >
-                +
-              </button>
-            </div>
+            <button
+              type="button"
+              aria-label="Add topic"
+              onClick={() => setIsTopicPickerOpen(true)}
+              className="font-semibold text-[var(--accent)] hover:underline"
+            >
+              + Add a subject
+            </button>
           </div>
           {topicError && (
             <p role="alert" className="mt-3 text-sm text-[var(--accent)]">
@@ -321,11 +320,12 @@ export default function MainPage() {
         )}
 
         {/* Today's Reading */}
-        <section className="border-t-4 border-double border-[var(--text-h)] pt-3 text-left">
+        <section className="border-t-2 border-[var(--text-h)] pt-4 text-left">
           {" "}
           <div className="mb-7 flex items-center justify-between">
-            <h3 className="font-serif text-lg italic">Today's Reading</h3>
-
+            <h3 className="text-xs font-bold uppercase tracking-widest text-[var(--accent)]">
+              Today's Reading
+            </h3>
             <button
               type="button"
               onClick={handleGetAnotherArticle}
@@ -360,45 +360,56 @@ export default function MainPage() {
               </p>
             </div>
           ) : article ? (
-            <article className="grid grid-cols-[280px_1fr] items-start gap-8">
-              {/* Article image */}
-              <div className="flex h-60 items-center justify-center overflow-hidden rounded-xl bg-[var(--surface-secondary)]">
-                {article.thumbnailUrl ? (
-                  <img
-                    src={article.thumbnailUrl}
-                    alt={article.title}
-                    className="h-full w-full object-contain p-4"
-                  />
-                ) : (
-                  <span className="font-serif text-xl italic text-[var(--text)]">
-                    arXiv
-                  </span>
-                )}
-              </div>
-
+            <article className="grid grid-cols-[0.9fr_1.1fr] items-start gap-10">
               {/* Article information */}
               <div className="text-left">
                 <p className="!mb-3 text-xs text-[var(--text)]">
-                  {article.topic} · {article.publication} ·{" "}
-                  {article.readingTimeMinutes} min read
+                  {article.topic} · {article.publication}
                 </p>
 
-                <h4 className="mb-3 font-serif text-3xl leading-tight tracking-tight">
+                <h4 className="mb-4 font-serif text-4xl leading-[1.1] tracking-tight">
                   {article.title}
                 </h4>
 
-                <p className="!mb-5 line-clamp-4 text-sm leading-relaxed text-[var(--text)]">
+                <p className="!mb-5 line-clamp-7 font-serif text-base leading-relaxed">
                   {article.abstract}
+                </p>
+
+                <p className="!mb-5 text-xs text-[var(--text)]">
+                  {article.readingTimeMinutes} min read
                 </p>
 
                 <Link
                   to={`/articles/${article.id ?? article.arxivId}`}
                   state={{ article: article }}
-                  className="inline-block rounded-full bg-[var(--accent)] px-5 py-3 text-xs font-medium text-white transition-colors hover:bg-[var(--accent-hover)]"
+                  className="inline-block bg-[var(--accent)] px-6 py-3 text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[var(--accent-hover)]"
                 >
                   Visit article
                 </Link>
               </div>
+
+              {/* Article figure */}
+              <figure>
+                <div className="flex h-80 items-center justify-center overflow-hidden border border-[var(--border)] bg-white p-5">
+                  {article.thumbnailUrl ? (
+                    <img
+                      src={article.thumbnailUrl}
+                      alt={article.title}
+                      className="h-full w-full object-contain"
+                    />
+                  ) : (
+                    <span className="font-serif text-xl italic text-[var(--text)]">
+                      arXiv
+                    </span>
+                  )}
+                </div>
+
+                {article.thumbnailUrl && (
+                  <figcaption className="mt-2 text-xs text-[var(--text)]">
+                    Figure from the research paper
+                  </figcaption>
+                )}
+              </figure>
             </article>
           ) : (
             <p className="py-10 text-center text-sm text-[var(--text)]">
@@ -407,15 +418,26 @@ export default function MainPage() {
           )}
         </section>
 
-        <div className="mt-12 text-center">
+        <div className="mt-14 border-t border-[var(--border)] pt-8 text-center">
           <Link
             to="/articles"
-            className="inline-block rounded-full border border-[var(--text)] px-6 py-3 text-sm transition-colors hover:bg-[var(--surface-secondary)]"
+            className="inline-block border border-[var(--text-h)] px-6 py-3 text-xs font-bold uppercase tracking-wider transition-colors hover:bg-[var(--surface-secondary)]"
           >
             Browse all articles
           </Link>
         </div>
       </main>
+      <footer className="mx-auto max-w-5xl px-12 pb-8">
+        <div className="flex items-center justify-between border-t-4 border-double border-[var(--text-h)] pt-4">
+          <Link to="/mainpage" className="font-serif text-xl font-bold">
+            Jargonot
+          </Link>
+
+          <span className="font-serif text-sm italic text-[var(--text)]">
+            Research, made readable.
+          </span>
+        </div>
+      </footer>
     </div>
   );
 }
