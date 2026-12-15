@@ -657,7 +657,7 @@ function validBookingDates(checkIn, checkOut) {
     !Number.isNaN(Date.parse(date)) &&
     new Date(date).toISOString().slice(0, 10) === date;
 
-  return validDate(checkIn) && validDate(checkOut) && checkOut > checkIn;
+  return validDate(checkIn) && validDate(checkOut) && checkOut >= checkIn;
 }
 
 // ===== CURRENT BOOKINGS START =====
@@ -691,7 +691,7 @@ app.post(
     try {
             if (!validBookingDates(req.body.checkIn, req.body.checkOut)) {
         return res.status(400).json({
-          error: 'Check-out date must be after check-in date.',
+          error: 'Check-out date cannot be before check-in date.',
         });
       }
 
@@ -742,7 +742,7 @@ app.post(
     try {
             if (!validBookingDates(req.body.checkIn, req.body.checkOut)) {
         return res.status(400).json({
-          error: 'Check-out date must be after check-in date.',
+          error: 'Check-out date cannot be before check-in date.',
         });
       }
 

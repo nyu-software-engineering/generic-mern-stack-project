@@ -79,8 +79,8 @@ function HotelDetails() {
   function handleBookingSave() {
 
   if (!isBookingSaved(hotel.id) && (checkIn || checkOut)) {
-     if (!checkIn || !checkOut || checkOut <= checkIn) {
-        alert("Check-out date must be after check-in date.");
+     if (!checkIn || !checkOut || checkOut < checkIn) {
+        alert("Check-out date cannot be before check-in date.");
         return;
      }
   }

@@ -232,9 +232,9 @@ function EditBooking(props) {
                 if (
                      !checkInDraft ||
                       !checkOutDraft ||
-                     checkOutDraft <= checkInDraft
+                     checkOutDraft < checkInDraft
                     ){
-                      setSaveError("Check-out date must be after check-in date.");
+                      setSaveError("Check-out date cannot be before check-in date.");
                       return;
                       }
                     }

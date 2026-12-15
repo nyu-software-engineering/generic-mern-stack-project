@@ -194,7 +194,6 @@ describe('Current bookings routes', () => {
   describe('booking date validation', () => {
     it('rejects invalid dates when creating a booking', async () => {
       const dates = [
-        { checkIn: '2027-01-10', checkOut: '2027-01-10' },
         { checkIn: '2027-01-12', checkOut: '2027-01-10' },
         { checkIn: '', checkOut: '2027-01-10' },
         { checkIn: '2027-01-10', checkOut: '' },
@@ -208,6 +207,23 @@ describe('Current bookings routes', () => {
         });
         expect(response).to.have.status(400);
       }
+    });
+
+    it('allows same-day bookings', async () => {
+      const response = await agent.post('/api/bookings').send({
+        id: 'SAME-DAY-BOOKING',
+        name: 'Same Day Hotel',
+        checkIn: '2027-01-10',
+        checkOut: '2027-01-10',
+      });
+      expect(response).to.have.status(200);
+
+      const updated = await agent.post('/api/bookings/SAME-DAY-BOOKING').send({
+        description: '',
+        checkIn: '2027-01-11',
+        checkOut: '2027-01-11',
+      });
+      expect(updated).to.have.status(200);
     });
 
     it('rejects invalid dates when updating a booking', async () => {
