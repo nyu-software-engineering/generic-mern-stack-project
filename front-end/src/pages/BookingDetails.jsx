@@ -22,7 +22,10 @@ export default function BookingDetails({ bookings, updateBooking, services = [] 
     if (!window.confirm('Cancel this booking?')) return
     try {
       await updateBooking(booking.id, { status: 'cancelled' })
-      navigate('/bookings')
+      navigate('/bookings', { state: {
+        message: 'Booking cancelled successfully.',
+        period: 'past'
+      } })
     } catch (err) {
       window.alert(err.response?.data?.error || 'Unable to cancel booking.')
     }
