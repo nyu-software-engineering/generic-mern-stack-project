@@ -118,7 +118,7 @@
   margin-top: 16px;
   padding: 10px 16px;
   border: 1px solid var(--color-text);
-  border-radius: 0;
+  border-radius: var(--radius-control);
   background: var(--color-text);
   color: var(--color-surface);
   font: inherit;
@@ -185,7 +185,7 @@
   min-height: 44px;
   padding: 8px 12px;
   border: 1px solid var(--color-panel-border);
-  border-radius: 0;
+  border-radius: var(--radius-card);
   background: var(--color-accent-surface);
   color: var(--color-accent-text);
   font: inherit;

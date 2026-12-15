@@ -51,7 +51,7 @@
   margin: auto;
   padding: 0;
   border: 1px solid var(--color-border);
-  border-radius: 0;
+  border-radius: var(--radius-card);
   background: var(--color-surface);
   color: var(--color-text);
   font-size: 1rem;
