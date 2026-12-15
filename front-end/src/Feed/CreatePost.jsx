@@ -3,12 +3,20 @@ import "./CreatePost.css"
 
 function CreatePost() {
   const [caption, setCaption] = useState("")
-  const [selectedImage, setSelectedImage] = useState("")
+  const [selectedImage, setSelectedImage] = useState(null)
   const [linkedEvent, setLinkedEvent] = useState("")
   const [imagePreview, setImagePreview] = useState("")
 
   const handlePost = async () => {
   const token = sessionStorage.getItem("hobbyhubToken")
+  const formData = new FormData()
+
+  formData.append("caption", caption)
+  formData.append("linkedEvent", linkedEvent)
+
+  if (selectedImage) {
+    formData.append("image", selectedImage)
+  }
 
   try {
     const response = await fetch(
@@ -16,16 +24,11 @@ function CreatePost() {
       {
         method: "POST",
         headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`
+         Authorization: `Bearer ${token}`
         },
-        body: JSON.stringify({
-          caption: caption,
-          image: selectedImage,
-          linkedEvent: linkedEvent
-        })
-      }
-    )
+        body: formData
+              }
+            )
 
       if (!response.ok) {
         throw new Error("Failed to create post")
@@ -35,7 +38,7 @@ function CreatePost() {
       console.log("Post created:", data)
 
       setCaption("")
-      setSelectedImage("")
+      setSelectedImage(null)
       setLinkedEvent("")
       setImagePreview("")
       
@@ -48,6 +51,7 @@ function CreatePost() {
   const file = e.target.files[0]
 
   if (file && file.type.startsWith("image/")) {
+    setSelectedImage(file)
     const reader = new FileReader()
 
     reader.onload = () => {
@@ -83,9 +87,12 @@ function CreatePost() {
         <div className="photo-preview">
           <img src={imagePreview} alt="Selected photo" />
 
-          <button onClick={() => setImagePreview("")}>
-            Remove Photo
-          </button>
+          <button onClick={() => {
+          setSelectedImage(null)
+          setImagePreview("")
+        }}>
+          Remove Photo
+        </button>
         </div>
       )}
 
