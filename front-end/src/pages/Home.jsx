@@ -170,7 +170,7 @@ function Home() {
             {matchStatus === 'incomplete' ? (
                 <p>
                     We need your profile information to show recommendations.
-                    <a href="#/profile/edit"> Complete profile</a>
+                    {' '}<a href="#/profile/edit">Complete profile</a>
                 </p>
             ) : null}
             {matchStatus === 'ready' && recommendations.length === 0 ? (

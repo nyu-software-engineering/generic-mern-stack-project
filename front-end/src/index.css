@@ -141,3 +141,31 @@ a:focus-visible {
   white-space: nowrap;
   border: 0;
 }
+
+.app-header a,
+.app .job-back,
+.auth .auth-back,
+.auth-switch a,
+.app p > a,
+.job-details [role='status'] > a {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.edit-roles label,
+.discussion-form label:has(> input[type='checkbox']) {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.profile-resume input[type='file']::file-selector-button {
+  min-height: 44px;
+  border-radius: var(--radius-control);
+}
+
+.profile-resume summary {
+  min-height: 44px;
+}

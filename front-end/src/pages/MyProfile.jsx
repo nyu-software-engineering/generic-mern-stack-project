@@ -240,6 +240,7 @@ function MyProfile() {
                                 {label}
                                 <input
                                     id={'review-' + name}
+                                    className="ui-field"
                                     value={draft[name]}
                                     onChange={(event) => setEdits({ ...draft, [name]: event.target.value })}
                                 />
@@ -250,6 +251,7 @@ function MyProfile() {
                             Skills
                             <input
                                 id="review-skills"
+                                className="ui-field"
                                 value={draft.skills}
                                 onChange={(event) => setEdits({ ...draft, skills: event.target.value })}
                             />

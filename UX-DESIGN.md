@@ -101,6 +101,21 @@ The implemented app uses a cool ink and baby-pink palette through the shared tok
 
 Text on white, on the page background, and on the baby-pink accent meets WCAG AA. Header, buttons, links, borders, and focus rings on auth, Home, Browse, job details, tracker, profile, and discussion use these tokens. Error text stays `#b42318`.
 
+### Sprint 4 rounded corners (#228)
+
+We updated the interface to use consistent rounded corners across
+all pages. Two shared CSS variables are defined in
+`front-end/src/index.css`:
+
+- `--radius-control: 10px` for buttons, input fields, and form controls.
+- `--radius-card: 12px` for cards, filter chips, panels, and dialogs.
+
+Interactive elements maintain a minimum tap target of 44px and
+visible keyboard focus outlines to support accessibility.
+
+The original wireframes and October design notes are preserved
+for reference to the earlier square-corner design.
+
 ## Wireframes
 
 **Deferred state diagrams:** Open selector menus and visible action-result states still need design examples for full Part 0A coverage. The expanded tracker example covers the list-expansion pattern only. These manual designs and the phone outer frame are shelved for now; see the review findings above.
