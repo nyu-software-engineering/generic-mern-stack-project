@@ -647,6 +647,19 @@ app.delete('/api/profile/stays/:id', authenticateUser, async (req, res) => {
 });
 // ===== PROFILE END =====
 
+function validBookingDates(checkIn, checkOut) {
+  if (!checkIn && !checkOut) return true;
+  if (typeof checkIn !== 'string' || typeof checkOut !== 'string')
+    return false;
+
+  const validDate = (date) =>
+    /^\d{4}-\d{2}-\d{2}$/.test(date) &&
+    !Number.isNaN(Date.parse(date)) &&
+    new Date(date).toISOString().slice(0, 10) === date;
+
+  return validDate(checkIn) && validDate(checkOut) && checkOut > checkIn;
+}
+
 // ===== CURRENT BOOKINGS START =====
 app.get('/api/bookings', authenticateUser, async (req, res) => {
   //get all bookings
@@ -676,7 +689,13 @@ app.post(
   validate,
   async (req, res) => {
     try {
-      const username = req.user.username;
+            if (!validBookingDates(req.body.checkIn, req.body.checkOut)) {
+        return res.status(400).json({
+          error: 'Check-out date must be after check-in date.',
+        });
+      }
+
+const username = req.user.username;
       const hotelId = String(req.body.id);
 
       const alreadyBooked = await Bookings.findOne({
@@ -721,7 +740,13 @@ app.post(
   validate,
   async (req, res) => {
     try {
-      const booking = await Bookings.findOne({
+            if (!validBookingDates(req.body.checkIn, req.body.checkOut)) {
+        return res.status(400).json({
+          error: 'Check-out date must be after check-in date.',
+        });
+      }
+
+const booking = await Bookings.findOne({
         username: req.user.username,
         hotelId: req.params.id,
       }).exec();

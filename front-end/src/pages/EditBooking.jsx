@@ -228,6 +228,16 @@ function EditBooking(props) {
             className="EditSaved-Btn"
             onClick={async () => {
               setSaveError("");
+              if (checkInDraft || checkOutDraft) {
+                if (
+                     !checkInDraft ||
+                      !checkOutDraft ||
+                     checkOutDraft <= checkInDraft
+                    ){
+                      setSaveError("Check-out date must be after check-in date.");
+                      return;
+                      }
+                    }
               const saved = await props.onSave(
                 props.id,
                 draft,

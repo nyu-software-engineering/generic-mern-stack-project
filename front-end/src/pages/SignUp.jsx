@@ -40,11 +40,13 @@ function SignUp() {
 
       setSuccess(true);
       setTimeout(() => navigate("/signin", { replace: true }), 2000);
-    } catch (err) {
-      console.error(err.message);
-    } finally {
-      setLoading(false);
-    }
+
+     } catch (err) {
+       console.error(err.message);
+       setError("Unable to connect to the server. Please try again.");
+     } finally {
+       setLoading(false);
+     }
   };
 
   return (
