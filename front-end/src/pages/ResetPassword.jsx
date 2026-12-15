@@ -21,8 +21,13 @@ function ResetPassword() {
       return;
     }
 
+    if (password.length < 8) {
+      setError("New password must be at least 8 characters.");
+      return;
+    }
+
     if (password !== confirm) {
-      setError("Passwords do not match.");
+      setError("New passwords do not match.");
       return;
     }
 
