@@ -37,6 +37,7 @@
   margin-bottom: 12px;
   padding: 16px;
   border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
   background: var(--color-surface);
 }
 
@@ -119,6 +120,7 @@
   margin: 10vh auto 0;
   padding: 16px;
   border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
   background: var(--color-surface);
 }
 
