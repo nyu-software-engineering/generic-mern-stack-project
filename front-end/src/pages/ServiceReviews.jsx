@@ -1,7 +1,7 @@
-import { Link, useParams } from "react-router"
-import { useEffect, useState } from "react"
+import { useEffect, useState, useRef, useParams } from "react"
 import axios from "axios"
 import './Booking.css'
+import './ServiceReview.css'
 
 export default function ServiceReviews({ services, updateService }) {
     const {serviceId} = useParams()
@@ -9,6 +9,8 @@ export default function ServiceReviews({ services, updateService }) {
     const [loadedReviews, setLoadedReviews] = useState({ serviceId: null, reviews: null })
     const reviews = loadedReviews.serviceId === serviceId ? loadedReviews.reviews : null
     const [submitting, setSubmitting] = useState(false)
+    const [visibleReviewCount, setVisibleReviewCount] = useState(5)
+    const reviewFormRef = useRef(null)
 
     useEffect(() => {
         let ignore = false
@@ -53,13 +55,27 @@ export default function ServiceReviews({ services, updateService }) {
 
     return (
         <div className="booking-content">
-            <Link className="booking-button review-back" to={`/services/${service.id}`}>
-                Back to service
-            </Link>
 
             <h1>Reviews</h1>
 
-            <form className="booking-card" onSubmit={reviewSubmit}>
+            {reviews === null && <p className="booking-note">Loading reviews…</p>}
+            {reviews?.length === 0 && <p className="booking-note">No reviews yet.</p>}
+
+            {reviews?.slice(0, visibleReviewCount).map(function (review) {
+                return (
+                    <article className="booking-card" key={review.id}>
+                        <strong>{review.rating} / 5</strong>
+                        <p>{review.text}</p>
+                    </article>
+                )
+            })}
+            {reviews && reviews.length > visibleReviewCount && (
+                <button type="button" className="booking-button" onClick={() => setVisibleReviewCount(count => count + 5)}>
+                    Load more
+                </button>
+            )}
+
+            <form ref={reviewFormRef} className="booking-card" onSubmit={reviewSubmit}>
                 <h2>Leave a review</h2>
 
                 <label className="booking-form-field">
@@ -77,18 +93,9 @@ export default function ServiceReviews({ services, updateService }) {
                     {submitting ? "Posting…" : "Post review"}
                 </button>
             </form>
-
-            {reviews === null && <p className="booking-note">Loading reviews…</p>}
-            {reviews?.length === 0 && <p className="booking-note">No reviews yet.</p>}
-
-            {reviews?.map(function (review) {
-                return (
-                    <article className="booking-card" key={review.id}>
-                        <strong>{review.rating} / 5</strong>
-                        <p>{review.text}</p>
-                    </article>
-                )
-            })}
+            <button type="button" className="booking-button primary review-jump" onClick={() => reviewFormRef.current?.scrollIntoView({ behavior: "smooth" })}>
+                Write a review
+            </button>
         </div>
     )
 }
