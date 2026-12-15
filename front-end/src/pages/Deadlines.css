@@ -11,12 +11,15 @@
 }
 
 .deadline-row {
+    min-height: 44px;
+
     display: grid;
     gap: 4px;
     width: 100%;
     margin-bottom: 12px;
     padding: 12px;
     border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
     background: var(--color-surface);
     color: inherit;
     font: inherit;
