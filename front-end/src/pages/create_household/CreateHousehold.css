@@ -49,3 +49,25 @@
   margin: 10px auto 20px;
   width: fit-content;
 }
+
+/* the shared create-page layout is a fixed 560px wide, which runs off phone screens on this page */
+.create-page-container.create-household-page {
+  width: auto;
+  max-width: 560px;
+  box-sizing: border-box;
+}
+
+.household-created {
+  text-align: center;
+}
+
+.householdAddress {
+  color: #4e4d4d;
+  font-size: 0.95rem;
+}
+
+.createdActions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
