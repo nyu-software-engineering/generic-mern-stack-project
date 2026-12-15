@@ -2,8 +2,38 @@ import express from "express"
 import Post from "../models/Post.js"
 import User from "../models/User.js"
 import requireAuth from "../middleware/requireAuth.js"
+import multer from "multer"
+import path from "node:path"
 
 const router = express.Router()
+
+const upload = multer({
+  storage: multer.diskStorage({
+    destination: "uploads/",
+    filename: (req, file, cb) => {
+      const extension = path.extname(file.originalname).toLowerCase()
+      const filename = `post-${Date.now()}-${Math.random().toString(36).slice(2)}${extension}`
+      cb(null, filename)
+    }
+  }),
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    if (["image/jpeg", "image/png", "image/webp"].includes(file.mimetype)) {
+      cb(null, true)
+    } else {
+      cb(new Error("Only JPG, PNG, and WebP images are allowed"))
+    }
+  }
+})
+
+const uploadPostImage = (req, res, next) => {
+  upload.single("image")(req, res, (error) => {
+    if (error) {
+      return res.status(400).json({ error: error.message })
+    }
+    next()
+  })
+}
 
 function formatPost(post, userId) {
   const likedBy = post.likedBy || []
@@ -62,8 +92,12 @@ router.get("/", (req, res, next) => {
   }
 })
 
-router.post("/", requireAuth, async (req, res) => {
-  const { caption, image, linkedEvent } = req.body || {}
+router.post("/", requireAuth, uploadPostImage, async (req, res) => {
+  const { caption, linkedEvent } = req.body || {}
+
+  const image = req.file
+    ? `/uploads/${req.file.filename}`
+    : req.body?.image
 
   if (typeof caption !== "string" || caption.trim() === "") {
     return res.status(400).json({
@@ -106,7 +140,7 @@ router.post("/", requireAuth, async (req, res) => {
 
     await newPost.save()
 
-    res.status(201).json(formatPost(newPost))
+    res.status(201).json(formatPost(newPost, req.user.userId))
   } catch (error) {
     res.status(500).json({
       error: "Error creating post"
