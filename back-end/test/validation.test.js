@@ -12,6 +12,17 @@ describe('Existing API validation', () => {
       password: 'validation-password',
     };
 
+    it('rejects a short password', async () => {
+      const count = await User.countDocuments();
+
+      await request(app)
+        .post('/api/auth/signup')
+        .send({ ...signup, password: 'short' })
+        .expect(400);
+
+      expect(await User.countDocuments()).to.equal(count);
+    });
+
     for (const field of Object.keys(signup)) {
       it(`rejects a missing ${field} before creating a user`, async () => {
         const payload = { ...signup };

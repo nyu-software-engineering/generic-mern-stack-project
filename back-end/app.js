@@ -83,6 +83,12 @@ app.post('/api/auth/signup', async (req, res) => {
         .json({ error: 'Username, email and password are required' });
     }
 
+    if (typeof user.password !== 'string' || user.password.length < 8) {
+      return res
+        .status(400)
+        .json({ error: 'Password must be at least 8 characters' });
+    }
+
     const emailExists = await User.findOne({ email });
     if (emailExists) {
       return res
@@ -1029,6 +1035,7 @@ app.post('/api/auth/reset-password', async (req, res) => {
     user.passwordHash = await bcrypt.hash(newPassword, 10);
     user.resetToken = undefined;
     user.resetTokenExpires = undefined;
+    user.tokenVersion = (user.tokenVersion ?? 0) + 1;
     await user.save();
 
     return res.json({ message: 'Password has been reset successfully' });

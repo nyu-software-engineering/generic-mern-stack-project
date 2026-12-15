@@ -42,7 +42,7 @@ describe('Password Reset API', function () {
         before(async function () {
         await request(app)
             .post('/api/auth/signup')
-            .send({ username: 'reset_flow', email: resetEmail, password: 'oldpass' });
+            .send({ username: 'reset_flow', email: resetEmail, password: 'oldpass123' });
         });
 
         const getToken = async () => {
@@ -71,6 +71,15 @@ describe('Password Reset API', function () {
         });
 
         it ('resets the password with a valid token', async function () {
+            const oldSession = request.agent(app);
+
+            await oldSession
+                .post('/api/auth/login')
+                .send({ email: resetEmail, password: 'oldpass123' })
+                .expect(200);
+
+            await oldSession.get('/api/auth/me').expect(200);
+
             const token = await getToken();
 
             const response = await request(app)
@@ -87,8 +96,10 @@ describe('Password Reset API', function () {
 
             const oldLogin = await request(app)
                 .post('/api/auth/login')
-                .send({ email: resetEmail, password: 'oldpass' });
+                .send({ email: resetEmail, password: 'oldpass123' });
             expect(oldLogin.status).to.equal(401);
+
+            await oldSession.get('/api/auth/me').expect(401);
         });
 
         it ('rejects a token that was already used', async function () {
