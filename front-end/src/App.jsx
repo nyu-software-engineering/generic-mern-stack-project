@@ -1,9 +1,7 @@
-import { useState } from "react";
 import CreateHousehold from "./pages/create_household/CreateHousehold";
 import Login from "./pages/login/Login";
 import IndividualProtocol from "./pages/individual_protocol/individual_protocol";
 import Protocols from "./pages/protocols/Protocols";
-import React from "react";
 import Register from "./pages/register/register";
 import AssetList from "./pages/assets/AssetList";
 import MonthlyActivity from "./pages/monthly_activity/MonthlyActivity";
@@ -11,7 +9,7 @@ import UserHomePage from "./pages/user_home_page/UserHomePage";
 import ManageMembersPage from "./pages/manage_members/ManageMembers";
 import HouseholdDashboard from "./pages/household-dashboard/HouseholdDashboard";
 import ProtocolProposal from "./pages/protocol_proposal/protocol_proposal";
-import Profile from "./pages/profile/profile";
+import Profile from "./pages/profile/Profile";
 import CreateAsset from "./pages/assets/CreateAsset";
 import EditAsset from "./pages/assets/EditAsset";
 import ExpenseList from "./pages/expense_list/ExpenseList";
