@@ -122,6 +122,9 @@ a:focus-visible {
 .ui-button:focus-visible,
 .ui-field:focus-visible,
 .filter-chip:focus-visible,
+.deadline-row:focus-visible,
+.discussion button:focus-visible,
+.skill-tags button:focus-visible,
 .filter-choice input:focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 3px;

@@ -134,6 +134,7 @@ export default function JobDetails({
           <label htmlFor="save-tracker-stage">Application Stage</label>
           <select
             id="save-tracker-stage"
+            className="ui-field"
             value={saveStage}
             onChange={(event) => setSaveStage(event.target.value)}
           >
@@ -148,6 +149,7 @@ export default function JobDetails({
           <label htmlFor="save-tracker-note">Optional Note</label>
           <textarea
             id="save-tracker-note"
+            className="ui-field"
             value={saveNote}
             onChange={(event) => setSaveNote(event.target.value)}
             placeholder="Add a note about this application"
