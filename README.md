@@ -41,9 +41,7 @@ Contributions are welcome! Please review our contributing guidelines before subm
 
 ## Building and Testing
 
-_SplitLease is currently in Week 1 of Sprint 0. As the project is in the initial design and wireframing phase, no source code has been committed yet._
-
-Once the MERN (MongoDB, Express, React, Node.js) stack foundation is initialized, this section will be updated with comprehensive documentation.
+SplitLease can be accessed [here!](http://143.244.151.39)
 
 ## Project Documentation & Links
 
