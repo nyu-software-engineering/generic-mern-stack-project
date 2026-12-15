@@ -114,6 +114,7 @@
 .profile-tags li {
     padding: 3px 7px;
     border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
     background: var(--color-surface);
     font-size: 0.875rem;
 }
