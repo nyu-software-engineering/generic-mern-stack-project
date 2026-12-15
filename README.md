@@ -4,6 +4,22 @@ Hotel Planner is a web app for travelers who want to organize, track, and archiv
 
 ---
 
+## Live Website
+
+[Visit Hotel Planner](https://138-197-111-226.sslip.io)
+
+## Deployment
+
+Hotel Planner is deployed on a DigitalOcean Droplet using
+Docker Compose with two containers:
+
+- **Frontend:** Caddy serves the React application over HTTPS.
+- **Backend:** Node.js and Express handle API requests.
+
+The application uses MongoDB Atlas for database storage.
+
+---
+
 ## Product Vision
 
 To allow travelers with a centralized web application to track active hotel reservations and store past stays into a searchable personal archive that contains recordings of a traveler's experiences at each hotel.
