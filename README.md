@@ -4,6 +4,8 @@
 
 CareerHive is a mobile web app that helps college students and recent graduates manage their whole internship and job search in one place, from finding opportunities to keeping track of deadlines and applications.
 
+[Open the live CareerHive demo](http://165.227.217.127:3000/)
+
 ## Product Vision
 
 For college students and recent graduates applying to internships and entry-level jobs, CareerHive is one place to find opportunities, track applications, stay on top of deadlines, and figure out which roles are actually worth applying to.
