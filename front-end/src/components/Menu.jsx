@@ -12,6 +12,7 @@ const LINKS = [
 
 function Menu({ onClose, onLogOut, logoutError }) {
   const { profile } = useAppState()
+  const signedIn = Boolean(profile?.email)
   const dialogRef = useRef(null)
   const closeRef = useRef(null)
 
@@ -42,7 +43,7 @@ function Menu({ onClose, onLogOut, logoutError }) {
       onCancel={(event) => { event.preventDefault(); onClose() }} onClick={closeFromBackdrop}>
       <nav className="menu-panel">
         <button ref={closeRef} type="button" className="menu-close" onClick={onClose}>Close</button>
-        {profile && (
+        {signedIn && (
           <div className="menu-user">
             {profile.photo && <img src={profile.photo} alt="" width="56" height="56" />}
             <div>
@@ -54,7 +55,9 @@ function Menu({ onClose, onLogOut, logoutError }) {
         {LINKS.map((link) => (
           <a key={link.href} className="menu-link" href={link.href} onClick={onClose}>{link.label}</a>
         ))}
-        <a className="menu-link menu-logout" href="#/welcome" onClick={(event) => { event.preventDefault(); onLogOut() }}>Log Out</a>
+        {signedIn
+          ? <a className="menu-link menu-logout" href="#/welcome" onClick={(event) => { event.preventDefault(); onLogOut() }}>Log Out</a>
+          : <a className="menu-link menu-logout" href="#/login" onClick={onClose}>Log In</a>}
         {logoutError ? <p role="alert">{logoutError}</p> : null}
       </nav>
     </dialog>

@@ -127,6 +127,20 @@ test('Log Out dispatches the parent logout once without also dispatching ordinar
   assert.equal(dismissals, 0)
 })
 
+test('signed-out visitors see Log In instead of an empty account and Log Out', async () => {
+  globalThis.fetch = async (url) => new Response(JSON.stringify(String(url) === '/api/profile' ? { ...profile, name: '', email: '', photo: '' } : []))
+  let dismissals = 0
+  let logouts = 0
+  await mount({ onClose: () => { dismissals++ }, onLogOut: () => { logouts++ } })
+  assert.equal(document.querySelector('.menu-user'), null)
+  const login = document.querySelector('.menu-logout')
+  assert.equal(login.textContent, 'Log In')
+  assert.equal(login.getAttribute('href'), '#/login')
+  await click(login)
+  assert.equal(dismissals, 1)
+  assert.equal(logouts, 0)
+})
+
 for (const overflow of ['', 'auto', 'scroll']) {
   test(`unmount restores original ${overflow || 'empty'} overflow and Menu trigger focus without scrolling`, async (context) => {
     document.body.style.overflow = overflow
