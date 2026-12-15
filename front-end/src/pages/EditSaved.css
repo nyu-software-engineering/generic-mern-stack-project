@@ -1,0 +1,227 @@
+.edit-page-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 5%;
+}
+
+#edit-card-container {
+  margin-top: 40%;
+  width: 100%;
+}
+
+.edit-card {
+  display: flex;
+  flex-direction: column;
+  aspect-ratio: 4 / 3;
+  width: 100%;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.edit-image-and-edit {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.edit-card-image {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+#EditSaved-BackBtn {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+}
+
+#EditSaved-BackBtn:focus-visible {
+  outline: 2px solid #555;
+  outline-offset: 2px;
+}
+
+.edit-card-info {
+  flex: 2;
+  min-height: 0;
+  padding: 0.75rem 1rem;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  border-top: 1px solid #ddd;
+  overflow-y: auto;
+  scrollbar-width: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.edit-card-name {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+}
+
+.edit-card-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.75rem;
+  color: #666;
+}
+
+.edit-card-textarea {
+  display: block;
+  width: 100%;
+  min-height: 5rem;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: inherit;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  field-sizing: content;
+  border: none;
+  border-radius: 0;
+  resize: none;
+  overflow: hidden;
+}
+
+.edit-card-textarea:focus {
+  outline: none;
+  background-color: #fafafa;
+}
+
+#edit-card-actions-container {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.EditSaved-Btn {
+  flex: 1;
+  padding: 0.5rem;
+  font-size: 0.875rem;
+  background-color: lightgray;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.EditSaved-Btn:hover {
+  background-color: #c8c8c8;
+}
+
+.EditSaved-Btn:active {
+  background-color: #b0b0b0;
+  transform: scale(0.98);
+}
+
+.edit-date-input {
+  border: none;
+}
+
+.edit-booking-card {
+  aspect-ratio: auto;
+}
+
+.edit-booking-card .edit-card-info {
+  flex: none;
+  border-top: none;
+}
+
+.edit-booking-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.5rem 0.5rem 0;
+}
+
+.edit-booking-header #EditSaved-BackBtn {
+  position: static;
+}
+
+.edit-photo-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.edit-photo img {
+  display: block;
+  width: 3.5rem;
+  height: 3.5rem;
+  object-fit: cover;
+}
+
+.edit-saved-page {
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.edit-saved-page #edit-card-container {
+  margin-top: 0;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.edit-saved-page .edit-card {
+  aspect-ratio: auto;
+  flex: 1;
+}
+
+.edit-menu {
+  position: relative;
+}
+
+.edit-menu-toggle {
+  background: none;
+  border: none;
+  font-size: 1.5rem;
+  cursor: pointer;
+  padding: 0.25rem 0.5rem;
+}
+
+.edit-menu-toggle:hover {
+  background: #f0f0f0;
+}
+
+.edit-menu-list {
+  position: absolute;
+  right: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+
+.edit-menu-list button {
+  width: 100%;
+  padding: 0.5rem 1rem;
+  text-align: left;
+  background: none;
+  border: none;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.edit-menu-list button:hover {
+  background: #f5f5f5;
+}
+
+.edit-menu-danger {
+  color: #c0392b;
+}
+
+.edit-description-label {
+  display: block;
+  margin-top: 0.6rem;
+  margin-bottom: 0.15rem;
+}

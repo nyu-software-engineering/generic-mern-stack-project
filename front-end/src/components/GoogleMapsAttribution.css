@@ -1,0 +1,14 @@
+.google-maps-attribution {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 10px 5px;
+  background: #fff;
+  color: #5e5e5e;
+  font-size: 0.8125rem;
+}
+
+.google-maps-attribution img {
+  display: block;
+}

@@ -1,0 +1,56 @@
+.shared-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 5%;
+  box-sizing: border-box;
+}
+
+.shared-card {
+  width: 100%;
+  padding: 1.5rem;
+  box-sizing: border-box;
+  background: #fff;
+  border: 1px solid;
+  border-radius: 8px;
+}
+
+.shared-name {
+  margin: 0 0 0.25rem;
+}
+
+.shared-location {
+  margin: 0 0 1.25rem;
+}
+
+.shared-dates {
+  display: flex;
+  justify-content: space-between;
+}
+
+.shared-date {
+  display: flex;
+  flex-direction: column;
+}
+
+.shared-date:last-child {
+  align-items: flex-end;
+}
+
+.shared-label {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: bold;
+}
+
+.shared-time {
+  font-size: 0.875rem;
+  color: #666;
+}
+
+.shared-room {
+  margin: 1rem 0 0;
+}

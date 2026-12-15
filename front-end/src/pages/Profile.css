@@ -1,0 +1,167 @@
+.profile {
+  height: 100%;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 16px;
+  background: white;
+  color: black;
+  text-align: left;
+}
+
+.profile-header,
+.profile-statistics {
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #ccc;
+}
+
+.profile-title {
+  margin: 0 0 12px;
+  font-size: 22px;
+}
+
+.profile-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.profile-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 50px;
+  height: 50px;
+  flex-shrink: 0;
+  border: 1px solid #aaa;
+}
+
+.profile-user-info {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.profile-user-info h3,
+.profile-user-info p {
+  margin: 4px 0;
+}
+
+.profile button {
+  padding: 6px 12px;
+  border: 1px solid #999;
+  border-radius: 0;
+  background: #eee;
+  color: black;
+  font: inherit;
+  cursor: pointer;
+}
+
+.profile button:hover {
+  background: #ddd;
+}
+
+.profile button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.profile button:focus-visible {
+  outline: 2px solid #555;
+  outline-offset: 2px;
+}
+
+.edit-profile-button {
+  margin-top: 12px;
+}
+
+.profile-edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.profile-edit-form input,
+.profile-stay-search {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px;
+  border: 1px solid #999;
+  border-radius: 0;
+  background: white;
+  color: black;
+  font: inherit;
+}
+
+.profile-edit-actions,
+.profile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.profile-error,
+.profile .error {
+  color: #b00000;
+}
+
+.profile-success {
+  color: green;
+}
+
+.profile-statistics h3 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+
+.profile-stays-count {
+  font-size: 16px;
+}
+
+.profile .year-slider {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0;
+}
+
+.profile .year-button.active {
+  background: #333;
+  color: white;
+}
+
+.profile-stay-search {
+  margin-bottom: 12px;
+}
+
+.profile-statistics ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.profile-stay-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 0;
+  border-bottom: 1px solid #ccc;
+}
+
+.profile-stay-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+
+.profile-stay-item button {
+  flex-shrink: 0;
+}
+
+.profile-stay-note {
+  margin: 4px 0;
+  white-space: pre-wrap;
+}
