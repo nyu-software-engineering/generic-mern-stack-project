@@ -5,34 +5,42 @@ const ArticleCard = (props) => {
   const imgSrc = props.details.thumbnailUrl;
 
   return (
-    <article className="mb-4 border border-gray-300 rounded-lg p-3 text-left">
-      <div className="flex gap-4 items-start">
+    <article className="border-b border-[var(--border)] py-6 text-left">
+      <div className="flex items-start gap-4">
         <Link
           to={`/articles/${props.details.id}`}
           state={{ article: props.details }}
-          className="flex gap-4 items-center min-w-0 flex-1"
+          className="group flex min-w-0 flex-1 items-start gap-5"
         >
+          {/* Article information */}
+          <div className="min-w-0 flex-1">
+            <p className="!mb-2 text-[10px] font-semibold uppercase tracking-wider text-[var(--accent)]">
+              {props.details.topic} · {props.details.publication}
+            </p>
+
+            <h2 className="!mb-2 !text-2xl leading-tight tracking-tight group-hover:text-[var(--accent)]">
+              {props.details.title}
+            </h2>
+
+            <p className="line-clamp-3 text-sm leading-relaxed text-[var(--text)]">
+              {props.details.abstract}
+            </p>
+          </div>
+
+          {/* Article figure */}
           {imgSrc ? (
             <img
-              className="article-image-background w-24 h-24 shrink-0 rounded-lg object-cover"
+              className="h-28 w-32 shrink-0 border border-[var(--border)] bg-white object-contain p-2"
               alt=""
               src={imgSrc}
             />
           ) : (
-            <div className="w-24 h-24 shrink-0 rounded-lg bg-gray-100 flex items-center justify-center text-gray-500 text-sm">
+            <div className="flex h-28 w-32 shrink-0 items-center justify-center border border-[var(--border)] bg-[var(--surface-secondary)] font-serif text-sm italic text-[var(--text)]">
               arXiv
             </div>
           )}
-          <div className="details min-w-0 flex-1">
-            <p className="text-sm text-gray-500">
-              {props.details.topic} | {props.details.publication}
-            </p>
-            <h2 className="font-bold">{props.details.title}</h2>
-            <p className="mt-2 text-sm text-gray-600 line-clamp-3">
-              {props.details.abstract}
-            </p>
-          </div>
         </Link>
+
         <FavoriteButton
           isFavorite={props.isFavorite}
           onToggle={() => props.onToggleFavorite(props.details.id)}

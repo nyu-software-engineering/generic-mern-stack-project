@@ -4,7 +4,7 @@ import { fetchArticles, fetchMoreArticles, searchArticles } from "./mock_data";
 import ArticleCard from "./ArticleCard";
 import BackButton from "./Back_Button";
 import useFavorites from "../hooks/useFavorites";
-
+import Navbar from "./Navbar";
 const numArticles = 10;
 let cachedArticles = null;
 
@@ -151,34 +151,47 @@ const Catalog = () => {
   }
 
   return (
-    <div className="min-h-screen bg-white">
-      <header className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
-        <h2 className="text-xl font-bold text-purple-600">
-          <Link to="/mainpage">Jargonot</Link>
-        </h2>
-        <Link
-          to="/dashboard"
-          className="font-semibold text-purple-600 hover:underline"
-        >
-          My Dashboard
-        </Link>
-      </header>
-      <section className="mt-2 mx-4 flex justify-start">
-        <BackButton />
-      </section>
-      <div className="w-full p-8">
-        <h1 className="text-3xl font-bold text-center">Article Catalog</h1>
+    <div className="min-h-screen bg-[var(--bg)]">
+      <Navbar />
 
-        <section className="mt-8">
-          <label htmlFor="search-box" className="block mb-2 font-medium">
+      <main className="mx-auto max-w-5xl px-12 pb-12 text-left">
+        <div className="pt-5">
+          <BackButton />
+        </div>
+
+        {/* Page heading */}
+        <section className="pt-6 pb-8">
+          <h1 className="!m-0 !text-5xl tracking-tight">Explore research.</h1>
+
+          <p className="!mt-3 font-serif text-lg italic text-[var(--text)]">
+            Discover papers across the subjects that interest you.
+          </p>
+        </section>
+
+        {/* Search */}
+        <section className="mb-8">
+          <label htmlFor="search-box" className="sr-only">
             Search articles
           </label>
 
-          <div className="flex gap-2">
+          <div className="flex items-center gap-3 border border-[var(--text)] bg-white p-1 pl-4">
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              aria-hidden="true"
+            >
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-4-4" />
+            </svg>
+
             <input
               type="text"
               id="search-box"
-              className="flex-1 border border-gray-300 rounded-lg p-3"
+              className="min-w-0 flex-1 bg-transparent py-3 text-sm outline-none"
               placeholder="Title, abstract, keyword, or jargon term"
               value={searchTerm}
               onChange={handleSearchChange}
@@ -187,7 +200,7 @@ const Catalog = () => {
 
             <button
               type="button"
-              className="bg-purple-600 text-white rounded-lg px-4 py-3 disabled:opacity-50"
+              className="bg-[var(--text-h)] px-6 py-3 text-xs font-bold uppercase tracking-wider text-white hover:bg-[var(--accent)] disabled:opacity-50"
               onClick={handleSearchMore}
               disabled={searchingMore || loading}
             >
@@ -195,18 +208,21 @@ const Catalog = () => {
             </button>
           </div>
 
+          {/* Search feedback */}
           <div aria-live="polite">
             {searchingMore && (
-              <div className="flex items-center justify-center gap-3 py-6">
+              <div className="mt-4 flex items-center gap-4 border border-[var(--border)] bg-[var(--surface-secondary)] p-5">
                 <span
                   aria-hidden="true"
-                  className="h-6 w-6 animate-spin rounded-full border-4 border-purple-200 border-t-purple-600"
+                  className="h-6 w-6 shrink-0 animate-spin rounded-full border-2 border-[var(--accent-border)] border-t-[var(--accent)]"
                 />
+
                 <div>
-                  <p className="font-medium text-gray-700">
+                  <p className="text-sm font-semibold">
                     Searching arXiv for research papers...
                   </p>
-                  <p className="mt-1 text-sm text-gray-500">
+
+                  <p className="!mt-1 text-xs leading-relaxed text-[var(--text)]">
                     We are retrieving, processing and importing compatible
                     research papers into our database. This may take a moment.
                   </p>
@@ -215,21 +231,21 @@ const Catalog = () => {
             )}
 
             {moreError && (
-              <p className="mt-2 text-sm text-red-600">{moreError}</p>
+              <p className="!mt-3 text-sm text-[var(--accent)]">{moreError}</p>
             )}
 
             {searchStats && (
-              <div className="mt-3 border border-gray-200 rounded-lg p-3 text-sm">
-                <p className="font-semibold text-gray-700">
+              <div className="mt-4 border border-[var(--border)] bg-[var(--surface-secondary)] p-5 text-sm">
+                <p className="font-bold uppercase tracking-wider text-[var(--accent)]">
                   arXiv search results
                 </p>
 
                 {searchStats.candidatesFound === 0 ? (
-                  <p className="mt-1 text-gray-500">
+                  <p className="!mt-3 text-[var(--text)]">
                     No further matching papers returned by arXiv.
                   </p>
                 ) : (
-                  <div className="mt-2 space-y-1 text-gray-600">
+                  <div className="mt-3 space-y-2 text-[var(--text)]">
                     <p>Papers checked: {searchStats.candidatesFound}</p>
 
                     <p>Newly imported: {searchStats.newlyStored}</p>
@@ -245,13 +261,13 @@ const Catalog = () => {
                     )}
 
                     {searchStats.failed > 0 && (
-                      <p className="text-red-600">
+                      <p className="text-[var(--accent)]">
                         Retrieval failures: {searchStats.failed}
                       </p>
                     )}
 
                     {searchStats.newlyStored === 0 && (
-                      <p className="mt-2">
+                      <p className="!mt-3 italic">
                         No new articles imported in this batch.
                       </p>
                     )}
@@ -262,76 +278,120 @@ const Catalog = () => {
           </div>
         </section>
 
-        <section className="mt-4 flex flex-wrap gap-2">
-          {topics.map((item) => (
-            <button
-              key={item}
-              type="button"
-              className={
-                item === topic
-                  ? "border border-purple-600 rounded-lg p-3 bg-purple-600 text-white font-semibold"
-                  : "border border-gray-300 rounded-lg p-3"
-              }
-              onClick={() => handleTopicClick(item)}
-            >
-              {item}
-            </button>
-          ))}
-        </section>
+        {/* Catalog layout */}
+        <div className="grid grid-cols-[210px_minmax(0,1fr)] gap-8 border-t-4 border-double border-[var(--text-h)] pt-6">
+          {/* Subject sidebar */}
+          <aside className="border-r border-[var(--border)] pr-5">
+            <h3 className="mb-5 text-xs font-bold uppercase tracking-widest text-[var(--accent)]">
+              Subjects
+            </h3>
 
-        {message !== "" && (
-          <p className="mt-6 text-gray-500 text-center">{message}</p>
-        )}
-        {!loading && !error && results.length > 0 && (
-          <div className="mt-6 rounded-lg bg-gray-50 p-4">
-            <p className="font-semibold text-gray-700">
-              {results.length} matching{" "}
-              {results.length === 1 ? "article" : "articles"} found in our
-              database.
-            </p>
+            <div className="flex flex-col gap-1">
+              {topics.map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  aria-pressed={item === topic}
+                  className={`border-l-2 px-3 py-3 text-left text-sm transition-colors ${
+                    item === topic
+                      ? "border-[var(--accent)] bg-[var(--accent-bg)] font-semibold text-[var(--accent)]"
+                      : "border-transparent text-[var(--text)] hover:bg-[var(--surface-secondary)]"
+                  }`}
+                  onClick={() => handleTopicClick(item)}
+                >
+                  {item === "All" ? "All subjects" : item}
+                </button>
+              ))}
+            </div>
+          </aside>
 
-            {!searchingMore && (
-              <p className="mt-2 text-sm text-gray-500">
-                Looking for more research papers? Click "Search more" to search
-                arXiv.
+          {/* Article results */}
+          <section className="min-w-0">
+            {message !== "" && (
+              <p
+                role="status"
+                className="py-8 text-sm leading-relaxed text-[var(--text)]"
+              >
+                {message}
               </p>
             )}
-          </div>
-        )}
-        <section className="mt-6">
-          {articlesOnPage.map((article) => (
-            <ArticleCard
-              key={article.id}
-              details={article}
-              isFavorite={favoriteIds.has(String(article.id))}
-              onToggleFavorite={toggle}
-            />
-          ))}
-        </section>
-        {!loading && !error && pageCount > 1 && (
-          <section className="mt-6 flex items-center justify-between">
-            <button
-              type="button"
-              className="border border-gray-300 rounded-lg p-3 disabled:text-gray-300"
-              onClick={() => handlePageClick(page - 1)}
-              disabled={page <= 1}
-            >
-              Previous
-            </button>
-            <p className="text-gray-500">
-              Page {page} of {pageCount}
-            </p>
-            <button
-              type="button"
-              className="border border-gray-300 rounded-lg p-3 disabled:text-gray-300"
-              onClick={() => handlePageClick(page + 1)}
-              disabled={page >= pageCount}
-            >
-              Next
-            </button>
+
+            {!loading && !error && results.length > 0 && (
+              <div className="mb-4 border-b border-[var(--border)] pb-4">
+                <div className="flex items-center justify-between gap-4">
+                  <p className="text-sm font-semibold">
+                    {results.length} matching{" "}
+                    {results.length === 1 ? "article" : "articles"}
+                  </p>
+
+                  <span className="text-xs text-[var(--text)]">
+                    From our database
+                  </span>
+                </div>
+
+                {!searchingMore && (
+                  <p className="!mt-2 text-xs text-[var(--text)]">
+                    Looking for more research papers? Click "Search more" to
+                    search arXiv.
+                  </p>
+                )}
+              </div>
+            )}
+
+            {/* Articles */}
+            <div>
+              {articlesOnPage.map((article) => (
+                <ArticleCard
+                  key={article.id}
+                  details={article}
+                  isFavorite={favoriteIds.has(String(article.id))}
+                  onToggleFavorite={toggle}
+                />
+              ))}
+            </div>
+
+            {/* Pagination */}
+            {!loading && !error && pageCount > 1 && (
+              <div className="mt-6 flex items-center justify-between border-t border-[var(--border)] pt-5">
+                <button
+                  type="button"
+                  className="border border-[var(--border)] px-4 py-2 text-xs font-medium hover:bg-[var(--surface-secondary)] disabled:opacity-40"
+                  onClick={() => handlePageClick(page - 1)}
+                  disabled={page <= 1}
+                >
+                  ← Previous
+                </button>
+
+                <p className="text-xs text-[var(--text)]">
+                  Page {page} of {pageCount}
+                </p>
+
+                <button
+                  type="button"
+                  className="border border-[var(--border)] px-4 py-2 text-xs font-medium hover:bg-[var(--surface-secondary)] disabled:opacity-40"
+                  onClick={() => handlePageClick(page + 1)}
+                  disabled={page >= pageCount}
+                >
+                  Next →
+                </button>
+              </div>
+            )}
           </section>
-        )}
-      </div>
+        </div>
+      </main>
+
+      {/* Footer */}
+      <footer className="mx-auto max-w-5xl px-12 pb-8">
+        <div className="flex items-center justify-between border-t-4 border-double border-[var(--text-h)] pt-4">
+          <Link to="/mainpage" className="font-serif text-xl font-bold">
+            Jargonot
+          </Link>
+
+          <span className="font-serif text-sm italic text-[var(--text)]">
+            Research, made readable.
+          </span>
+        </div>
+      </footer>
     </div>
   );
 };
