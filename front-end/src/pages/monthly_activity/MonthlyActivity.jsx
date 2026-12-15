@@ -49,6 +49,7 @@ const MonthlyActivity = () => {
     .filter(a => a.year === year && a.month === month)
     .sort((a, b) => a.day - b.day)
   const shownEntries = filter === 'all' ? monthEntries : monthEntries.filter(a => a.type === filter)
+  const countOf = key => (key === 'all' ? monthEntries.length : monthEntries.filter(a => a.type === key).length)
 
   // payments settle balances between roommates, so only bills, expenses and purchases are split
   const sharedCosts = monthEntries.filter(a => a.type !== 'payment')
@@ -110,21 +111,25 @@ const MonthlyActivity = () => {
           {formatMoney(totalShared)} in shared costs · {formatMoney(sharePerMember)} per person
         </p>
 
-        <div className="filterRow">
+        <div className="filterRow" role="group" aria-label="Filter activity by type">
           {FILTERS.map(f => (
             <button
               key={f.key}
               type="button"
               className={filter === f.key ? 'filterChip filterSelected' : 'filterChip'}
+              aria-pressed={filter === f.key}
               onClick={() => setFilter(f.key)}
             >
               {f.label}
+              <span className="filterCount">{countOf(f.key)}</span>
             </button>
           ))}
         </div>
 
         {shownEntries.length === 0 ? (
-          <p className="activityEmpty">No activity for {FULL_MONTHS[month]}.</p>
+          <p className="activityEmpty">
+            No {filter === 'all' ? 'activity' : FILTERS.find(f => f.key === filter).label.toLowerCase()} for {FULL_MONTHS[month]}.
+          </p>
         ) : (
           <ul className="entryList">
             {shownEntries.map(a => (

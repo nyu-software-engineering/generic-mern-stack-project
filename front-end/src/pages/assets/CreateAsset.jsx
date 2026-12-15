@@ -77,7 +77,7 @@ const CreateAsset = () => {
   };
 
   return (
-    <div className="create-page-container">
+    <div className="mainContainer">
       {/* <div className="asset-header">
         <button
           type="button"

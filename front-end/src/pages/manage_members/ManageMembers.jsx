@@ -14,7 +14,6 @@ const ManageMembersPage = () => {
   const navigate = useNavigate();
   const [members, setMembers] = useState([]);
   const [memberSelected, setMemberSelected] = useState(null);
-  const [copyCodeSelected, setCopyCodeSelected] = useState(false);
   const [removingId, setRemovingId] = useState(null);
   const [removeMessage, setRemoveMessage] = useState(null);
   const currentUser = getCurrentUser();
@@ -79,15 +78,6 @@ const ManageMembersPage = () => {
       {" "}
       {/* Parent div */}
       <Header page_title="Manage Members" backTo="/household" />
-      <div>
-        <button
-          className="copyInviteButton"
-          onClick={() => setCopyCodeSelected(true)}
-        >
-          {" "}
-          Copy Invite Code{" "}
-        </button>
-      </div>
       <div className="sectionContainer">
         {" "}
         {/* Members List Section */}

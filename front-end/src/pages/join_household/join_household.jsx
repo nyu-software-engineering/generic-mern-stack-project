@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
-import HeaderButtons from "../../components/HeaderButtons";
+import Header from "../../components/Header";
 import HouseholdPreview from "../../components/HouseholdPreview";
 import "./join_household.css";
 
@@ -62,8 +62,8 @@ const JoinHousehold = () => {
   const memberCount = foundHousehold ? foundHousehold.member_count || 0 : 0;
 
   return (
-    <div className="create-page-container">
-      <HeaderButtons backTo="/home" />
+    <div className="mainContainer join-household-page">
+      <Header page_title="Join Household" backTo="/home" />
 
       <main className="form-main-container">
         <form
@@ -73,7 +73,6 @@ const JoinHousehold = () => {
             handleSearch();
           }}
           noValidate>
-            <h1>Join Household</h1>
             <div className="form-group">
               <label htmlFor="inviteCode">Invite Code</label>
               <input

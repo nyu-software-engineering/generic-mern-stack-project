@@ -65,5 +65,13 @@
     font-size: 16px;
     font-weight: 700;
     cursor: pointer;
+}
 
+.join-household-page form .submit-button {
+  display: block;
+  margin: 10px auto 0;
+}
+
+.join-household-page .householdPreview {
+  text-align: center;
 }
