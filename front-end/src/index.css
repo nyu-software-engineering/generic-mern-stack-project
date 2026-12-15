@@ -1,136 +1,127 @@
 @import "tailwindcss";
 
 :root {
-  color-scheme: light dark;
-  font-family: system-ui, "Segoe UI", Roboto, sans-serif;
+  color-scheme: light;
+
+  /* Jargonot colour palette */
+  --bg: #faf9f6;
+  --surface: #ffffff;
+  --surface-secondary: #efede8;
+  --text: #5c5c5c;
+  --text-h: #121212;
+  --border: #e2dfd9;
+  /* Accent colours */
+  --accent: #701c3b;
+  --accent-hover: #54142c;
+  --accent-bg: #f3e6eb;
+  --accent-border: #c9a1b1;
+
+  /* Typography */
+  --heading: Georgia, "Times New Roman", serif;
+  --body: Arial, Helvetica, sans-serif;
+  --mono: monospace;
+
+  --code-bg: #eae9e3;
+  --social-bg: #e7e6dc;
+  --shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+
+  font-family: var(--body);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
-  --text: CanvasText;
-  --text-h: CanvasText;
-  --bg: Canvas;
-  --border: #e5e7eb;
-  --code-bg: #f3f4f6;
-  --accent: #7c3aed;
-  --accent-bg: rgba(124, 58, 237, 0.1);
-  --accent-border: rgba(124, 58, 237, 0.4);
-  --social-bg: rgba(229, 231, 235, 0.7);
-  --shadow: rgba(0, 0, 0, 0.12) 0 10px 15px -3px, rgba(0, 0, 0, 0.08) 0 4px 6px -2px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-  }
-
-  #root,
-  body,
-  .min-h-screen {
-    background-color: var(--bg);
-  }
-
-  .min-h-screen .text-black,
-  .min-h-screen .text-gray-500,
-  .min-h-screen .text-gray-600,
-  .min-h-screen .text-gray-700,
-  .min-h-screen .text-gray-800 {
-    color: CanvasText;
-  }
-
-  #social .button-icon {
-    filter: invert(1) brightness(2);
-  }
+* {
+  box-sizing: border-box;
 }
 
 body {
   margin: 0;
   background-color: var(--bg);
-  color: CanvasText;
+  color: var(--text-h);
 }
-
-.min-h-screen {
-  background-color: var(--bg);
-  color: CanvasText;
-}
-
-.article-content {
-  color: CanvasText;
-}
-
-.topic-picker-dialog {
-  background-color: Canvas;
-  color: CanvasText;
-  outline: 1px solid white;
-}
-
-.browser-color-background {
-  background-color: Canvas;
-}
-
-.article-image-background {
-  background-color: #fff;
-}
-
-.favorite-button {
-  background-color: Canvas;
-  border-color: ButtonBorder;
-  color: CanvasText;
-}
-
-.favorite-button.is-favorite {
-  color: #dc2626;
-}
-
 
 #root {
   width: 1126px;
   max-width: 100%;
   margin: 0 auto;
   text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
+  min-height: 100vh;
   display: flex;
   flex-direction: column;
-  box-sizing: border-box;
 }
 
 h1,
 h2 {
   font-family: var(--heading);
-  font-weight: 500;
+  font-weight: 400;
   color: var(--text-h);
 }
 
 h1 {
   font-size: 56px;
-  letter-spacing: -1.68px;
+  line-height: 1.1;
+  letter-spacing: -1.5px;
   margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
-  }
 }
+
 h2 {
   font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
+  line-height: 1.25;
+  letter-spacing: -0.4px;
   margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
-  }
 }
+
 p {
   margin: 0;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: var(--body);
+}
+
+.min-h-screen {
+  background-color: var(--bg);
+  color: var(--text-h);
+}
+
+.article-content {
+  color: var(--text-h);
+}
+
+.topic-picker-dialog {
+  background-color: var(--surface);
+  color: var(--text-h);
+  border: 1px solid var(--border);
+}
+
+.browser-color-background {
+  background-color: var(--surface);
+}
+
+.article-image-background {
+  background-color: var(--surface-secondary);
+}
+
+.favorite-button {
+  background-color: var(--surface);
+  border-color: var(--border);
+  color: var(--text-h);
+}
+
+.favorite-button.is-favorite {
+  color: var(--accent);
 }
 
 code,
@@ -143,7 +134,12 @@ code,
 
 code {
   font-size: 15px;
-  line-height: 135%;
+  line-height: 1.35;
   padding: 4px 8px;
   background: var(--code-bg);
+}
+
+::selection {
+  background: var(--accent-bg);
+  color: var(--accent);
 }

@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import Navbar from "./Navbar";
 import axios from "axios";
 import {
   getRecommendedArticle,
@@ -22,7 +23,8 @@ export default function MainPage() {
   const [topicError, setTopicError] = useState("");
   const [article, setArticle] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [refreshingRecommendation, setRefreshingRecommendation] = useState(false);
+  const [refreshingRecommendation, setRefreshingRecommendation] =
+    useState(false);
   const [recommendationError, setRecommendationError] = useState("");
   const [recommendationVersion, setRecommendationVersion] = useState(0);
   const availableTopics = allTopics.filter((topic) => !topics.includes(topic));
@@ -179,114 +181,137 @@ export default function MainPage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-white">
-      <header className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
-        <h2 className="text-xl font-bold text-purple-600">
-          <Link to="/mainpage">Jargonot</Link>
-        </h2>
-        <a
-          className="font-semibold text-purple-600 hover:underline"
-          href="/dashboard"
-        >
-          My Dashboard
-        </a>
-      </header>
+    <div className="min-h-screen bg-[var(--bg)]">
+      <Navbar />
 
-      <main className="mx-auto w-full max-w-4xl px-6 py-10">
-        <section className="mb-8">
-          <h1 className="mb-1 text-3xl font-bold">Hi {username}!</h1>
-          <p className="text-gray-600">What do you want to learn today?</p>
-        </section>
+      <main className="mx-auto max-w-5xl px-12 pb-20">
+        {/* Hero */}
+        <section className="pt-14 pb-14 text-center">
+          {" "}
+          <p className="!mb-5 text-sm capitalize text-[var(--text)]">
+            Welcome back, {username}.
+          </p>
+          <h1 className="!m-0 !text-6xl leading-[1.05] tracking-tight">
+            Read research,
+            <span className="block italic text-[var(--accent)]">
+              not jargon.
+            </span>
+          </h1>
+          <p className="!mt-6 text-base text-[var(--text)]">
+            {" "}
+            Search any paper or idea and read it in plain English.
+          </p>
+          {/* Search */}
+          <form onSubmit={handleSearch} className="mx-auto mt-9 max-w-xl">
+            <div className="flex items-center gap-3 rounded-xl border border-[var(--border)] bg-white px-4 shadow-sm">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                className="shrink-0 text-[var(--text)]"
+                aria-hidden="true"
+              >
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-4-4" />
+              </svg>
 
-        <section className="mb-8">
-          <form onSubmit={handleSearch}>
-            <label
-              className="mb-2 block text-sm font-medium"
-              htmlFor="search-input"
-            >
-              Search a topic or article
-            </label>
-
-            <input
-              id="search-input"
-              className="w-full rounded-lg border border-gray-300 p-3 focus:border-purple-600 focus:outline-none focus:ring-1 focus:ring-purple-600"
-              type="text"
-              placeholder="Search for..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
+              <input
+                id="search-input"
+                aria-label="Search a topic or article"
+                className="w-full bg-transparent py-4 text-sm outline-none"
+                type="text"
+                placeholder="Search a topic, term or paper"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
           </form>
-        </section>
-        <section className="mb-10">
-          <h3 className="mb-4 text-xl font-bold">Your Topics</h3>
-          {topicError && <p className="mb-3 text-sm text-red-600" role="alert">{topicError}</p>}
-          <div className="flex flex-wrap gap-3">
-            {topics.map((topic) => (
-              <div key={topic} className="flex items-center gap-1">
-                <Link
-                  to={`/articles?topic=${encodeURIComponent(topic)}`}
-                  className="rounded-lg border border-purple-200 px-4 py-2 font-medium text-purple-700 hover:bg-purple-50"
+          {/* Your Topics */}
+          <div className="mx-auto mt-5 flex max-w-3xl justify-center">
+            <div className="inline-flex flex-wrap items-center justify-center gap-1 rounded-lg bg-[var(--surface-secondary)] p-1">
+              {topics.map((topic) => (
+                <div
+                  key={topic}
+                  className="flex items-center rounded-md transition-colors hover:bg-white"
                 >
-                  {topic}
-                </Link>
-                <button
-                  type="button"
-                  aria-label={`Remove ${topic} topic`}
-                  disabled={savingTopic}
-                  onClick={() => handleRemoveTopic(topic)}
-                  className="rounded-full px-2 py-1 text-gray-500 hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
-                >
-                  ×
-                </button>
-              </div>
-            ))}
-            <button
-              type="button"
-              aria-label="Add topic"
-              className="rounded-lg bg-purple-600 px-4 py-2 font-semibold text-white hover:bg-purple-700"
-              onClick={() => setIsTopicPickerOpen(true)}
-            >
-              +
-            </button>
+                  <Link
+                    to={`/articles?topic=${encodeURIComponent(topic)}`}
+                    className="px-3 py-2 text-xs text-[var(--text-h)]"
+                  >
+                    {topic}
+                  </Link>
+
+                  <button
+                    type="button"
+                    aria-label={`Remove ${topic} topic`}
+                    disabled={savingTopic}
+                    onClick={() => handleRemoveTopic(topic)}
+                    className="pr-2 text-sm text-[var(--text)] hover:text-[var(--accent)] disabled:opacity-50"
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+
+              <button
+                type="button"
+                aria-label="Add topic"
+                onClick={() => setIsTopicPickerOpen(true)}
+                className="rounded-md px-4 py-1 text-lg text-[var(--text)] hover:bg-white"
+              >
+                +
+              </button>
+            </div>
           </div>
+          {topicError && (
+            <p role="alert" className="mt-3 text-sm text-[var(--accent)]">
+              {topicError}
+            </p>
+          )}
         </section>
 
+        {/* Topic picker */}
         {isTopicPickerOpen && (
-          <div className="fixed inset-0 z-10 flex items-center justify-center bg-black/50 p-8">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-8">
             <section
               role="dialog"
               aria-modal="true"
               aria-labelledby="topic-picker-title"
-              className="topic-picker-dialog w-full max-w-md rounded-lg bg-white p-6 shadow-xl"
+              className="w-full max-w-lg rounded-xl border border-[var(--border)] bg-[var(--bg)] p-8 shadow-xl"
             >
-              <div className="mb-4 flex items-center justify-between">
-                <h3 id="topic-picker-title" className="text-xl font-bold">
+              <div className="mb-6 flex items-center justify-between">
+                <h3 id="topic-picker-title" className="font-serif text-2xl">
                   Add a topic
                 </h3>
+
                 <button
                   type="button"
                   aria-label="Close topic picker"
-                  className="rounded px-2 py-1 text-gray-600 hover:bg-gray-100"
                   onClick={() => setIsTopicPickerOpen(false)}
+                  className="text-2xl text-[var(--text)] hover:text-[var(--accent)]"
                 >
-                  &times;
+                  ×
                 </button>
               </div>
-              <div className="flex flex-wrap gap-3 overflow-y-auto">
+
+              <div className="flex max-h-80 flex-wrap gap-3 overflow-y-auto">
                 {availableTopics.length > 0 ? (
                   availableTopics.map((topic) => (
                     <button
                       key={topic}
                       type="button"
-                      className="rounded-lg border border-purple-200 px-4 py-2 font-medium text-purple-700 hover:bg-purple-50"
                       disabled={savingTopic}
                       onClick={() => handleAddTopic(topic)}
+                      className="rounded-lg border border-[var(--border)] bg-white px-4 py-2 text-sm hover:border-[var(--accent)] hover:text-[var(--accent)] disabled:opacity-50"
                     >
                       {topic}
                     </button>
                   ))
                 ) : (
-                  <p className="text-gray-600">
+                  <p className="text-sm text-[var(--text)]">
                     You have added all available topics.
                   </p>
                 )}
@@ -295,71 +320,101 @@ export default function MainPage() {
           </div>
         )}
 
-        <section className="mb-8">
-          <h3 className="mb-4 text-xl font-bold">Today's Pick</h3>
-          <button
-            type="button"
-            className="mb-4 inline-flex items-center gap-2 rounded-lg bg-purple-600 px-5 py-3 font-semibold text-white hover:bg-purple-700 disabled:cursor-not-allowed disabled:opacity-50"
-            onClick={handleGetAnotherArticle}
-            disabled={loading || refreshingRecommendation || !article}
-          >
-            {refreshingRecommendation && (
-              <span
-                aria-hidden="true"
-                className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent"
-              />
-            )}
-            {refreshingRecommendation ? "Getting another..." : "Get another one!"}
-          </button>
+        {/* Today's Reading */}
+        <section className="border-t-4 border-double border-[var(--text-h)] pt-3 text-left">
+          {" "}
+          <div className="mb-7 flex items-center justify-between">
+            <h3 className="font-serif text-lg italic">Today's Reading</h3>
+
+            <button
+              type="button"
+              onClick={handleGetAnotherArticle}
+              disabled={loading || refreshingRecommendation || !article}
+              className="inline-flex items-center gap-2 text-xs text-[var(--accent)] hover:underline disabled:opacity-50"
+            >
+              {refreshingRecommendation && (
+                <span
+                  aria-hidden="true"
+                  className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent"
+                />
+              )}
+
+              {refreshingRecommendation
+                ? "Getting another..."
+                : "Get another article ↻"}
+            </button>
+          </div>
           {recommendationError && (
-            <p className="mb-4 text-sm text-red-600" role="alert">
+            <p role="alert" className="mb-4 text-sm text-[var(--accent)]">
               {recommendationError}
             </p>
           )}
-
           {loading ? (
-            <p role="status" aria-live="polite" className="text-gray-600">Loading today's article...</p>
+            <div className="flex h-80 items-center justify-center rounded-xl bg-[var(--surface-secondary)]">
+              <p
+                role="status"
+                aria-live="polite"
+                className="text-sm text-[var(--text)]"
+              >
+                Loading today's article...
+              </p>
+            </div>
           ) : article ? (
-            <article className="overflow-hidden rounded-lg border border-gray-200 md:flex">
-              {article.thumbnailUrl && (
-                <div className="article-image-background flex min-h-48 items-center justify-center md:w-1/3">
+            <article className="grid grid-cols-[280px_1fr] items-start gap-8">
+              {/* Article image */}
+              <div className="flex h-60 items-center justify-center overflow-hidden rounded-xl bg-[var(--surface-secondary)]">
+                {article.thumbnailUrl ? (
                   <img
-                    className="h-full w-full object-cover"
                     src={article.thumbnailUrl}
                     alt={article.title}
+                    className="h-full w-full object-contain p-4"
                   />
-                </div>
-              )}
+                ) : (
+                  <span className="font-serif text-xl italic text-[var(--text)]">
+                    arXiv
+                  </span>
+                )}
+              </div>
 
-              <div className="p-6 md:flex-1">
-                <p className="mb-2 text-sm text-gray-500">
-                  {article.topic} | {article.publication} |{" "}
+              {/* Article information */}
+              <div className="text-left">
+                <p className="!mb-3 text-xs text-[var(--text)]">
+                  {article.topic} · {article.publication} ·{" "}
                   {article.readingTimeMinutes} min read
                 </p>
 
-                <h4 className="mb-2 text-lg font-bold">{article.title}</h4>
+                <h4 className="mb-3 font-serif text-3xl leading-tight tracking-tight">
+                  {article.title}
+                </h4>
 
-                <p className="mb-4 text-gray-600">{article.abstract}</p>
+                <p className="!mb-5 line-clamp-4 text-sm leading-relaxed text-[var(--text)]">
+                  {article.abstract}
+                </p>
 
                 <Link
                   to={`/articles/${article.id ?? article.arxivId}`}
                   state={{ article: article }}
-                  className="font-semibold text-purple-600 hover:underline"
+                  className="inline-block rounded-full bg-[var(--accent)] px-5 py-3 text-xs font-medium text-white transition-colors hover:bg-[var(--accent-hover)]"
                 >
-                  Read Article →
+                  Visit article
                 </Link>
               </div>
             </article>
           ) : (
-            <p className="text-gray-600">Today's article is unavailable.</p>
+            <p className="py-10 text-center text-sm text-[var(--text)]">
+              Today's article is unavailable.
+            </p>
           )}
         </section>
-        <Link
-          className="rounded-lg bg-purple-600 px-5 py-3 font-semibold text-white hover:bg-purple-700"
-          to="/articles"
-        >
-          Browse All Articles
-        </Link>
+
+        <div className="mt-12 text-center">
+          <Link
+            to="/articles"
+            className="inline-block rounded-full border border-[var(--text)] px-6 py-3 text-sm transition-colors hover:bg-[var(--surface-secondary)]"
+          >
+            Browse all articles
+          </Link>
+        </div>
       </main>
     </div>
   );
