@@ -47,7 +47,10 @@ export default function BookingRequest({ bookings = [], addBooking, updateBookin
     try {
       if (previous) await updateBooking(previous.id, { date, time, notes, status: 'requested' })
       else await addBooking({ serviceId: String(service.id), date, time, notes })
-      navigate('/bookings')
+      navigate('/bookings', { state: {
+        message: previous ? 'Booking rescheduled successfully.' : 'Booking request submitted successfully.',
+        period: 'upcoming'
+      } })
     } catch (err) {
       setError(err.response?.data?.error || 'Unable to save booking. Please try again.')
     }
