@@ -107,8 +107,9 @@ function Saved() {
         <header className="saved-header">
           <div style={{ flex: 3 }}>
             <img
-              src="https://picsum.photos/340/180"
-              style={{ width: "100%", height: "100%", objectFit: "cover" }}
+              src="/logo.png"
+              alt="Hotel Planner"
+              style={{ width: "100%", height: "100%", objectFit: "contain" }}
             />
           </div>
           <div className="saved-header-info">

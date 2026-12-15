@@ -105,7 +105,7 @@ function HomePage() {
   return currentView === "noEdit" ? (
     <main className="homepage home-with-search">
       <header className="home-header">
-        <img src="https://picsum.photos/340/180" className="logo" />
+        <img src="/logo.png" alt="Hotel Planner" className="logo"/>
         <div className="home-search-area">
           <form className="home-search" onSubmit={handleSearch}>
             <label

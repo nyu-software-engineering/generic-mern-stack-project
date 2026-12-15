@@ -140,3 +140,7 @@
   flex-direction: column;
   padding-top: .5rem;
 }
+
+.logo {
+  width: 30%;
+}
