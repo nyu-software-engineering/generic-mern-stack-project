@@ -2,6 +2,11 @@ services:
   backend:
     build: ./back-end
     restart: unless-stopped
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
     env_file:
       - ./back-end/.env
     environment:
@@ -12,6 +17,11 @@ services:
   frontend:
     build: ./front-end
     restart: unless-stopped
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
     ports:
       - "127.0.0.1:8080:80"
     depends_on:
