@@ -68,3 +68,40 @@ docker compose down
 
 Environment variables and node_modules are excluded
 from the Docker images using .dockerignore files.
+
+## Production Deployment
+
+**Live application:** [HobbyHub](http://45.55.89.36/)
+
+HobbyHub is deployed on a DigitalOcean Droplet running Ubuntu 24.04. The frontend and backend run in Docker containers managed using Docker Compose.
+
+### Deployment Architecture
+
+- **Frontend:** React application built with Vite and served using Nginx.
+- **Backend:** Node.js and Express API.
+- **Database:** MongoDB Atlas, accessed using Mongoose.
+- **Containers:** Docker Compose manages the frontend and backend services.
+- **Persistent storage:** A Docker volume stores uploaded profile pictures.
+
+The Docker Compose frontend is bound to `127.0.0.1:8080` on the Droplet. Public access requires the server's external web configuration.
+
+### Reliability and Monitoring
+
+Both containers use `restart: unless-stopped` to restart automatically after unexpected failures and when Docker starts following a server reboot.
+Docker logs use the `json-file` driver, with a maximum file size of 10 MB and three retained files per container.
+The production Droplet also has monitoring configured through DigitalOcean.
+
+### Testing and Deployment Verification
+
+The repository includes automated smoke tests to check frontend routes, backend health, API availability, and authentication.
+
+From the repository root:
+
+```bash
+bash scripts/smoke-test.sh http://localhost:8080
+```
+
+For checks on the production Droplet, run the script against `http://127.0.0.1:8080`.
+GitHub Actions workflows provide backend testing and frontend lint/build checks.
+For Docker diagnostics, monitoring, and deployment verification instructions, see [Deployment Operations](./docs/deployment-operations.md).
+Database credentials, JWT secrets, and other sensitive configuration are stored in private environment files and are not committed to Git.
