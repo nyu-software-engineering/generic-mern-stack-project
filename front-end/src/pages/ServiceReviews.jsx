@@ -1,4 +1,5 @@
-import { useEffect, useState, useRef, useParams } from "react"
+import { useEffect, useState, useRef } from "react"
+import { useParams } from "react-router"
 import axios from "axios"
 import './Booking.css'
 import './ServiceReview.css'
@@ -8,16 +9,30 @@ export default function ServiceReviews({ services, updateService }) {
     // remembers which listing the reviews belong to, so another listing's reviews never show while the new ones load
     const [loadedReviews, setLoadedReviews] = useState({ serviceId: null, reviews: null })
     const reviews = loadedReviews.serviceId === serviceId ? loadedReviews.reviews : null
+    const alreadyReviewed = loadedReviews.serviceId === serviceId && loadedReviews.alreadyReviewed
     const [submitting, setSubmitting] = useState(false)
     const [visibleReviewCount, setVisibleReviewCount] = useState(5)
     const reviewFormRef = useRef(null)
+    
 
     useEffect(() => {
         let ignore = false
 
-        async function getReviews(){
-            const response = await axios.get(`/api/services/${serviceId}/reviews`)
-            if (!ignore) setLoadedReviews({ serviceId, reviews: response.data })
+        async function getReviews() {
+            const url = `/api/services/${serviceId}/reviews`
+
+            const [list, mine] = await Promise.all([
+                axios.get(url),
+                axios.get(`${url}/mine`)
+            ])
+
+            if (!ignore) {
+                setLoadedReviews({
+                    serviceId,
+                    reviews: list.data,
+                    alreadyReviewed: mine.data.alreadyReviewed
+                })
+            }
         }
         
         getReviews()
@@ -45,9 +60,10 @@ export default function ServiceReviews({ services, updateService }) {
             const response = await axios.post(url, {rating, text})
             updateService(service.id, response.data)
             form.reset()
+            setLoadedReviews(previous => ({ ...previous, alreadyReviewed: true }))
 
             const refreshed = await axios.get(url)
-            setLoadedReviews({ serviceId, reviews: refreshed.data })
+            setLoadedReviews({ serviceId, reviews: refreshed.data, alreadyReviewed: true })
         } finally {
             setSubmitting(false)
         }
@@ -75,27 +91,45 @@ export default function ServiceReviews({ services, updateService }) {
                 </button>
             )}
 
-            <form ref={reviewFormRef} className="booking-card" onSubmit={reviewSubmit}>
-                <h2>Leave a review</h2>
+            {alreadyReviewed && ( <p role="status">Thank you for your review!</p>)}
 
-                <label className="booking-form-field">
-                    <span>Rating</span>
-                    <input className="booking-input" name="rating" min="1"  max="5" step="0.01" placeholder="e.g. 4.25" required>
-                    </input>
-                </label>
+        {reviews !== null && !alreadyReviewed && (
+            <>
+                <form ref={reviewFormRef} className="booking-card" onSubmit={reviewSubmit}>
+                    <h2>Leave a review</h2>
 
-                <label className="booking-form-field">
-                    <span>Your review</span>
-                    <textarea className="booking-input" name="reviewText" rows={3} required />
-                </label>
+                    <label className="booking-form-field">
+                        <span>Rating</span>
+                        <input
+                            className="booking-input"
+                            name="rating"
+                            min="1"
+                            max="5"
+                            step="0.01"
+                            placeholder="e.g. 4.25"
+                            required
+                        />
+                    </label>
 
-                <button className="booking-button primary" disabled={submitting || reviews === null}>
-                    {submitting ? "Posting…" : "Post review"}
+                    <label className="booking-form-field">
+                        <span>Your review</span>
+                        <textarea className="booking-input" name="reviewText" rows={3} required />
+                    </label>
+
+                    <button className="booking-button primary" disabled={submitting}>
+                        {submitting ? "Posting…" : "Post review"}
+                    </button>
+                </form>
+
+                <button
+                    type="button"
+                    className="booking-button primary review-jump"
+                    onClick={() => reviewFormRef.current?.scrollIntoView({ behavior: "smooth" })}
+                >
+                    Write a review
                 </button>
-            </form>
-            <button type="button" className="booking-button primary review-jump" onClick={() => reviewFormRef.current?.scrollIntoView({ behavior: "smooth" })}>
-                Write a review
-            </button>
+            </>
+        )}
         </div>
     )
 }

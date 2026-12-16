@@ -6,6 +6,7 @@ import app from "../app.js"
 import Service from "../Service.js"
 
 describe("POST /api/services/:id/reviews", () => {
+    const reviewerId = "507f1f77bcf86cd799439011"
     let cookie
     let previousSecret
 
@@ -16,7 +17,7 @@ describe("POST /api/services/:id/reviews", () => {
         const token = jwt.sign(
             { email: "reviewer@nyu.edu" },
             process.env.JWT_SECRET,
-            { subject: "test-reviewer", expiresIn: 60 }
+            { subject: reviewerId, expiresIn: 60 }
         )
         cookie = `campusmart_session=${token}`
     })
@@ -64,6 +65,30 @@ describe("POST /api/services/:id/reviews", () => {
             .send({ rating: 6, text: "Good overall." })
 
         expect(response.status).to.equal(400)
+    })
+
+    it("rejects a second review from the same user", async () => {
+        const service = new Service({
+            id: 1,
+            reviews: [{ authorId: reviewerId, rating: 5, text: "Great service." }]
+        })
+
+        const findService = mock.method(Service, "findOne", async () => service)
+        const saveService = mock.method(service, "save", async () => service)
+
+        try {
+            const response = await request.execute(app)
+                .post("/api/services/1/reviews")
+                .set("Cookie", cookie)
+                .send({ rating: 3, text: "My second review." })
+
+            expect(response.status).to.equal(409)
+            expect(service.reviews).to.have.lengthOf(1)
+            expect(saveService.mock.callCount()).to.equal(0)
+        } finally {
+            findService.mock.restore()
+            saveService.mock.restore()
+        }
     })
 
     it("requires the user to sign in", async () => {

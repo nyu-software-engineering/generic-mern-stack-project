@@ -149,6 +149,16 @@ app.get("/api/services/:id/reviews", async (req, res) => {
     res.json(reviews)
 })
 
+app.get("/api/services/:id/reviews/mine", requireAuth, async (req, res) => {
+    const id = Number(req.params.id)
+    if (!Number.isInteger(id) || id < 1) {
+        return res.status(400).json({ error: "Service id must be a positive whole number" })
+    }
+
+    const review = await Service.exists({ id, "reviews.authorId": req.user.id })
+    res.json({ alreadyReviewed: Boolean(review) })
+})
+
 app.post("/api/services/:id/reviews", requireAuth, async (req,res) => {
     const id = Number(req.params.id)
     const {rating, text} = req.body ?? {}
@@ -167,7 +177,13 @@ app.post("/api/services/:id/reviews", requireAuth, async (req,res) => {
     if (!service){
         return res.status(404).json({ error: "Service not found" })
     }
+    
+    if (service.reviews.some(review => review.authorId?.equals(req.user.id))) {
+        return res.status(409).json({ error: "You already reviewed this service." })
+    }
+
     service.reviews.push({
+        authorId: req.user.id,
         rating,
         text: text.trim()
     })
@@ -180,7 +196,14 @@ app.post("/api/services/:id/reviews", requireAuth, async (req,res) => {
     service.numReviews = service.reviews.length
     service.rating = total/service.numReviews
 
-    await service.save()
+    try {
+        await service.save()
+    } catch (error) {
+        if (error instanceof mongoose.Error.VersionError) {
+            return res.status(409).json({ error: "Reviews changed. Refresh and try again." })
+        }
+        throw error
+    }
 
     res.status(201).json({rating: service.rating, numReviews: service.numReviews})
 

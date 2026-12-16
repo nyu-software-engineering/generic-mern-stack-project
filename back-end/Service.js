@@ -26,7 +26,7 @@ const serviceSchema = new mongoose.Schema({
         text: String,
         createdAt: {type: Date, default: Date.now}
     }]
-})
+}, {optimisticConcurrency: ["reviews"]})
 
 const Service = mongoose.model("Service", serviceSchema)
 
