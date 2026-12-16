@@ -1,5 +1,7 @@
 # SwipeShare
 
+**Live site:** https://swipeshare.centipedes.me
+
 ## Local Development
 
 ```bash
@@ -69,6 +71,27 @@ To view API documentation:
 ```bash
 npm run docs
 ```
+
+## Deployment
+
+Swipeshare is deployed on digitalOcean with a docker compose. The backend runs in one container and the frontend is on a Caddy by another. It handles the HTTPS and forwards the /api to the backend. 
+
+On the server, create a `.env` file in the project root (this one is only used by Docker Compose):
+
+| Variable           | Purpose                                        |
+| ------------------ | -------------------------------------------------- |
+| `GOOGLE_CLIENT_ID` | Google OAuth client ID                             |
+| `JWT_SECRET`       | Any long random string used to sign login tokens   |
+| `DB_URL`           | MongoDB connection string                          |
+| `SITE_ADDRESS`     | The site's domain, (ours is) `swipeshare.centipedes.me` |
+
+Then build and start the containers:
+
+```bash
+docker compose up -d --build
+```
+
+The live URL must also be listed under **Authorized JavaScript origins** for the OAuth client in Google Cloud Console.
 
 ## Mock Backend
 
