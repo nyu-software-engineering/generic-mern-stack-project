@@ -9,6 +9,15 @@ import Event from "../models/Event.js"
 
 describe("My Hobbies API", () => {
   let token
+  const originalFetch = globalThis.fetch
+
+  beforeEach(() => {
+    globalThis.fetch = async () => Response.json([{ lat: "40.73", lon: "-73.99" }])
+  })
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch
+  })
 
   before(async () => {
     process.env.JWT_SECRET = "test-only-jwt-secret"
@@ -125,6 +134,7 @@ describe("My Hobbies API", () => {
     expect(res.status).to.equal(200)
     expect(res.body.title).to.equal("Updated Climbing Meetup")
     expect(res.body.location).to.equal("Brooklyn Boulders")
+    expect(res.body).to.include({ latitude: 40.73, longitude: -73.99 })
 
     const updated = await request(app)
     .get("/api/my-hobbies")
@@ -153,5 +163,32 @@ describe("My Hobbies API", () => {
     expect(updated.body.hosting).to.be.an("array").that.is.empty
   })
 
+  it("creates a hosted event that opens through the event detail route", async () => {
+    const auth = { Authorization: `Bearer ${token}` }
+    const body = {
+      title: "Watercolors", hobbyId: 1, location: "Studio",
+      date: "2030-05-01T13:30", capacity: 8, description: "Bring brushes"
+    }
+    await request(app).post("/api/events").send(body).expect(401)
+    const created = await request(app).post("/api/events").set(auth).send(body).expect(201)
+    const mine = await request(app).get("/api/my-hobbies").set(auth).expect(200)
+    const hosted = mine.body.hosting.find(event => event.id === created.body.id)
+    expect(hosted).to.include({ title: body.title, host: "Test User", hobby: "Painting" })
+    const detail = await request(app).get(`/api/events/${hosted.id}`).expect(200)
+    expect(detail.body).to.include({ id: hosted.id, title: body.title, time: hosted.time })
+    expect(detail.body.time).to.include("1:30")
+    const map = await request(app).get("/api/events").expect(200)
+    expect(map.body.find(event => event.id === hosted.id))
+      .to.include({ latitude: 40.73, longitude: -73.99 })
 
+    globalThis.fetch = async () => Response.json([])
+    const edited = await request(app).post(`/api/my-events/${hosted.id}/edit`).set(auth)
+      .send({ title: body.title, day: hosted.day, time: hosted.time, location: "Unknown venue" })
+      .expect(200)
+    expect(edited.body).not.to.have.property("latitude")
+    expect(edited.body).not.to.have.property("longitude")
+    const saved = await Event.findOne({ id: hosted.id })
+    expect(saved.latitude).to.equal(undefined)
+    expect(saved.longitude).to.equal(undefined)
+  })
 })

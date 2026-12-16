@@ -8,6 +8,16 @@ function Feed() {
   const [posts, setPosts] = useState([])
   const [searchTerm, setSearchTerm] = useState("")
 
+  function removePost(id) {
+    setPosts(current => current.filter(post => post.id !== id))
+  }
+
+  function updateFollowing(username, following) {
+    setPosts(current => current.map(post =>
+      post.username === username ? { ...post, following } : post
+    ))
+  }
+
   useEffect(() => {
   const controller = new AbortController()
   const token = sessionStorage.getItem("hobbyhubToken")
@@ -61,7 +71,12 @@ function Feed() {
       </div>
 
       {posts.map((post) => (
-        <Post key={post.id} post={post} />
+        <Post
+          key={post.id}
+          post={post}
+          onFollowChange={updateFollowing}
+          onDelete={() => removePost(post.id)}
+        />
       ))}
     </div>
   )

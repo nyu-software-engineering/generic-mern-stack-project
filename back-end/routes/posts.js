@@ -40,9 +40,11 @@ function formatPost(post, userId) {
   const data = post.toObject()
 
   delete data.likedBy
+  delete data.author
 
   return {
     ...data,
+    canDelete: Boolean(userId && post.author?.equals(userId)),
     id: post._id.toString(),
     time: post.createdAt.toLocaleString(),
     liked: likedBy.some(
@@ -80,11 +82,30 @@ router.get("/", (req, res, next) => {
     } : {}
 
     const posts = await Post.find(filter)
+      .select("+author")
       .sort({ createdAt: -1 })
 
-    res.json(posts.map(post =>
-      formatPost(post, req.user?.userId)
-    ))
+    const feed = posts.map(post => formatPost(post, req.user?.userId))
+    if (req.user) {
+      const viewer = await User.findById(req.user.userId).select("following")
+      if (!viewer) return res.status(401).json({ error: "User not found" })
+
+      const authors = await User.find({
+        username: { $in: posts.map(post => post.username) },
+        _id: { $ne: viewer._id },
+        $or: [{ privacy: "public" }, { _id: { $in: viewer.following } }]
+      }).select("username")
+
+      const followStatus = new Map()
+      for (const author of authors) {
+        followStatus.set(author.username, viewer.following.includes(author._id))
+      }
+
+      for (const post of feed) {
+        post.following = followStatus.get(post.username)
+      }
+    }
+    res.json(feed)
   } catch (error) {
     res.status(500).json({
       error: "Error loading posts"
@@ -131,6 +152,7 @@ router.post("/", requireAuth, uploadPostImage, async (req, res) => {
     }
 
     const newPost = new Post({
+      author: user._id,
       username: user.username,
       caption: caption.trim(),
       image: image || "",
@@ -145,6 +167,28 @@ router.post("/", requireAuth, uploadPostImage, async (req, res) => {
     res.status(500).json({
       error: "Error creating post"
     })
+  }
+})
+
+router.delete("/:id", requireAuth, async (req, res) => {
+  if (!req.user.userId) {
+    return res.status(401).json({ error: "User not found" })
+  }
+  if (!/^[a-fA-F0-9]{24}$/.test(req.params.id)) {
+    return res.status(400).json({ error: "Invalid post ID" })
+  }
+
+  try {
+    const result = await Post.deleteOne({
+      _id: req.params.id,
+      author: req.user.userId
+    })
+    if (!result.deletedCount) {
+      return res.status(404).json({ error: "Post not found" })
+    }
+    res.json({ deleted: true })
+  } catch (error) {
+    res.status(500).json({ error: "Unable to delete post" })
   }
 })
 

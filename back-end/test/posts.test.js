@@ -131,6 +131,28 @@ describe("Post and Following API tests", function () {
 
   })
 
+  it("keeps searchable posts, likes and comments intact across follow changes", async () => {
+    const auth = { Authorization: `Bearer ${token}` }
+    const update = following => request(app).patch("/api/following").set(auth)
+      .send({ username: "creator", following }).expect(200)
+    const search = () => request(app).get("/api/posts?search=pottery").set(auth).expect(200)
+    const post = (await search()).body[0]
+    expect(post.following).to.equal(true)
+    await request(app).patch(`/api/posts/${post.id}/like`).set(auth).send({ liked: true }).expect(200)
+    await request(app).post(`/api/posts/${post.id}/comments`).set(auth).send({ text: "Hello" }).expect(201)
+
+    await update(false)
+    const empty = await request(app).get("/api/following").set(auth).expect(200)
+    expect(empty.body).to.deep.equal({ posts: [], updates: [] })
+    expect((await search()).body[0].following).to.equal(false)
+
+    await update(true)
+    const result = await request(app).get("/api/following?search=pottery").set(auth).expect(200)
+    expect(result.body.posts[0]).to.include({ id: post.id, liked: true, likes: 1 })
+    expect(result.body.posts[0].comments[0].text).to.equal("Hello")
+    expect((await search()).body[0].following).to.equal(true)
+  })
+
   describe("Create Post tests", () => {
 
     it("should successfully create a post", async () => {
@@ -229,6 +251,29 @@ describe("Post and Following API tests", function () {
       expect(response.status).to.equal(401)
     })
 
+  })
+
+  it("only allows the authenticated author to delete a post", async () => {
+    const auth = { Authorization: `Bearer ${token}` }
+    const other = await User.findOne({ username: "creator" })
+    const otherToken = jwt.sign({ userId: other.id }, process.env.JWT_SECRET)
+    const created = await request(app).post("/api/posts").set(auth)
+      .send({ caption: "Delete me", author: other.id }).expect(201)
+    const url = `/api/posts/${created.body.id}`
+    const feed = await request(app).get("/api/posts?search=Delete").set(auth).expect(200)
+    expect(feed.body[0].canDelete).to.equal(true)
+
+    await request(app).delete(url).expect(401)
+    await request(app).delete(url).set("Authorization", `Bearer ${otherToken}`).expect(404)
+    await request(app).delete(url).set(auth).expect(200)
+    expect(await Post.findById(created.body.id)).to.equal(null)
+  })
+
+  it("does not grant deletion by username alone", async () => {
+    const legacy = await Post.create({ username: user.username, caption: "Older post" })
+    await request(app).delete(`/api/posts/${legacy.id}`)
+      .set("Authorization", `Bearer ${token}`).expect(404)
+    expect(await Post.findById(legacy.id)).to.exist
   })
 
   describe("Comment tests", () => {

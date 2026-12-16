@@ -1,8 +1,33 @@
+import {useEffect, useState} from "react"
 import {Link} from "react-router-dom"
 import "./Profile.css"
 
-const postID = [1,2,3,4,5,6]
 const Profile = ({user}) => {
+    const [posts, setPosts] = useState([])
+    const [postMessage, setPostMessage] = useState("Loading posts...")
+    const username = user.login.username
+
+    useEffect(() => {
+        const controller = new AbortController()
+        fetch(`/api/posts?search=${encodeURIComponent(username)}`, {
+            headers: { Authorization: `Bearer ${sessionStorage.getItem("hobbyhubToken")}` },
+            signal: controller.signal
+        })
+            .then(response => {
+                if (!response.ok) throw new Error("Unable to load posts")
+                return response.json()
+            })
+            .then(data => {
+                const myPosts = data.filter(post => post.username === username)
+                setPosts(myPosts)
+                setPostMessage(myPosts.length ? "" : "No posts yet.")
+            })
+            .catch(error => {
+                if (error.name !== "AbortError") setPostMessage("Unable to load posts.")
+            })
+        return () => controller.abort()
+    }, [username])
+
     const fullName = `${user.name.first} ${user.name.last}`
     const pictureSrc = user.picture.large.startsWith("/")
     ? user.picture.large
@@ -62,14 +87,19 @@ const Profile = ({user}) => {
 
                   <section className="profile-posts">
                     <h2 className="profile-posts-title">Posts</h2>
+                    {postMessage && <p className="profile-empty-hobbies">{postMessage}</p>}
                     <div className="profile-post-grid">
-                        {postID.map(id=> (
+                        {posts.map(post => post.image ? (
                             <img
-                              key={id}
+                              key={post.id}
                               className="profile-post-image"
-                              src={`https://picsum.photos/seed/hobbyhub-${id}/300/300`}
-                              alt={`Mock post ${id}`}
+                              src={post.image}
+                              alt={post.caption}
                             />
+                        ) : (
+                            <p key={post.id} className="post-caption" style={{overflowWrap: "anywhere"}}>
+                                {post.caption}
+                            </p>
                         ))}
                     </div>
                   </section>

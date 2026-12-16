@@ -5,6 +5,33 @@ import requireAuth from "../middleware/requireAuth.js"
 
 const router = express.Router()
 
+router.patch("/", requireAuth, async (req, res) => {
+  const { username, following } = req.body || {}
+  if (typeof username !== "string" || !username.trim() || typeof following !== "boolean") {
+    return res.status(400).json({ error: "Invalid follow request" })
+  }
+
+  try {
+    const author = await User.findOne({ username })
+    if (!author || (following && author.privacy === "private")) {
+      return res.status(404).json({ error: "User unavailable" })
+    }
+    if (author.id === req.user.userId) {
+      return res.status(400).json({ error: "Cannot follow yourself" })
+    }
+
+    const update = following
+      ? { $addToSet: { following: author._id } }
+      : { $pull: { following: author._id } }
+    const result = await User.updateOne({ _id: req.user.userId }, update)
+    if (!result.matchedCount) return res.status(401).json({ error: "User not found" })
+
+    res.json({ username, following })
+  } catch (error) {
+    res.status(500).json({ error: "Unable to update following" })
+  }
+})
+
 router.get("/", requireAuth, async (req, res) => {
   try {
     const user = await User.findById(req.user.userId)

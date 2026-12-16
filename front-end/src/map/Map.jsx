@@ -102,9 +102,11 @@ function Map() {
         />
 
         {filteredEvents.map((event) => {
-          const position = eventCoordinates[event.location];
+          const position = event.latitude != null && event.longitude != null
+            ? [event.latitude, event.longitude]
+            : eventCoordinates[event.location];
 
-          if (!position) {
+          if (!Array.isArray(position)) {
             return null;
           }
 

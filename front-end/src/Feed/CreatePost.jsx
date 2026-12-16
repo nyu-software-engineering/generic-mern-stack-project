@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import "./CreatePost.css"
 
 function CreatePost() {
@@ -6,6 +6,19 @@ function CreatePost() {
   const [selectedImage, setSelectedImage] = useState(null)
   const [linkedEvent, setLinkedEvent] = useState("")
   const [imagePreview, setImagePreview] = useState("")
+
+  const [events, setEvents] = useState([])
+  const camera = useRef(null)
+
+  useEffect(() => {
+    fetch("/api/events")
+      .then(response => {
+        if (!response.ok) throw new Error()
+        return response.json()
+      })
+      .then(data => setEvents(data))
+      .catch(() => setEvents(null))
+  }, [])
 
   const handlePost = async () => {
   const token = sessionStorage.getItem("hobbyhubToken")
@@ -49,6 +62,7 @@ function CreatePost() {
 
   function handleImageUpload(e) {
   const file = e.target.files[0]
+  e.target.value = ""
 
   if (file && file.type.startsWith("image/")) {
     setSelectedImage(file)
@@ -78,7 +92,15 @@ function CreatePost() {
           />
         </label>
 
-        <button>
+        <input
+          ref={camera}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          hidden
+          onChange={handleImageUpload}
+        />
+        <button onClick={() => camera.current.click()}>
           Take Photo
         </button>
       </div>
@@ -108,9 +130,9 @@ function CreatePost() {
         onChange={(e) => setLinkedEvent(e.target.value)}
       >
         <option value="">Link an event (optional)</option>
-        <option value="pottery">Pottery Workshop</option>
-        <option value="pilates">Pilates Class</option>
-        <option value="climbing">Climbing Meetup</option>
+        {events ? events.map(event => (
+          <option key={event.id} value={event.id}>{event.title} · {event.day}</option>
+        )) : <option disabled>Events unavailable</option>}
       </select>
 
       <button

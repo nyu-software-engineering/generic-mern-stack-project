@@ -135,6 +135,9 @@ function MyHobbies() {
       }
 
       const updatedEvent = await response.json()
+      if (updatedEvent.latitude == null) {
+        alert("Event saved. We couldn't verify the map location. Try adding the city or a public venue address.")
+      }
 
       setHosting(hosting.map(event =>
         event.id === updatedEvent.id ? updatedEvent : event
@@ -247,7 +250,12 @@ function MyHobbies() {
           ) : (
             hosting.map(event => (
               <div className="activity-card" key={event.id}>
-                <h3>{event.title}</h3>
+                <h3>
+                  <Link to={`/events/${event.id}`} state={{ from: "/my-hobbies" }}
+                    style={{ color: "inherit", textDecoration: "none" }}>
+                    {event.title}
+                  </Link>
+                </h3>
                 <p>{event.time}</p>
                 <p>{event.location}</p>
                 <p>You are the host</p>
@@ -368,7 +376,7 @@ function MyHobbies() {
                 })}
               />
 
-              <label>Location</label>
+              <label>Location (public venue and city)</label>
               <input
                 type="text"
                 value={eventToEdit.location}
